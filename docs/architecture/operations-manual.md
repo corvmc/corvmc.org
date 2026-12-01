@@ -355,6 +355,12 @@ messaging webhook → `/api/inbox/twilio`. **`TWILIO_PHONE_NUMBER` is intentiona
 (no number provisioned yet — noted in `wrangler.toml`); outbound SMS is dormant until it
 exists as a `[vars]` entry.
 
+`twilio-client.ts` calls the REST API with `fetch` and checks the webhook signature with Web
+Crypto (HMAC-SHA1 over the URL and sorted params, tried with and without the port, as the
+SDK's `validateRequest` does). `twilio` is a devDependency for specs only. Not the SDK,
+because it was 7.9 MB of the Worker script and wrangler inlines even a lazy `import()` (#3451).
+`twilio-client.spec.ts` holds signatures generated with the SDK.
+
 ### U-Tec / Ultraloc (door locks)
 
 Smart-lock access for the practice space. Client code in `src/lib/server/lock/`

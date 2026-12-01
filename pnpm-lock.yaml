@@ -130,9 +130,6 @@ importers:
       svelte-turnstile:
         specifier: ^0.11.0
         version: 0.11.0(svelte@5.57.3(patch_hash=4ut3vfftnyw4mxbasdau4nskmi)(@typescript-eslint/types@8.74.0))
-      twilio:
-        specifier: ^6.3.1
-        version: 6.3.1
       uqr:
         specifier: 0.1.3
         version: 0.1.3
@@ -263,6 +260,9 @@ importers:
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
+      twilio:
+        specifier: ^6.3.1
+        version: 6.3.1
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
