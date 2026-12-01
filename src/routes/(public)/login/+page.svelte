@@ -8,6 +8,7 @@
 	import { resolve } from '$app/paths';
 	import { withQuery } from '#lib/utils/with-query.js';
 	import { page } from '$app/state';
+	import { browser } from '$app/env';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import { pageTitle } from '#lib/config.js';
 	import { IconEye, IconEyeOff } from '@tabler/icons-svelte';
@@ -151,22 +152,11 @@
 </svelte:head>
 
 <!--
-	The only page under (public) that deliberately does NOT server-render its
-	content. A boundary with a pending snippet renders that snippet during SSR
-	instead of its contents, so this keeps the sign-in form out of the initial
-	HTML and back to mounting client-side, the way the whole public site behaved
-	before it started server-rendering.
-
-	Why only here: a server-rendered form is interactive before its JS lands, and
-	on this page that window is a credential path — an early submit left the
-	password in a `?password=` query string and never signed the user in (an
-	intermittent CI failure waiting for /member). Form.svelte's `method="post"`
-	and SubmitButton's disabled-until-hydrated guard both narrow that window
-	everywhere; this closes it outright on the one form where the cost of losing
-	the race is a leaked credential. Nothing is given up for it — the page is a
-	form, with no content a crawler or link preview would want.
+	Server-renders the form: a pending boundary would put a spinner in the HTML
+	and the form after 80 chunks hydrate (#3452). Until then the fields are
+	disabled, so a submit before JS lands cannot post the password anywhere.
 -->
-<ErrorToastBoundary>
+<ErrorToastBoundary showPending={false}>
 	<div class="flex items-center justify-center px-4 py-16">
 		<div class="w-full max-w-sm">
 			<div class="card shadow-xl surface">
@@ -210,60 +200,62 @@
 					{/if}
 
 					<Form action={handleSubmit} guard={false} class="flex flex-col gap-3">
-						{#if mode === 'register'}
-							<Field name="name" type="text" label={m.public_name_label()} />
-						{/if}
-						{#if inviteMeta}
-							<!-- A readonly Field renders no control, so the address posts from here. -->
-							<input type="hidden" name="email" value={inviteMeta.email} />
+						<fieldset class="contents" disabled={!browser}>
+							{#if mode === 'register'}
+								<Field name="name" type="text" label={m.public_name_label()} />
+							{/if}
+							{#if inviteMeta}
+								<!-- A readonly Field renders no control, so the address posts from here. -->
+								<input type="hidden" name="email" value={inviteMeta.email} />
+								<Field
+									type="email"
+									label={m.public_email_label()}
+									value={inviteMeta.email}
+									description={m.public_login_invite_email_body()}
+									readonly
+								/>
+							{:else}
+								<Field
+									name="email"
+									type="email"
+									label={m.public_email_label()}
+									value={emailPrefill}
+								/>
+							{/if}
 							<Field
-								type="email"
-								label={m.public_email_label()}
-								value={inviteMeta.email}
-								description={m.public_login_invite_email_body()}
-								readonly
-							/>
-						{:else}
-							<Field
-								name="email"
-								type="email"
-								label={m.public_email_label()}
-								value={emailPrefill}
-							/>
-						{/if}
-						<Field
-							name="password"
-							type={showPassword ? 'text' : 'password'}
-							label={m.public_login_password_label()}
-							minlength={mode === 'register' ? 8 : undefined}
-						>
-							{#snippet input(id)}
-								<div class="relative">
-									<input
-										{id}
-										name="password"
-										type={showPassword ? 'text' : 'password'}
-										class="input w-full pr-10"
-										minlength={mode === 'register' ? 8 : undefined}
-									/>
-									<Button
-										type="button"
-										variant="ghost"
-										size="xs"
-										shape="square"
-										class="absolute top-1/2 right-2 -translate-y-1/2"
-										onclick={() => (showPassword = !showPassword)}
-										tabindex={-1}
-									>
-										{#if showPassword}
-											<IconEyeOff size={16} />
-										{:else}
-											<IconEye size={16} />
-										{/if}
-									</Button>
-								</div>
-							{/snippet}
-						</Field>
+								name="password"
+								type={showPassword ? 'text' : 'password'}
+								label={m.public_login_password_label()}
+								minlength={mode === 'register' ? 8 : undefined}
+							>
+								{#snippet input(id)}
+									<div class="relative">
+										<input
+											{id}
+											name="password"
+											type={showPassword ? 'text' : 'password'}
+											class="input w-full pr-10"
+											minlength={mode === 'register' ? 8 : undefined}
+										/>
+										<Button
+											type="button"
+											variant="ghost"
+											size="xs"
+											shape="square"
+											class="absolute top-1/2 right-2 -translate-y-1/2"
+											onclick={() => (showPassword = !showPassword)}
+											tabindex={-1}
+										>
+											{#if showPassword}
+												<IconEyeOff size={16} />
+											{:else}
+												<IconEye size={16} />
+											{/if}
+										</Button>
+									</div>
+								{/snippet}
+							</Field>
+						</fieldset>
 						{#if mode === 'register'}
 							<Turnstile
 								siteKey={TURNSTILE_SITE_KEY}
