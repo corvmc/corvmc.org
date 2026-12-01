@@ -11,9 +11,10 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 /** Gzipped KB the Worker script may weigh. Lower it when a change shrinks the script. */
-export const WORKER_GZIP_BUDGET_KB = 4270;
-/** Packages that must not be in the script. */
-export const DENIED_PACKAGES = /** @type {string[]} */ ([]);
+export const WORKER_GZIP_BUDGET_KB = 3705;
+/** Packages that must not be in the script. Read from the built bundle's metafile, so
+ * a devDependency used only by specs is fine. */
+export const DENIED_PACKAGES = /** @type {string[]} */ (['twilio']);
 
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'worker-budget-'));
 try {
