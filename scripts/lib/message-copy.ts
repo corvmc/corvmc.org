@@ -55,6 +55,7 @@ export const PROPER_NOUNS = [
 	'Collective',
 	...['SoundCloud', 'YouTube', 'Spotify', 'Instagram', 'Messenger', 'Zeffy', 'U-tec'],
 	...['Apple', 'Outlook', 'Word', 'Excel'],
+	...['Chrome', 'Safari'],
 	'Stripe',
 	'Postmark',
 	'Markdown',

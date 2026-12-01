@@ -30,6 +30,51 @@ export async function loadStripeOrReport(surface: string): Promise<Stripe | null
 	return stripe;
 }
 
+/** How long a mounted Stripe element may take to report `ready`. */
+export const STRIPE_ELEMENT_LOAD_DEADLINE_MS = 30_000;
+
+/** The two events `watchElementLoad` listens for on a mounted Stripe element. */
+interface LoadingElement {
+	on(event: 'ready', handler: () => void): unknown;
+	on(event: 'loaderror', handler: (event: { error?: { message?: string } }) => void): unknown;
+}
+
+/**
+ * Reports a Stripe element that fails to load, then calls `onFail`. Without it
+ * a frame that never loads (seen in the Facebook in-app browser, #3448) leaves
+ * a disabled button, no message and no report. Returns a cleanup for unmount.
+ */
+export function watchElementLoad(
+	element: LoadingElement,
+	surface: string,
+	onFail: () => void,
+	ms: number = STRIPE_ELEMENT_LOAD_DEADLINE_MS
+): () => void {
+	let settled = false;
+	const settle = () => {
+		settled = true;
+		clearTimeout(timer);
+	};
+	const fail = (message: string, extra: Record<string, unknown>) => {
+		if (settled) return;
+		settle();
+		reportError(new Error(message), {
+			surface,
+			...extra,
+			userAgent: typeof navigator === 'undefined' ? undefined : navigator.userAgent
+		});
+		onFail();
+	};
+	const timer = setTimeout(() => fail('Stripe element did not load', { ms }), ms);
+	element.on('ready', () => {
+		if (!settled) settle();
+	});
+	element.on('loaderror', (event) =>
+		fail('Stripe element failed to load', { stripeError: event.error?.message })
+	);
+	return settle;
+}
+
 /** How long a Stripe confirm may run before the buyer is told to check for a charge. */
 export const STRIPE_CONFIRM_DEADLINE_MS = 60_000;
 
