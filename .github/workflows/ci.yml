@@ -205,6 +205,8 @@ jobs:
       - run: pnpm test:e2e:run -- --fail-on-flaky-tests
       # Reads the build the run above served: what each route preloads (#3158).
       - run: node scripts/bundle-budget.mjs
+      # Size of the Worker script a cold start has to load (#3451).
+      - run: node scripts/worker-budget.mjs
       # The failure log names an `error-context.md` per failed test and, on a
       # retry, a trace. Without this step every one of those paths pointed at a
       # file that was deleted with the runner, so a red E2E could only be

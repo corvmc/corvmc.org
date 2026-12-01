@@ -609,6 +609,20 @@ as a formula. `csvResponse` adds a UTF-8 BOM and `cache-control: no-store` (#825
   `[observability.logs]` in `wrangler.toml`. The destination names (`sentry-traces`,
   `sentry-logs`) must exist in the Cloudflare dashboard — see the operations manual.
 
+## Worker startup
+
+A cold isolate downloads, parses and evaluates the whole Worker script before its first I/O, so
+script size is a cost on every cold request. `scripts/worker-budget.mjs` runs in CI after the
+build and fails on a gzipped size over `WORKER_GZIP_BUDGET_KB` or a package in
+`DENIED_PACKAGES`; lower the budget when a change shrinks the script.
+
+- Measure locally: `pnpm build`, then `pnpm exec wrangler deploy --dry-run --outdir <dir>
+--metafile <dir>/meta.json` (its Total Upload line and the metafile's per-package bytes) and
+  `pnpm exec wrangler check startup` (a CPU profile of top-level evaluation).
+- `await import()` defers evaluation, not download or parse, because wrangler inlines it into the
+  one script.
+- Not lazy import() alone, because wrangler inlines it into one script (#3451).
+
 ## Migration status
 
 This app is a rewrite of a legacy Laravel/Postgres system, and the migration is done: **D1 is
