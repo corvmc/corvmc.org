@@ -97,12 +97,12 @@ describe('withStripeDeadline', () => {
 });
 
 describe('watchElementLoad', () => {
-	type Handler = (event?: { error?: { message?: string } }) => void;
+	type Handler = (event: { error?: { message?: string } }) => void;
 	function fakeElement() {
 		const handlers: Record<string, Handler> = {};
 		return {
 			handlers,
-			on: (event: string, handler: Handler) => {
+			on(event: string, handler: Handler) {
 				handlers[event] = handler;
 			}
 		};
@@ -143,7 +143,7 @@ describe('watchElementLoad', () => {
 		const element = fakeElement();
 		const onFail = vi.fn();
 		watchElementLoad(element, 'checkout', onFail, 1000);
-		element.handlers.ready();
+		element.handlers.ready({});
 		await vi.advanceTimersByTimeAsync(1000);
 		expect(onFail).not.toHaveBeenCalled();
 		expect(reportError).not.toHaveBeenCalled();
