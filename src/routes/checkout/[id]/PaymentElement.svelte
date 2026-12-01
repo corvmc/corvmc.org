@@ -10,6 +10,7 @@
 		loadStripeOrReport,
 		PAYMENTS_UNAVAILABLE,
 		STRIPE_CONFIRM_TIMED_OUT,
+		watchElementLoad,
 		withStripeDeadline
 	} from '#lib/stripe.js';
 	import { reportError } from '#lib/report-error.js';
@@ -94,6 +95,7 @@
 
 	onMount(() => {
 		let element: ReturnType<StripeCheckoutElementsSdk['createPaymentElement']> | undefined;
+		let stopWatching: (() => void) | undefined;
 
 		(async () => {
 			const stripe = await loadStripeOrReport('checkout');
@@ -132,6 +134,9 @@
 			});
 
 			element = sdk.createPaymentElement();
+			stopWatching = watchElementLoad(element, 'checkout', () => {
+				errorMessage = m.public_checkout_id_payment_element_load_failed_body();
+			});
 			element.mount(mountNode);
 			ready = true;
 		})().catch((err) => {
@@ -139,7 +144,10 @@
 			errorMessage = PAYMENTS_UNAVAILABLE;
 		});
 
-		return () => element?.unmount();
+		return () => {
+			stopWatching?.();
+			element?.unmount();
+		};
 	});
 
 	async function pay() {
@@ -179,8 +187,9 @@
 
 {#if savedCards.length > 0}
 	<fieldset class="mb-4 space-y-2">
-		<legend class="mb-2 font-medium">{m.public_checkout_id_payment_element_pay_with_title()}</legend
-		>
+		<legend class="mb-2 font-medium">
+			{m.public_checkout_id_payment_element_pay_with_title()}
+		</legend>
 		{#each savedCards as saved (saved.id)}
 			<label class="flex cursor-pointer items-center gap-3 rounded-box border border-base-300 p-3">
 				<input
