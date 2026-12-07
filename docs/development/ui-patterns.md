@@ -1873,6 +1873,7 @@ a draft or a staff-only record makes the question moot.
 - Buttons are `<Button variant size>` — never a raw `<button class="btn …">` or a `class="btn-ghost btn-sm"` string. The same goes for `Action`, `SubmitButton` and the `*Action` wrappers.
 - Supporting text is `text-muted` (the `text-sm` tier) or `text-subtle` (the `text-xs` tier), not `text-sm opacity-60`. `text-fg-2` / `text-fg-3` / `surface` reach the tokens directly when the size is already set.
 - Otherwise use bare daisyUI component classes. Extra Tailwind overrides are fine for spacing on parents but avoid overriding component internals.
+- A daisyUI component the plugin block in `src/routes/layout.css` lists under `exclude` (`tab`, `hero`, `list`, `toast`, …) has no CSS: delete it from the list before you use its classes. The list keeps the render-blocking stylesheet small, and `scripts/bundle-budget.mjs` caps that stylesheet (#3158). Not "ship everything, tree-shake later", because daisyUI emits each component whole and nothing downstream removes it.
 - Cards: `card bg-base-100 shadow` (use `shadow` not `shadow-sm`).
 - Form inputs: `input input-bordered` (standard size). Use `input-sm` only on dense settings-style forms, and be consistent within a page.
 - Page content width: constrain with `max-w-md` (forms), `max-w-2xl` (settings), or let it fill (tables/dashboards).
