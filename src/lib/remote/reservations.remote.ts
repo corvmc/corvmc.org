@@ -1185,7 +1185,7 @@ export const createReservation = form(staffCreateSchema, async (data, issue) => 
 	const res = await staffCreate({
 		userId: data.memberId,
 		bookerType: data.bandId ? 'group' : 'user',
-		bookerId: data.bandId ?? data.memberId,
+		bookerId: data.bandId || data.memberId,
 		startsAt,
 		endsAt,
 		notes: data.notes,
