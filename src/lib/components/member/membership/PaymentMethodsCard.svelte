@@ -93,9 +93,9 @@
 							})}
 						</span>
 						{#if card.isDefault}
-							<Badge variant="success"
-								>{m.member_membership_payment_methods_card_default_label()}</Badge
-							>
+							<Badge variant="success">
+								{m.member_membership_payment_methods_card_default_label()}
+							</Badge>
 						{/if}
 
 						<div class="ms-auto flex gap-2">

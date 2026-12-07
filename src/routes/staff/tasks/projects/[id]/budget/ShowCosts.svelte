@@ -89,9 +89,9 @@
 					<td>
 						{line.label}
 						{#if !line.deductible}
-							<Badge variant="neutral" size="xs"
-								>{m.staff_events_id_production_settlement_panel_not_deductible_label()}</Badge
-							>
+							<Badge variant="neutral" size="xs">
+								{m.staff_events_id_production_settlement_panel_not_deductible_label()}
+							</Badge>
 						{/if}
 					</td>
 					<td class="text-sm text-fg-2">{productionExpenseCategoryLabels[line.category]}</td>

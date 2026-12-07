@@ -42,8 +42,10 @@
 			font-size="18"
 			fill="#16140f"
 			style="font-family: var(--font-chalk);"
-			transform="rotate(-1, 18, 52)">{m.illustrations_setlist_week_text()}</text
+			transform="rotate(-1, 18, 52)"
 		>
+			{m.illustrations_setlist_week_text()}
+		</text>
 		<text
 			x="18"
 			y="66"
@@ -51,8 +53,9 @@
 			font-weight="600"
 			fill="rgba(22,20,15,0.6)"
 			style="font-family: var(--font-script);"
-			>{m.illustrations_setlist_recurring_schedule_text()}</text
 		>
+			{m.illustrations_setlist_recurring_schedule_text()}
+		</text>
 
 		<!-- Items -->
 		<!-- 1. Real Book Club -->
@@ -62,16 +65,20 @@
 			font-size="12"
 			font-weight="600"
 			fill="rgba(22,20,15,0.55)"
-			style="font-family: var(--font-script);">1.</text
+			style="font-family: var(--font-script);"
 		>
+			1.
+		</text>
 		<text
 			x="36"
 			y="92"
 			font-size="14"
 			font-weight="600"
 			fill="#16140f"
-			style="font-family: var(--font-script);">{m.illustrations_setlist_real_book_club_text()}</text
+			style="font-family: var(--font-script);"
 		>
+			{m.illustrations_setlist_real_book_club_text()}
+		</text>
 		<text
 			x="202"
 			y="92"
@@ -79,8 +86,10 @@
 			font-size="12"
 			font-weight="600"
 			fill="rgba(22,20,15,0.6)"
-			style="font-family: var(--font-script);">{m.illustrations_setlist_1st_thu_text()}</text
+			style="font-family: var(--font-script);"
 		>
+			{m.illustrations_setlist_1st_thu_text()}
+		</text>
 		<line
 			x1="18"
 			y1="97"
@@ -98,8 +107,10 @@
 			font-size="12"
 			font-weight="600"
 			fill="rgba(22,20,15,0.55)"
-			style="font-family: var(--font-script);">2.</text
+			style="font-family: var(--font-script);"
 		>
+			2.
+		</text>
 		<text
 			x="36"
 			y="118"
@@ -107,8 +118,9 @@
 			font-weight="600"
 			fill="#16140f"
 			style="font-family: var(--font-script);"
-			>{m.illustrations_setlist_songwriter_circle_text()}</text
 		>
+			{m.illustrations_setlist_songwriter_circle_text()}
+		</text>
 		<text
 			x="202"
 			y="118"
@@ -116,8 +128,10 @@
 			font-size="12"
 			font-weight="600"
 			fill="rgba(22,20,15,0.6)"
-			style="font-family: var(--font-script);">{m.illustrations_setlist_2nd_sat_text()}</text
+			style="font-family: var(--font-script);"
 		>
+			{m.illustrations_setlist_2nd_sat_text()}
+		</text>
 		<line
 			x1="18"
 			y1="123"
@@ -135,16 +149,20 @@
 			font-size="12"
 			font-weight="600"
 			fill="rgba(22,20,15,0.55)"
-			style="font-family: var(--font-script);">3.</text
+			style="font-family: var(--font-script);"
 		>
+			3.
+		</text>
 		<text
 			x="36"
 			y="144"
 			font-size="14"
 			font-weight="600"
 			fill="#16140f"
-			style="font-family: var(--font-script);">{m.illustrations_setlist_open_practice_text()}</text
+			style="font-family: var(--font-script);"
 		>
+			{m.illustrations_setlist_open_practice_text()}
+		</text>
 		<text
 			x="202"
 			y="144"
@@ -152,8 +170,10 @@
 			font-size="12"
 			font-weight="600"
 			fill="rgba(22,20,15,0.6)"
-			style="font-family: var(--font-script);">{m.illustrations_setlist_weekly_text()}</text
+			style="font-family: var(--font-script);"
 		>
+			{m.illustrations_setlist_weekly_text()}
+		</text>
 		<line
 			x1="18"
 			y1="149"
@@ -171,16 +191,20 @@
 			font-size="12"
 			font-weight="600"
 			fill="rgba(22,20,15,0.55)"
-			style="font-family: var(--font-script);">4.</text
+			style="font-family: var(--font-script);"
 		>
+			4.
+		</text>
 		<text
 			x="36"
 			y="170"
 			font-size="14"
 			font-weight="600"
 			fill="#16140f"
-			style="font-family: var(--font-script);">{m.illustrations_setlist_monthly_meetup_text()}</text
+			style="font-family: var(--font-script);"
 		>
+			{m.illustrations_setlist_monthly_meetup_text()}
+		</text>
 		<text
 			x="202"
 			y="170"
@@ -188,8 +212,10 @@
 			font-size="12"
 			font-weight="600"
 			fill="rgba(22,20,15,0.6)"
-			style="font-family: var(--font-script);">{m.illustrations_setlist_last_thu_text()}</text
+			style="font-family: var(--font-script);"
 		>
+			{m.illustrations_setlist_last_thu_text()}
+		</text>
 		<line
 			x1="18"
 			y1="175"
@@ -209,8 +235,9 @@
 			fill="#c63015"
 			style="font-family: var(--font-chalk);"
 			transform="rotate(-1.4, 18, 212)"
-			>{m.illustrations_setlist_open_jam_after_every_meetup_text()}</text
 		>
+			{m.illustrations_setlist_open_jam_after_every_meetup_text()}
+		</text>
 	</g>
 </svg>
 

@@ -90,9 +90,9 @@
 <PageContent>
 	<!-- Categories section -->
 	<details class="collapse-arrow collapse mb-6 collapse-panel">
-		<summary class="collapse-title text-sm font-medium"
-			>{m.staff_help_manage_categories_label({ length: categories.length })}</summary
-		>
+		<summary class="collapse-title text-sm font-medium">
+			{m.staff_help_manage_categories_label({ length: categories.length })}
+		</summary>
 		<div class="collapse-content">
 			<div class="space-y-2">
 				{#each categories as cat (cat.id)}
@@ -262,9 +262,9 @@
 				{m.staff_help_selected_drafts_text({ length: selectedIds.length, length2: drafts.length })}
 			</span>
 			{#if drafts.length > 0}
-				<Button variant="ghost" size="xs" onclick={selectDrafts}
-					>{m.staff_help_select_all_drafts_label()}</Button
-				>
+				<Button variant="ghost" size="xs" onclick={selectDrafts}>
+					{m.staff_help_select_all_drafts_label()}
+				</Button>
 			{/if}
 			{#if selectedIds.length > 0}
 				<Action

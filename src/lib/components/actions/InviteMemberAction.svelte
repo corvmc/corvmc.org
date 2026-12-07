@@ -78,8 +78,10 @@
 						onclick={() => {
 							userId = '';
 							userName = '';
-						}}>{m.actions_invite_member_change_label()}</Button
+						}}
 					>
+						{m.actions_invite_member_change_label()}
+					</Button>
 				</div>
 			{:else}
 				<!-- Named `userId` without being the input that carries it: the value

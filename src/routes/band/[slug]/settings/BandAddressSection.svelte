@@ -42,9 +42,9 @@
 			<ParaglideMessage
 				message={m.band_slug_settings_band_address_section_band_s_address_s_als_text}
 				inputs={{ slug }}
-				>{#snippet code({ children })}<code class="text-xs">{@render children?.()}</code
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet code({ children })}<code class="text-xs">{@render children?.()}</code>{/snippet}
+			</ParaglideMessage>
 		</p>
 		{#if readonly}
 			<!-- Admins can see the address; only the owner can move it, because
@@ -61,8 +61,9 @@
 					outline
 					data-testid="change-address"
 					onclick={() => (showChange = true)}
-					>{m.band_slug_settings_band_address_section_change_address_label()}</Button
 				>
+					{m.band_slug_settings_band_address_section_change_address_label()}
+				</Button>
 			</div>
 		{/if}
 	</InfoCard>
@@ -109,9 +110,9 @@
 					<ParaglideMessage
 						message={m.band_slug_settings_band_address_section_band_s_site_moves_text}
 						inputs={{ normalized, baseDomain }}
-						>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-							>{/snippet}</ParaglideMessage
 					>
+						{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+					</ParaglideMessage>
 				</p>
 			{/if}
 
@@ -125,9 +126,9 @@
 				<ParaglideMessage
 					message={m.band_slug_settings_band_address_section_links_will_forward_n_body}
 					inputs={{ slug, baseDomain }}
-					>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+				</ParaglideMessage>
 			</Alert>
 
 			<div class="flex justify-end pt-2">

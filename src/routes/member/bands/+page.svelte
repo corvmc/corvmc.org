@@ -89,8 +89,10 @@
 		variant="default"
 		size="sm"
 		data-testid="create-band"
-		onclick={() => (showCreateModal = true)}>{m.member_bands_create_band_label()}</Button
+		onclick={() => (showCreateModal = true)}
 	>
+		{m.member_bands_create_band_label()}
+	</Button>
 </PageHeader>
 <PageContent width="2xl">
 	<!-- Pending invitations -->

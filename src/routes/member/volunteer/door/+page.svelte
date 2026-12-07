@@ -183,9 +183,9 @@
 
 		{#if tapped}
 			<DoorSaleStatus paymentIntentId={sale.paymentIntentId} />
-			<Button variant="primary" class="min-h-11" onclick={reset}
-				>{m.member_volunteer_door_next_sale_label()}</Button
-			>
+			<Button variant="primary" class="min-h-11" onclick={reset}>
+				{m.member_volunteer_door_next_sale_label()}
+			</Button>
 		{:else}
 			<div class="flex flex-wrap gap-3">
 				{#if bridge}
@@ -203,9 +203,9 @@
 						{m.member_volunteer_door_no_card_reader_here_door_body()}
 					</Alert>
 				{/if}
-				<Button variant="ghost" class="min-h-11" disabled={busy} onclick={cancel}
-					>{m.member_volunteer_door_cancel_sale_label()}</Button
-				>
+				<Button variant="ghost" class="min-h-11" disabled={busy} onclick={cancel}>
+					{m.member_volunteer_door_cancel_sale_label()}
+				</Button>
 			</div>
 		{/if}
 	{:else}
@@ -284,9 +284,9 @@
 				<ul class="space-y-2">
 					{#each door.briefings as briefing (briefing.id)}
 						<li>
-							<a class="link font-medium" href={resolve(`member/help/${briefing.slug}`)}
-								>{briefing.title}</a
-							>
+							<a class="link font-medium" href={resolve(`member/help/${briefing.slug}`)}>
+								{briefing.title}
+							</a>
 							<span class="text-subtle">· {briefing.roleName}</span>
 							{#if briefing.summary}
 								<p class="text-muted">{briefing.summary}</p>
@@ -319,10 +319,11 @@
 							inputs={{
 								id: event.id
 							}}
-							>{#snippet a({ children })}<a class="link" href={resolve(`events/${event.id}`)}
-									>{@render children?.()}</a
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet a({ children })}<a class="link" href={resolve(`events/${event.id}`)}>
+									{@render children?.()}
+								</a>{/snippet}
+						</ParaglideMessage>
 					{:else}
 						{m.member_volunteer_door_online_sales_closed_show_text()}
 					{/if}

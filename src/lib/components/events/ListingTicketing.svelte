@@ -166,9 +166,9 @@
 		<InfoCard title={m.events_listing_ticketing_tickets_title({ length: tickets.length })}>
 			<Table>
 				{#snippet head()}
-					<th class="w-px"
-						><span class="sr-only">{m.events_listing_ticketing_status_label()}</span></th
-					>
+					<th class="w-px">
+						<span class="sr-only">{m.events_listing_ticketing_status_label()}</span>
+					</th>
 					<th>{m.events_listing_ticketing_attendee_label()}</th>
 					<th class="w-px text-right">{m.events_listing_ticketing_paid_label()}</th>
 					<th class="w-px">{m.events_listing_ticketing_code_label()}</th>

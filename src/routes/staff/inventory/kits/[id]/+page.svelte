@@ -43,8 +43,10 @@
 				{#if kit.dueDate}
 					<Fact
 						label={m.staff_inventory_loans_id_due_date_label()}
-						class={kit.isOverdue ? 'text-error' : ''}>{formatDate(kit.dueDate)}</Fact
+						class={kit.isOverdue ? 'text-error' : ''}
 					>
+						{formatDate(kit.dueDate)}
+					</Fact>
 				{/if}
 				{#if kit.returnedAt}
 					<Fact label={m.staff_returned_label()}>{formatDate(kit.returnedAt)}</Fact>
@@ -84,9 +86,9 @@
 				<tr>
 					<td class="w-px"><StatusBadge status={l.status} label /></td>
 					<td class="cell-primary">
-						<a href={resolve('/staff/inventory/loans/[id]', { id: l.loanId })} class="link"
-							>{unitName(l)}</a
-						>
+						<a href={resolve('/staff/inventory/loans/[id]', { id: l.loanId })} class="link">
+							{unitName(l)}
+						</a>
 					</td>
 				</tr>
 			{/each}

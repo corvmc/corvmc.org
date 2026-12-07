@@ -79,9 +79,9 @@
 			{m.staff_production_label()}
 		</Button>
 	{/if}
-	<Button variant="default" href={resolve(`staff/tasks/projects/${project.id}/budget`)}
-		>{m.staff_budget_label()}</Button
-	>
+	<Button variant="default" href={resolve(`staff/tasks/projects/${project.id}/budget`)}>
+		{m.staff_budget_label()}
+	</Button>
 	{#if dutyListOptions.length > 0}
 		<Action
 			action={applyDutyListToProjectForm}
@@ -244,9 +244,9 @@
 				<ParaglideMessage
 					message={m.staff_projects_id_text}
 					inputs={{ done: progress.done, total: progress.total }}
-					>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+				</ParaglideMessage>
 				<IconCheck size={14} aria-label={m.staff_projects_id_tasks_done_2_label()} />
 			</span>
 		</span>
@@ -294,9 +294,9 @@
 					</Fact>
 				{/each}
 				{#if !origin.suggestion && !origin.ballot && origin.decidedBy.length === 0}
-					<Fact label={m.staff_projects_id_origin_label()}
-						>{m.staff_projects_id_staff_started_directly_text()}</Fact
-					>
+					<Fact label={m.staff_projects_id_origin_label()}>
+						{m.staff_projects_id_staff_started_directly_text()}
+					</Fact>
 				{/if}
 				{#if family.parent}
 					<Fact label={m.staff_projects_id_parent_project_label()}>
@@ -333,9 +333,9 @@
 			<RelatedShifts subject={{ type: 'project', id: project.id }} />
 			<!-- Loaded only when opened: most visits are for the table above. -->
 			<details class="collapse-arrow collapse border border-base-300" bind:open={graphOpen}>
-				<summary class="collapse-title font-medium"
-					>{m.staff_projects_id_task_graph_2_label()}</summary
-				>
+				<summary class="collapse-title font-medium">
+					{m.staff_projects_id_task_graph_2_label()}
+				</summary>
 				<div class="collapse-content">
 					{#if graphOpen}<TaskGraph projectId={project.id} />{/if}
 				</div>

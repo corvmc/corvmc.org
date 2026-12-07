@@ -61,35 +61,35 @@
 				</Alert>
 			{/if}
 			<DefinitionList>
-				<Fact label={msg.staff_status_label()}
-					><Badge variant="success" size="sm">{msg.staff_sustaining_label()}</Badge></Fact
-				>
+				<Fact label={msg.staff_status_label()}>
+					<Badge variant="success" size="sm">{msg.staff_sustaining_label()}</Badge>
+				</Fact>
 
-				<Fact label={msg.staff_members_id_panels_money_panel_allocation_label()}
-					>{msg.staff_members_id_panels_money_panel_hrs_month_text({
+				<Fact label={msg.staff_members_id_panels_money_panel_allocation_label()}>
+					{msg.staff_members_id_panels_money_panel_hrs_month_text({
 						creditsToHours: creditsToHours(m.allocated)
-					})}</Fact
-				>
+					})}
+				</Fact>
 
-				<Fact label={msg.staff_members_id_panels_money_panel_used_period_label()}
-					>{msg.staff_members_id_panels_money_panel_hrs_text({
+				<Fact label={msg.staff_members_id_panels_money_panel_used_period_label()}>
+					{msg.staff_members_id_panels_money_panel_hrs_text({
 						creditsToHours: creditsToHours(m.used)
-					})}</Fact
-				>
+					})}
+				</Fact>
 
-				<Fact label={msg.staff_members_id_panels_money_panel_renews_label()}
-					>{formatDateShortYear(m.subscription.currentPeriodEnd)}</Fact
-				>
+				<Fact label={msg.staff_members_id_panels_money_panel_renews_label()}>
+					{formatDateShortYear(m.subscription.currentPeriodEnd)}
+				</Fact>
 
-				<Fact label={msg.staff_members_id_panels_money_panel_covering_fees_label()}
-					>{m.coveringFees
+				<Fact label={msg.staff_members_id_panels_money_panel_covering_fees_label()}>
+					{m.coveringFees
 						? msg.staff_yes_text()
-						: msg.staff_members_id_panels_money_panel_no_text()}</Fact
-				>
+						: msg.staff_members_id_panels_money_panel_no_text()}
+				</Fact>
 
-				<Fact label={msg.staff_members_id_panels_money_panel_subscription_label()}
-					><CopyableId value={m.subscription.id} /></Fact
-				>
+				<Fact label={msg.staff_members_id_panels_money_panel_subscription_label()}>
+					<CopyableId value={m.subscription.id} />
+				</Fact>
 			</DefinitionList>
 		{/if}
 	{/snippet}
@@ -171,11 +171,11 @@
 					<!-- The Stripe id is diagnostic and tiers away; the link to the
 					     reservation is the row's only action and must not (#1229). -->
 					<th class="col-extra">{msg.staff_record_label()}</th>
-					<th class="w-px"
-						><span class="sr-only"
-							>{msg.staff_members_id_panels_money_panel_reservation_label()}</span
-						></th
-					>
+					<th class="w-px">
+						<span class="sr-only">
+							{msg.staff_members_id_panels_money_panel_reservation_label()}
+						</span>
+					</th>
 				{/snippet}
 				{#each payments as p (p.id)}
 					<tr class="hover">

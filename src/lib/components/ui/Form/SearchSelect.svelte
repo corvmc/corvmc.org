@@ -133,8 +133,10 @@
 				size="xs"
 				shape="circle"
 				aria-label={m.ui_clear_value_label({ value: String(value[labelKey]) })}
-				onclick={clear}>✕</Button
+				onclick={clear}
 			>
+				✕
+			</Button>
 		</div>
 		{#if value[descriptionKey]}
 			<span class="text-muted">{value[descriptionKey]}</span>

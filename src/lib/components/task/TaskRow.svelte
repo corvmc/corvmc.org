@@ -74,9 +74,9 @@
 	{#if !compact && project}
 		<td class="col-support">
 			{#if t.projectId}
-				<a class="link" href={resolve('/staff/tasks/projects/[id]', { id: t.projectId })}
-					>{t.projectName}</a
-				>
+				<a class="link" href={resolve('/staff/tasks/projects/[id]', { id: t.projectId })}>
+					{t.projectName}
+				</a>
 			{/if}
 		</td>
 	{/if}
@@ -87,9 +87,9 @@
 				<div class="truncate text-xs">
 					{c.name}
 					{#if c.late}<Badge variant="error" size="sm">{m.staff_late_label()}</Badge>{/if}
-					{#if c.awaitingInvoice}<Badge variant="warning" size="sm"
-							>{m.staff_volunteer_schedule_awaiting_invoice_label()}</Badge
-						>{/if}
+					{#if c.awaitingInvoice}<Badge variant="warning" size="sm">
+							{m.staff_volunteer_schedule_awaiting_invoice_label()}
+						</Badge>{/if}
 				</div>
 			{/each}
 		{:else if t.shifts > 0}

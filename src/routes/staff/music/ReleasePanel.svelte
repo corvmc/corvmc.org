@@ -73,9 +73,9 @@
 								<ParaglideMessage
 									message={m.staff_music_hand_back_as_draft_they_text}
 									inputs={{ title: release.title, bandName: release.bandName }}
-									>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-										>{/snippet}</ParaglideMessage
 								>
+									{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+								</ParaglideMessage>
 							</p>
 						{/snippet}
 					</Action>
@@ -98,9 +98,9 @@
 									<ParaglideMessage
 										message={m.staff_music_take_down_stops_being_public_text}
 										inputs={{ title: release.title }}
-										>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-											>{/snippet}</ParaglideMessage
 									>
+										{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+									</ParaglideMessage>
 								</p>
 								<FormField
 									field={fields.reason}
@@ -137,18 +137,22 @@
 										<ParaglideMessage
 											message={m.staff_music_put_back_rotation_band_s_text}
 											inputs={{ title: release.title }}
-											>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-												>{/snippet}</ParaglideMessage
 										>
+											{#snippet strong({ children })}<strong>
+													{@render children?.()}
+												</strong>{/snippet}
+										</ParaglideMessage>
 									</p>
 								{:else}
 									<p>
 										<ParaglideMessage
 											message={m.staff_music_take_off_air_without_unpublishing_text}
 											inputs={{ title: release.title }}
-											>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-												>{/snippet}</ParaglideMessage
 										>
+											{#snippet strong({ children })}<strong>
+													{@render children?.()}
+												</strong>{/snippet}
+										</ParaglideMessage>
 									</p>
 									<FormField
 										field={fields.reason}
@@ -241,10 +245,11 @@
 																	buyerEmail: purchase.buyerEmail,
 																	releaseTitle: purchase.releaseTitle
 																}}
-																>{#snippet strong({ children })}<strong
-																		>{@render children?.()}</strong
-																	>{/snippet}</ParaglideMessage
 															>
+																{#snippet strong({ children })}<strong>
+																		{@render children?.()}
+																	</strong>{/snippet}
+															</ParaglideMessage>
 														</p>
 													{:else}
 														<p>
@@ -255,10 +260,11 @@
 																	buyerEmail: purchase.buyerEmail,
 																	releaseTitle: purchase.releaseTitle
 																}}
-																>{#snippet strong({ children })}<strong
-																		>{@render children?.()}</strong
-																	>{/snippet}</ParaglideMessage
 															>
+																{#snippet strong({ children })}<strong>
+																		{@render children?.()}
+																	</strong>{/snippet}
+															</ParaglideMessage>
 														</p>
 														<!-- The part that is not obvious from the button: this
 														     takes money back out of the band's account, not just

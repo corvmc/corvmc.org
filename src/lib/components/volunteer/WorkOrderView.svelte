@@ -123,10 +123,11 @@
 			<ParaglideMessage
 				message={m.volunteer_work_order_view_due_text}
 				inputs={{ formatDateShortYear: formatDateShortYear(due) }}
-				>{#snippet time({ children })}<time datetime={new Date(due).toISOString()}
-						>{@render children?.()}</time
-					>{/snippet}</ParaglideMessage
-			> ·
+			>
+				{#snippet time({ children })}<time datetime={new Date(due).toISOString()}>
+						{@render children?.()}
+					</time>{/snippet}
+			</ParaglideMessage> ·
 		{/if}
 		{#if task.eventId && task.eventTitle}
 			<a href={resolve(`staff/events/${task.eventId}`)} class="link link-primary">

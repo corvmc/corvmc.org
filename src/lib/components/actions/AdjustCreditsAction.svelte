@@ -62,9 +62,9 @@
 			<FormField field={fields.creditType} label={m.actions_adjust_credits_credit_type_label()}>
 				<Select class="w-full" {...creditTypeAttrs} bind:value={creditType}>
 					<option value="free_hours">{m.actions_adjust_credits_free_hours_label()}</option>
-					<option value="equipment_credits"
-						>{m.actions_adjust_credits_equipment_credits_label()}</option
-					>
+					<option value="equipment_credits">
+						{m.actions_adjust_credits_equipment_credits_label()}
+					</option>
 				</Select>
 			</FormField>
 			<FormField

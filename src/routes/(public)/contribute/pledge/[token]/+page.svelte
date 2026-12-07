@@ -40,9 +40,9 @@
 		<div class="w-full max-w-sm">
 			<div class="card shadow-xl surface">
 				<CardBody class="gap-4">
-					<CardTitle size="lg" level={2} class="justify-center"
-						>{m.public_contribute_pledge_token_confirm_pledge_title()}</CardTitle
-					>
+					<CardTitle size="lg" level={2} class="justify-center">
+						{m.public_contribute_pledge_token_confirm_pledge_title()}
+					</CardTitle>
 
 					{#if outcome?.status === 'confirmed'}
 						<Alert type="success" class="text-sm">
@@ -67,9 +67,9 @@
 							<ParaglideMessage
 								message={m.public_contribute_pledge_token_confirm_ll_bring_text}
 								inputs={{ entryName: pending.entryName }}
-								>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-									>{/snippet}</ParaglideMessage
 							>
+								{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+							</ParaglideMessage>
 						</p>
 						<Form remote={confirmWishlistPledge} onsuccess={(r) => (outcome = r ?? null)}>
 							<input {...fields.token.as('hidden', token)} />

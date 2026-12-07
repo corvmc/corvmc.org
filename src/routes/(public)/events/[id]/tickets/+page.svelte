@@ -97,20 +97,19 @@
 					<ParaglideMessage
 						message={m.public_events_id_tickets_no_one_turned_away_lack_2_text}
 						inputs={{}}
-						>{#snippet a({ children })}<a href={resolve('contact')} class="link"
-								>{@render children?.()}</a
-							>{/snippet}</ParaglideMessage
 					>
+						{#snippet a({ children })}<a href={resolve('contact')} class="link">
+								{@render children?.()}
+							</a>{/snippet}
+					</ParaglideMessage>
 				</p>
 			{/if}
 			{#if data.remaining !== null}
 				<p class="mt-1 text-sm">
 					{#if soldOut}
-						<span class="font-medium text-error"
-							>{isFreeEvent
-								? m.public_full_text()
-								: m.public_events_id_tickets_sold_out_text()}</span
-						>
+						<span class="font-medium text-error">
+							{isFreeEvent ? m.public_full_text() : m.public_events_id_tickets_sold_out_text()}
+						</span>
 					{:else}
 						{(isFreeEvent
 							? m.public_events_id_tickets_spots_remaining_text
@@ -122,11 +121,11 @@
 	</Card>
 
 	{#if soldOut}
-		<Alert type="warning"
-			>{(isFreeEvent
+		<Alert type="warning">
+			{(isFreeEvent
 				? m.public_events_id_tickets_event_full_body
-				: m.public_events_id_tickets_event_sold_out_body)()}</Alert
-		>
+				: m.public_events_id_tickets_event_sold_out_body)()}
+		</Alert>
 	{:else if isFreeEvent}
 		<Form remote={claimFreeTicket} onsuccess={handleSuccess}>
 			<input {...freeTicketFields.eventId.as('hidden', params.id)} />

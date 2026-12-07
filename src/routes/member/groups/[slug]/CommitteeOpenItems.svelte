@@ -49,9 +49,9 @@
 				<th>{m.member_show_label()}</th>
 				<th>{m.member_due_label()}</th>
 				<th>{m.member_groups_slug_committee_open_items_who_label()}</th>
-				{#if data.canAct}<th class="w-px"
-						><span class="sr-only">{m.member_actions_label()}</span></th
-					>{/if}
+				{#if data.canAct}<th class="w-px">
+						<span class="sr-only">{m.member_actions_label()}</span>
+					</th>{/if}
 			{/snippet}
 			{#each data.items as item (item.id)}
 				{@const mine = item.assignees.some((a) => a.userId === data.viewerId)}
@@ -103,11 +103,11 @@
 					<td class="whitespace-nowrap">
 						{#if item.dueAt}
 							{#if item.state === 'overdue'}
-								<Badge variant="error" size="sm"
-									>{m.member_groups_slug_committee_open_items_overdue_label({
+								<Badge variant="error" size="sm">
+									{m.member_groups_slug_committee_open_items_overdue_label({
 										formatDateShort: formatDateShort(item.dueAt)
-									})}</Badge
-								>
+									})}
+								</Badge>
 							{:else}
 								{formatDateShort(item.dueAt)}
 							{/if}

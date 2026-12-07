@@ -62,9 +62,9 @@
 					<span class="flex items-center gap-2">
 						<span class="truncate font-medium" class:font-bold={c.unread}>{titleOf(c)}</span>
 						{#if c.pending}
-							<span class="badge shrink-0 badge-sm badge-warning" data-testid="request-badge"
-								>{m.inbox_conversation_rows_request_text()}</span
-							>
+							<span class="badge shrink-0 badge-sm badge-warning" data-testid="request-badge">
+								{m.inbox_conversation_rows_request_text()}
+							</span>
 						{/if}
 						{#if showInbox && c.groupName}
 							<!-- Which inbox, on the row rather than only in the filter: a

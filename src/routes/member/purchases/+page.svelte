@@ -83,11 +83,11 @@
 							</td>
 							<!-- Free is a real outcome here, not a missing number: a band can
 							     price a record at nothing and still want the sale recorded. -->
-							<td
-								>{purchase.amountCents === 0
+							<td>
+								{purchase.amountCents === 0
 									? m.member_free_text()
-									: formatCents(purchase.amountCents)}</td
-							>
+									: formatCents(purchase.amountCents)}
+							</td>
 							<td class="text-right">
 								{#if purchase.kind === 'music'}
 									<Button size="sm" href={resolve(`music/download/${purchase.downloadToken}`)}>

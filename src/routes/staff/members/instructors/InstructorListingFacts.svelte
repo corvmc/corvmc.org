@@ -27,8 +27,10 @@
 			class="link break-all"
 			href={listing.bookingUrl}
 			rel="noopener noreferrer nofollow external"
-			target="_blank">{listing.bookingUrl}</a
+			target="_blank"
 		>
+			{listing.bookingUrl}
+		</a>
 	{:else}
 		—
 	{/if}

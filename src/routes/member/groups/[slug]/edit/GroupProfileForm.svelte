@@ -108,9 +108,9 @@
 	</InfoCard>
 
 	<div class="flex justify-end gap-2">
-		<a class="btn btn-ghost" href={resolve(`member/groups/${group.slug}`)}
-			>{m.member_cancel_text()}</a
-		>
+		<a class="btn btn-ghost" href={resolve(`member/groups/${group.slug}`)}>
+			{m.member_cancel_text()}
+		</a>
 		<SubmitButton label={m.member_save_label()} />
 	</div>
 </Form>

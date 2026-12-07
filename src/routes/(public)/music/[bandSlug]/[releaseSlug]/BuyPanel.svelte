@@ -83,11 +83,11 @@
 
 <Card>
 	<CardBody>
-		<CardTitle
-			>{free
+		<CardTitle>
+			{free
 				? m.public_music_band_slug_release_slug_buy_panel_get_title()
-				: m.public_music_band_slug_release_slug_buy_panel_buy_title()}</CardTitle
-		>
+				: m.public_music_band_slug_release_slug_buy_panel_buy_title()}
+		</CardTitle>
 
 		<Form remote={buyReleaseForm} onsuccess={afterBuy}>
 			<input {...fields.bandSlug.as('hidden', bandSlug)} />
@@ -157,11 +157,11 @@
 							     segment gold the moment this is ticked, so the sentence
 							     explaining the consequence was saying twice what the control
 							     shows once. -->
-							<span
-								>{m.public_music_band_slug_release_slug_buy_panel_add_cover_proc_label({
+							<span>
+								{m.public_music_band_slug_release_slug_buy_panel_add_cover_proc_label({
 									dollars: dollars(covered.feeCoveredCents)
-								})}</span
-							>
+								})}
+							</span>
 						</label>
 						{#if platformOverride !== null && platformOverride !== suggested}
 							<button
@@ -204,12 +204,16 @@
 							inputs={{
 								viewerEmail
 							}}
-							>{#snippet span({ children })}<span class="font-medium">{@render children?.()}</span
-								>{/snippet}{#snippet a({ children })}<a
-									class="link"
-									href={resolve('member/purchases')}>{@render children?.()}</a
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet span({ children })}<span class="font-medium">
+									{@render children?.()}
+								</span>{/snippet}{#snippet a({ children })}<a
+									class="link"
+									href={resolve('member/purchases')}
+								>
+									{@render children?.()}
+								</a>{/snippet}
+						</ParaglideMessage>
 					</p>
 				{:else}
 					<FormField
@@ -223,11 +227,14 @@
 						<ParaglideMessage
 							message={m.public_music_band_slug_release_slug_buy_panel_got_account_la_text}
 							inputs={{}}
-							>{#snippet a({ children })}<a
-									class="link"
-									href={signInHref({ returnTo: here(page.url) })}>{@render children?.()}</a
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet a({ children })}<a
+									class="link"
+									href={signInHref({ returnTo: here(page.url) })}
+								>
+									{@render children?.()}
+								</a>{/snippet}
+						</ParaglideMessage>
 					</p>
 				{/if}
 			</div>

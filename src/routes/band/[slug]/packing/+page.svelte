@@ -179,9 +179,9 @@
 						<ParaglideMessage
 							message={msg.band_slug_packing_things_have_nobody_bringing_them_body}
 							inputs={{ unassignedCount: list.unassignedCount }}
-							>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+						</ParaglideMessage>
 					</Alert>
 				{/if}
 

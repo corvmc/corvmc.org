@@ -70,10 +70,10 @@
 			{#each held as cert (cert.id)}
 				<li>
 					<span class="font-medium">{cert.name}</span>
-					<span class="opacity-60"
-						>· {cert.issuedBy ??
-							m.staff_volunteer_roles_id_role_requirements_card_granted_by_c_text()}</span
-					>
+					<span class="opacity-60">
+						· {cert.issuedBy ??
+							m.staff_volunteer_roles_id_role_requirements_card_granted_by_c_text()}
+					</span>
 				</li>
 			{/each}
 		</ul>

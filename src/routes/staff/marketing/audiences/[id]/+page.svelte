@@ -102,9 +102,9 @@
 					{/if}
 				</Fact>
 
-				<Fact label={m.staff_created_label()}
-					>{formatDateShortYear(new Date(audienceData.createdAt))}</Fact
-				>
+				<Fact label={m.staff_created_label()}>
+					{formatDateShortYear(new Date(audienceData.createdAt))}
+				</Fact>
 			</DefinitionList>
 
 			{#if audienceData.description}
@@ -184,11 +184,11 @@
 					{#if !isBuiltIn}
 						<th class="col-support w-px">{m.staff_status_label()}</th>
 					{/if}
-					<th class="col-extra whitespace-nowrap"
-						>{isBuiltIn
+					<th class="col-extra whitespace-nowrap">
+						{isBuiltIn
 							? m.staff_marketing_audiences_id_member_since_label()
-							: m.staff_joined_label()}</th
-					>
+							: m.staff_joined_label()}
+					</th>
 					{#if !isBuiltIn}
 						<th class="w-px"><span class="sr-only">{m.staff_actions_label()}</span></th>
 					{/if}

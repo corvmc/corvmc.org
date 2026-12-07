@@ -179,9 +179,10 @@
 			inputs={{
 				staff_inventory_spend_inventory_spec: m.staff_inventory_spend_inventory_spec_text()
 			}}
-			>{#snippet a({ children })}<a class="link" href={resolve('staff/inventory')}
-					>{@render children?.()}</a
-				>{/snippet}</ParaglideMessage
 		>
+			{#snippet a({ children })}<a class="link" href={resolve('staff/inventory')}>
+					{@render children?.()}
+				</a>{/snippet}
+		</ParaglideMessage>
 	</p>
 </PageContent>

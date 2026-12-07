@@ -80,9 +80,11 @@
 				inputs={{
 					mergedIntoTitle: s.mergedIntoTitle ?? m.staff_suggestions_id_another_suggestion_title()
 				}}
-				>{#snippet span({ children })}<span class="font-medium">{@render children?.()}</span
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet span({ children })}<span class="font-medium">
+						{@render children?.()}
+					</span>{/snippet}
+			</ParaglideMessage>
 		</Alert>
 	{:else if s.visibility === 'under_review'}
 		<!-- One report, one place to decide. Resolving here as well as in the flag
@@ -139,9 +141,11 @@
 			<ParaglideMessage
 				message={m.staff_suggestions_id_answered_by_its_status_drives_body}
 				inputs={{ name: project.name }}
-				>{#snippet span({ children })}<span class="font-medium">{@render children?.()}</span
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet span({ children })}<span class="font-medium">
+						{@render children?.()}
+					</span>{/snippet}
+			</ParaglideMessage>
 		</Alert>
 	{/if}
 
@@ -261,9 +265,9 @@
 							</Select>
 						</label>
 						<label class="fieldset w-full">
-							<span class="fieldset-legend"
-								>{m.staff_suggestions_id_note_member_optional_label()}</span
-							>
+							<span class="fieldset-legend">
+								{m.staff_suggestions_id_note_member_optional_label()}
+							</span>
 							<textarea
 								class="textarea w-full"
 								rows="3"
@@ -334,19 +338,19 @@
 							<label class="fieldset w-full">
 								<span class="fieldset-legend">{m.staff_suggestions_id_decision_label()}</span>
 								<Select class="w-full" {...reviewSuggestionEdit.fields.decision.as('select')}>
-									<option value="approve"
-										>{m.staff_suggestions_id_approve_replace_text_label()}</option
-									>
-									<option value="reject"
-										>{m.staff_suggestions_id_reject_keep_what_members_voted_label()}</option
-									>
+									<option value="approve">
+										{m.staff_suggestions_id_approve_replace_text_label()}
+									</option>
+									<option value="reject">
+										{m.staff_suggestions_id_reject_keep_what_members_voted_label()}
+									</option>
 								</Select>
 							</label>
 							<label class="fieldset w-full">
 								<div class="label">
-									<span class="fieldset-legend"
-										>{m.staff_suggestions_id_note_member_optional_text()}</span
-									>
+									<span class="fieldset-legend">
+										{m.staff_suggestions_id_note_member_optional_text()}
+									</span>
 								</div>
 								<textarea
 									class="textarea w-full"
@@ -425,9 +429,11 @@
 						<ParaglideMessage
 							message={m.staff_suggestions_id_take_off_board_use_above_text}
 							inputs={{ staff_suggestions_id_declined: m.staff_suggestions_id_declined_text() }}
-							>{#snippet span({ children })}<span class="font-medium">{@render children?.()}</span
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet span({ children })}<span class="font-medium">
+									{@render children?.()}
+								</span>{/snippet}
+						</ParaglideMessage>
 					{/if}
 				</p>
 				<Action

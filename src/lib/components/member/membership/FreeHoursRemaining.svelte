@@ -21,12 +21,17 @@
 			<ParaglideMessage
 				message={m.member_membership_free_hours_remaining_free_hours_remaining_text}
 				inputs={{ hoursRemaining }}
-				>{#snippet span({ children })}<span
-						class={hasHours ? 'font-medium' : 'font-medium opacity-40'}>{@render children?.()}</span
-					>{/snippet}{#snippet span2({ children })}<span
-						class="text-sm {hasHours ? 'opacity-60' : 'opacity-30'}">{@render children?.()}</span
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet span({ children })}<span
+						class={hasHours ? 'font-medium' : 'font-medium opacity-40'}
+					>
+						{@render children?.()}
+					</span>{/snippet}{#snippet span2({ children })}<span
+						class="text-sm {hasHours ? 'opacity-60' : 'opacity-30'}"
+					>
+						{@render children?.()}
+					</span>{/snippet}
+			</ParaglideMessage>
 		</div>
 		{#if membership.creditsResetAt}
 			<span class="text-sm {hasHours ? 'opacity-60' : 'opacity-30'}">
@@ -41,8 +46,8 @@
 			<IconClock size={18} class="shrink-0 opacity-40" />
 			<span>{m.member_membership_free_hours_remaining_get_free_practice_hou_text()}</span>
 		</div>
-		<Button href="/member/membership" variant="default" size="sm" class="self-end sm:self-auto"
-			>{m.member_membership_free_hours_remaining_learn_more_label()}</Button
-		>
+		<Button href="/member/membership" variant="default" size="sm" class="self-end sm:self-auto">
+			{m.member_membership_free_hours_remaining_learn_more_label()}
+		</Button>
 	{/if}
 </div>

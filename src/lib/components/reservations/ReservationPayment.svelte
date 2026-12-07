@@ -72,12 +72,12 @@
 	<Card>
 		<CardBody class="space-y-2">
 			<div class="flex justify-between">
-				<span
-					>{m.member_reservations_id_pay_room_rental_hr_hr_text({
+				<span>
+					{m.member_reservations_id_pay_room_rental_hr_hr_text({
 						durationHours,
 						formatDollars: formatDollars(totalCents / durationHours)
-					})}</span
-				>
+					})}
+				</span>
 				<span>${formatDollars(totalCents)}</span>
 			</div>
 
@@ -143,7 +143,7 @@
 		/>
 	</Form>
 
-	<Button href={data.backPath} variant="ghost" class="w-full"
-		>{m.member_back_reservations_label()}</Button
-	>
+	<Button href={data.backPath} variant="ghost" class="w-full">
+		{m.member_back_reservations_label()}
+	</Button>
 </PageContent>

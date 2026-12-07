@@ -74,10 +74,11 @@
 			<ParaglideMessage
 				message={m.member_events_id_manage_listing_doesn_t_exist_isn_body}
 				inputs={{}}
-				>{#snippet a({ children })}<a href={resolve('member/events')} class="link"
-						>{@render children?.()}</a
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet a({ children })}<a href={resolve('member/events')} class="link">
+						{@render children?.()}
+					</a>{/snippet}
+			</ParaglideMessage>
 		</Alert>
 	</PageContent>
 {:else}
@@ -86,9 +87,9 @@
 			<StatusBadge status={listing.status} label />
 		{/snippet}
 		{#if dirty}
-			<span class="text-muted text-sm" data-testid="unsaved-changes"
-				>{m.member_events_id_manage_unsaved_changes_text()}</span
-			>
+			<span class="text-muted text-sm" data-testid="unsaved-changes">
+				{m.member_events_id_manage_unsaved_changes_text()}
+			</span>
 		{/if}
 		{#if listing.status === 'draft' || listing.status === 'rejected'}
 			<Action
@@ -134,9 +135,9 @@
 						<ParaglideMessage
 							message={m.member_events_id_manage_show_not_happening_stays_calendar_text}
 							inputs={{}}
-							>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+						</ParaglideMessage>
 					</p>
 				{/snippet}
 			</Action>
@@ -233,10 +234,11 @@
 							title: duplicate.title,
 							formatDateShort: formatDateShort(duplicate.startsAt)
 						}}
-						>{#snippet a({ children })}<a href={resolve(`events/${duplicate.id}`)} class="link"
-								>{@render children?.()}</a
-							>{/snippet}</ParaglideMessage
 					>
+						{#snippet a({ children })}<a href={resolve(`events/${duplicate.id}`)} class="link">
+								{@render children?.()}
+							</a>{/snippet}
+					</ParaglideMessage>
 				</p>
 			</Alert>
 		{/if}

@@ -20,9 +20,9 @@
 
 		<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
 			<span>{m.member_reservations_manage_recurring_reservations_sustaining_text()}</span>
-			<Button href="/member/membership" variant="default" size="sm" class="self-end sm:self-auto"
-				>{m.member_learn_more_label()}</Button
-			>
+			<Button href="/member/membership" variant="default" size="sm" class="self-end sm:self-auto">
+				{m.member_learn_more_label()}
+			</Button>
 		</div>
 	</div>
 {:else}
@@ -77,9 +77,9 @@
 			<ParaglideMessage
 				message={m.member_reservations_manage_recurring_reservations_no_active_text}
 				inputs={{}}
-				>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+			</ParaglideMessage>
 		</p>
 	{/each}
 {/if}

@@ -25,9 +25,9 @@
 <!-- No actions column to end the row, so the name takes the slack (#1968). -->
 <Table packed={false}>
 	{#snippet head()}
-		<th class="w-px"
-			><span class="sr-only">{m.staff_projects_projects_table_progress_label()}</span></th
-		>
+		<th class="w-px">
+			<span class="sr-only">{m.staff_projects_projects_table_progress_label()}</span>
+		</th>
 		<th>{m.staff_project_label()}</th>
 		<th>{m.staff_projects_projects_table_committees_label()}</th>
 		<th>{m.staff_projects_projects_table_dates_label()}</th>

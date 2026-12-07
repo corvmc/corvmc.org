@@ -38,12 +38,12 @@
 			{m.member_volunteer_blocked_nothing_chase_end_once_s_text()}
 		</p>
 		<div class="flex flex-wrap gap-2 pt-2">
-			<Button href={resolve('contact')} variant="primary" size="sm"
-				>{m.member_volunteer_blocked_contact_staff_label()}</Button
-			>
-			<Button href={resolve('member')} variant="ghost" size="sm"
-				>{m.member_volunteer_blocked_back_dashboard_label()}</Button
-			>
+			<Button href={resolve('contact')} variant="primary" size="sm">
+				{m.member_volunteer_blocked_contact_staff_label()}
+			</Button>
+			<Button href={resolve('member')} variant="ghost" size="sm">
+				{m.member_volunteer_blocked_back_dashboard_label()}
+			</Button>
 		</div>
 	</InfoCard>
 </PageContent>

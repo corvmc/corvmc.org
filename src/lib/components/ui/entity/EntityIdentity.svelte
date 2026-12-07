@@ -146,13 +146,13 @@
 {#snippet titleText()}
 	{#if href}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href comes from entityHref(), which calls resolve() internally; the rule cannot trace it through the function -->
-		<a {href} class="block min-w-0 truncate font-medium hover:underline {heading ? '' : titleSize}"
-			>{@render titleLine()}</a
-		>
+		<a {href} class="block min-w-0 truncate font-medium hover:underline {heading ? '' : titleSize}">
+			{@render titleLine()}
+		</a>
 	{:else}
-		<span class="block min-w-0 truncate font-medium {heading ? '' : titleSize}"
-			>{@render titleLine()}</span
-		>
+		<span class="block min-w-0 truncate font-medium {heading ? '' : titleSize}">
+			{@render titleLine()}
+		</span>
 	{/if}
 {/snippet}
 
@@ -196,9 +196,9 @@
 	-->
 	{#if href}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href comes from entityHref(), which calls resolve() internally; the rule cannot trace it through the function -->
-		<a {href} class="block truncate font-medium hover:underline {className}"
-			>{@render titleLine()}</a
-		>
+		<a {href} class="block truncate font-medium hover:underline {className}">
+			{@render titleLine()}
+		</a>
 	{:else}
 		<span class="block truncate font-medium {className}">{@render titleLine()}</span>
 	{/if}

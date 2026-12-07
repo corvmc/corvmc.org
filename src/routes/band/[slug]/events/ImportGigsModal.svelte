@@ -53,9 +53,9 @@
 			<ParaglideMessage
 				message={m.band_slug_events_import_gigs_modal_date_venue_title_ticket_l_text}
 				inputs={{ GIG_IMPORT_MAX_LINES }}
-				>{#snippet code({ children })}<code>{@render children?.()}</code
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet code({ children })}<code>{@render children?.()}</code>{/snippet}
+			</ParaglideMessage>
 		</p>
 
 		{#if preview.errors.length > 0}
@@ -80,11 +80,11 @@
 			<div class="overflow-x-auto rounded border border-base-300">
 				<table class="table table-xs">
 					<thead>
-						<tr
-							><th>{m.band_date_label()}</th><th>{m.band_title_label()}</th><th
-								>{m.band_venue_label()}</th
-							><th>{m.band_slug_events_import_gigs_modal_with_label()}</th></tr
-						>
+						<tr>
+							<th>{m.band_date_label()}</th><th>{m.band_title_label()}</th><th>
+								{m.band_venue_label()}
+							</th><th>{m.band_slug_events_import_gigs_modal_with_label()}</th>
+						</tr>
 					</thead>
 					<tbody>
 						{#each preview.rows as row (row.line)}

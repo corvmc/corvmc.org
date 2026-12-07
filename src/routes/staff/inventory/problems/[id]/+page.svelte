@@ -51,11 +51,9 @@
 					<Fact label={m.staff_inventory_problems_id_where_label()}>{report.location}</Fact>
 				{/if}
 				<Fact label={m.staff_note_label()} wrap>{report.note}</Fact>
-				<Fact label={m.staff_inventory_problems_id_still_usable_label()}
-					>{report.blocksUse
-						? m.staff_inventory_problems_id_no_out_use_text()
-						: m.staff_yes_text()}</Fact
-				>
+				<Fact label={m.staff_inventory_problems_id_still_usable_label()}>
+					{report.blocksUse ? m.staff_inventory_problems_id_no_out_use_text() : m.staff_yes_text()}
+				</Fact>
 				{#if report.condition}
 					<Fact label={m.staff_condition_label()} class="capitalize">{report.condition}</Fact>
 				{/if}
@@ -114,30 +112,30 @@
 						{#snippet form()}
 							<input {...sendFields.id.as('hidden', id)} />
 							<label class="fieldset w-full">
-								<span class="fieldset-legend"
-									>{m.staff_inventory_problems_id_work_order_label()}</span
-								>
+								<span class="fieldset-legend">
+									{m.staff_inventory_problems_id_work_order_label()}
+								</span>
 								<Select class="w-full" {...sendFields.workOrderId.as('select')}>
-									<option value=""
-										>{m.staff_inventory_problems_id_raise_new_work_order_label()}</option
-									>
+									<option value="">
+										{m.staff_inventory_problems_id_raise_new_work_order_label()}
+									</option>
 									{#each report.openWorkOrders as w (w.id)}
-										<option value={w.id}
-											>{w.roleName ?? NO_ROLE_LABEL}: {w.notes ??
-												m.staff_inventory_problems_id_no_notes_label()}</option
-										>
+										<option value={w.id}>
+											{w.roleName ?? NO_ROLE_LABEL}: {w.notes ??
+												m.staff_inventory_problems_id_no_notes_label()}
+										</option>
 									{/each}
 								</Select>
 							</label>
 							{#if !sendFields.workOrderId.value()}
 								<label class="fieldset w-full">
-									<span class="fieldset-legend"
-										>{m.staff_inventory_problems_id_who_does_work_label()}</span
-									>
+									<span class="fieldset-legend">
+										{m.staff_inventory_problems_id_who_does_work_label()}
+									</span>
 									<Select class="w-full" {...sendFields.volunteerRoleId.as('select')}>
-										<option value="" disabled selected
-											>{m.staff_inventory_problems_id_choose_role_label()}</option
-										>
+										<option value="" disabled selected>
+											{m.staff_inventory_problems_id_choose_role_label()}
+										</option>
 										<RoleOptions activeOnly />
 									</Select>
 								</label>
@@ -191,11 +189,14 @@
 							staff_inventory_problems_id_its_work_order:
 								m.staff_inventory_problems_id_its_work_order_text()
 						}}
-						>{#snippet a({ children })}<a
-								class="link"
-								href={resolve(`staff/tasks/${report.workOrderId}`)}>{@render children?.()}</a
-							>{/snippet}</ParaglideMessage
 					>
+						{#snippet a({ children })}<a
+								class="link"
+								href={resolve(`staff/tasks/${report.workOrderId}`)}
+							>
+								{@render children?.()}
+							</a>{/snippet}
+					</ParaglideMessage>
 				</p>
 			{:else}
 				<DefinitionList>

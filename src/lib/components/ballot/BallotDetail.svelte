@@ -330,11 +330,11 @@
 	{/if}
 
 	{#if b.status === 'cancelled'}
-		<Alert type="warning"
-			>{msg.ballot_ballot_detail_ballot_was_cancelled_body({
+		<Alert type="warning">
+			{msg.ballot_ballot_detail_ballot_was_cancelled_body({
 				cancelReason: b.cancelReason ?? ''
-			})}</Alert
-		>
+			})}
+		</Alert>
 	{:else if b.status === 'certified' && b.certifiedAt}
 		<Alert type="success">
 			{msg.ballot_ballot_detail_certified_by_body({
@@ -370,9 +370,9 @@
 						<ParaglideMessage
 							message={msg.ballot_ballot_detail_voted_recorded_vote_can_change_text}
 							inputs={{ option: optionLabel.get(data.myVote.optionId) ?? '' }}
-							>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+						</ParaglideMessage>
 					</p>
 				{:else if secret}
 					<p class="mb-3">
@@ -503,11 +503,11 @@
 					{#each data.overrides as o (o.userId)}
 						<tr>
 							<td class="cell-primary">{o.name}</td>
-							<td class="whitespace-nowrap"
-								>{o.include
+							<td class="whitespace-nowrap">
+								{o.include
 									? msg.ballot_ballot_detail_added_text()
-									: msg.ballot_ballot_detail_removed_text()}</td
-							>
+									: msg.ballot_ballot_detail_removed_text()}
+							</td>
 							<td>{o.reason}</td>
 						</tr>
 					{/each}

@@ -54,9 +54,9 @@
 {:else if !staffList}
 	<div class="flex items-end gap-2 py-2">
 		<span class="loading loading-xs loading-spinner"></span>
-		<span class="text-subtle text-sm"
-			>{m.staff_inbox_id_assign_control_loading_assignees_text()}</span
-		>
+		<span class="text-subtle text-sm">
+			{m.staff_inbox_id_assign_control_loading_assignees_text()}
+		</span>
 	</div>
 {:else}
 	{@const staffUsers = staffList}

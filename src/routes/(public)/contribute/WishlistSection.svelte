@@ -52,8 +52,8 @@
 							<li class="flex flex-wrap items-center justify-between gap-2 leading-relaxed">
 								<span>
 									{item.name}{#if item.isOut}<span class="text-fg-3">
-											{m.public_contribute_wishlist_section_out_text()}</span
-										>{/if}
+											{m.public_contribute_wishlist_section_out_text()}
+										</span>{/if}
 								</span>
 								<WishlistPledge
 									subjectType="item"
@@ -70,9 +70,9 @@
 			{/if}
 		</div>
 		<div class="measure-center mt-8 flex flex-wrap justify-center gap-3">
-			<Button href="/contact" variant="default" size="lg"
-				>{m.public_contribute_wishlist_section_offer_item_label()}</Button
-			>
+			<Button href="/contact" variant="default" size="lg">
+				{m.public_contribute_wishlist_section_offer_item_label()}
+			</Button>
 		</div>
 	</Section>
 {/if}

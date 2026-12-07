@@ -84,8 +84,10 @@
 						stroke-width="2"
 						stroke-linecap="round"
 						stroke-linejoin="round"
-						style="width:16px;height:16px"><path d="M15 6l-6 6 6 6" /></svg
+						style="width:16px;height:16px"
 					>
+						<path d="M15 6l-6 6 6 6" />
+					</svg>
 				</Button>
 				<span class="text-muted">{m.events_ticket_qrmodal_text({ value: index + 1, total })}</span>
 				<Button
@@ -105,8 +107,10 @@
 						stroke-width="2"
 						stroke-linecap="round"
 						stroke-linejoin="round"
-						style="width:16px;height:16px"><path d="M9 6l6 6-6 6" /></svg
+						style="width:16px;height:16px"
 					>
+						<path d="M9 6l6 6-6 6" />
+					</svg>
 				</Button>
 			</div>
 		{/if}

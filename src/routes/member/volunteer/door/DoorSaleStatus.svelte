@@ -39,9 +39,9 @@
 		})}
 	</Alert>
 {:else if sale.status === 'cancelled'}
-	<Alert type="warning"
-		>{m.member_volunteer_door_door_sale_status_sale_was_cancelled_no_body()}</Alert
-	>
+	<Alert type="warning">
+		{m.member_volunteer_door_door_sale_status_sale_was_cancelled_no_body()}
+	</Alert>
 {:else if attempts >= RETRY_LIMIT}
 	<Alert type="warning">
 		{sale.donationCents !== undefined

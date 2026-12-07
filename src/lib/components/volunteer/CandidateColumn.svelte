@@ -152,9 +152,9 @@
 				<CardTitle>
 					{msg.volunteer_candidate_column_who_ask_2_title({ askable: g.askable })}
 					{#if g.blocked > 0}
-						<span class="text-subtle text-sm font-normal"
-							>{msg.volunteer_candidate_column_not_cleared_title({ blocked: g.blocked })}</span
-						>
+						<span class="text-subtle text-sm font-normal">
+							{msg.volunteer_candidate_column_not_cleared_title({ blocked: g.blocked })}
+						</span>
 					{/if}
 				</CardTitle>
 			{/if}

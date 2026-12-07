@@ -144,12 +144,12 @@
 			<CategoryOptions />
 		</Select>
 		{#snippet actions()}
-			<Button variant="ghost" size="sm" href={resolve('staff/inventory/locations')}
-				>{m.staff_locations_label()}</Button
-			>
-			<Button variant="ghost" size="sm" onclick={() => (showCategoryModal = true)}
-				>{m.staff_inventory_categories_label()}</Button
-			>
+			<Button variant="ghost" size="sm" href={resolve('staff/inventory/locations')}>
+				{m.staff_locations_label()}
+			</Button>
+			<Button variant="ghost" size="sm" onclick={() => (showCategoryModal = true)}>
+				{m.staff_inventory_categories_label()}
+			</Button>
 			<ItemActions {section} />
 			<AddItemAction />
 		{/snippet}
@@ -213,8 +213,9 @@
 							<td class="cell-primary">
 								<!-- Category has its own column; below col-support's width it rides as the subline. -->
 								<EntityIdentity ref={e.ref}>
-									{#snippet subtitle()}<span class="@min-[32rem]:hidden">{e.category.name}</span
-										>{/snippet}
+									{#snippet subtitle()}<span class="@min-[32rem]:hidden">
+											{e.category.name}
+										</span>{/snippet}
 								</EntityIdentity>
 							</td>
 							<td class="col-support whitespace-nowrap">{e.category.name}</td>
@@ -232,12 +233,13 @@
 									class:text-warning={e.isLowStock}
 									class:font-semibold={e.isLowStock}
 									title={e.isLowStock ? m.staff_inventory_low_stock_label() : undefined}
-									>{e.onHand}</span
 								>
+									{e.onHand}
+								</span>
 								{#if e.onOrder > 0}
-									<Badge variant="info" size="xs"
-										>{m.staff_inventory_order_label({ onOrder: e.onOrder })}</Badge
-									>
+									<Badge variant="info" size="xs">
+										{m.staff_inventory_order_label({ onOrder: e.onOrder })}
+									</Badge>
 								{/if}
 							</td>
 						</tr>

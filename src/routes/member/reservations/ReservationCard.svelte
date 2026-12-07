@@ -48,9 +48,9 @@
 		<ReservationSummary {reservation} class="space-y-1 p-2 px-3" />
 		{#if reservation.bookerType === 'instructor'}
 			<p class="px-3 pb-1">
-				<span class="badge badge-sm" data-testid="teaching-booking"
-					>{m.member_reservations_teaching_badge_text()}</span
-				>
+				<span class="badge badge-sm" data-testid="teaching-booking">
+					{m.member_reservations_teaching_badge_text()}
+				</span>
 			</p>
 		{:else if reservation.groupName}
 			<p class="px-3 pb-1">
@@ -84,9 +84,9 @@
 					<!-- Issued, but the lock has not confirmed it. Showing the digits
 					     here would be a promise we cannot keep; the detail page has
 					     the break-glass code once they are due in. -->
-					<span class="text-muted"
-						>{m.member_reservations_reservation_card_door_code_pending_text()}</span
-					>
+					<span class="text-muted">
+						{m.member_reservations_reservation_card_door_code_pending_text()}
+					</span>
 				{/if}
 			</p>
 		{/if}

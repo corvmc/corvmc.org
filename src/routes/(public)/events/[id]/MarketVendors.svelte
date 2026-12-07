@@ -29,11 +29,11 @@
 					{m.public_events_id_market_vendors_apply_table_label()}
 				</Button>
 				{#if info.closesAt}
-					<span class="text-muted"
-						>{m.public_events_id_market_vendors_applications_close_text({
+					<span class="text-muted">
+						{m.public_events_id_market_vendors_applications_close_text({
 							formatDateTime: formatDateTime(info.closesAt)
-						})}</span
-					>
+						})}
+					</span>
 				{/if}
 			</div>
 		{/if}
@@ -45,16 +45,16 @@
 						<div class="font-semibold">
 							{#if v.website}
 								<!-- eslint-disable svelte/no-navigation-without-resolve -- a vendor's own site -->
-								<a href={v.website} class="link" target="_blank" rel="noopener noreferrer nofollow"
-									>{v.businessName}</a
-								>
+								<a href={v.website} class="link" target="_blank" rel="noopener noreferrer nofollow">
+									{v.businessName}
+								</a>
 								<!-- eslint-enable svelte/no-navigation-without-resolve -->
 							{:else}
 								{v.businessName}
 							{/if}
 							{#if v.tableLabel}<span class="text-muted font-normal">
-									{m.public_events_id_market_vendors_table_text({ tableLabel: v.tableLabel })}</span
-								>{/if}
+									{m.public_events_id_market_vendors_table_text({ tableLabel: v.tableLabel })}
+								</span>{/if}
 						</div>
 						<p class="text-muted">{v.offering}</p>
 					</li>

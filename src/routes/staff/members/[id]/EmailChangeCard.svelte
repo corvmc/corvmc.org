@@ -31,9 +31,9 @@
 			<ParaglideMessage
 				message={m.staff_members_id_email_change_card_signs_as_text}
 				inputs={{ email }}
-				>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+			</ParaglideMessage>
 		</p>
 		{#if pending}
 			<p class="mb-3 text-muted">
@@ -44,9 +44,9 @@
 						formatDateTimeShort: formatDateTimeShort(pending.requestedAt),
 						formatDateTimeShort2: formatDateTimeShort(pending.expiresAt)
 					}}
-					>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+				</ParaglideMessage>
 			</p>
 		{/if}
 		{#if canChange}

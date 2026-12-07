@@ -66,8 +66,9 @@
 				description={m.staff_inbox_daily_description_body()}
 			/>
 			<div class="flex justify-center">
-				<Button href={resolve('staff/inbox')} variant="default">{m.staff_back_inbox_label()}</Button
-				>
+				<Button href={resolve('staff/inbox')} variant="default">
+					{m.staff_back_inbox_label()}
+				</Button>
 			</div>
 		{:else}
 			<DailyStartCard
@@ -88,9 +89,9 @@
 		<div class="flex items-center justify-between gap-3">
 			<div class="flex items-baseline gap-3">
 				<h1 class="text-xl font-bold">{m.staff_inbox_daily_daily_title()}</h1>
-				<span class="text-muted text-sm"
-					>{m.staff_inbox_daily_text({ position: session.position, total: session.total })}</span
-				>
+				<span class="text-muted text-sm">
+					{m.staff_inbox_daily_text({ position: session.position, total: session.total })}
+				</span>
 			</div>
 			<Button variant="ghost" size="sm" onclick={leave}>
 				<IconX size={16} />

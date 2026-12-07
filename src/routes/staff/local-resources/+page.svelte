@@ -43,16 +43,16 @@
 			}}
 		>
 			<option value="">{m.staff_local_resources_all_listings_label()}</option>
-			<option value="pending"
-				>{m.staff_local_resources_pending_tips_label({ count: data.tipCount })}</option
-			>
+			<option value="pending">
+				{m.staff_local_resources_pending_tips_label({ count: data.tipCount })}
+			</option>
 			<option value="published">{m.staff_published_label()}</option>
 			<option value="rejected">{m.staff_returned_label()}</option>
 		</Select>
 		{#snippet actions()}
-			<Button href="/staff/local-resources/categories" variant="ghost" size="sm"
-				>{m.staff_categories_label()}</Button
-			>
+			<Button href="/staff/local-resources/categories" variant="ghost" size="sm">
+				{m.staff_categories_label()}
+			</Button>
 			{#if data.categories.length > 0}
 				<Action
 					action={createLocalResourceForm}

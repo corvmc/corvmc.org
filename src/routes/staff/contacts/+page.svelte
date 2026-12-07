@@ -94,9 +94,9 @@
 
 <PageHeader title={m.staff_contacts_title()} subtitle={m.staff_contacts_body()}>
 	{#if only === 'contractor'}
-		<Button variant="ghost" href={withQuery(resolve('staff/tasks'), 'kind=contractor')}
-			>{m.staff_jobs_label()}</Button
-		>
+		<Button variant="ghost" href={withQuery(resolve('staff/tasks'), 'kind=contractor')}>
+			{m.staff_jobs_label()}
+		</Button>
 		{#if data.canAddContractor}
 			<Action
 				action={createContractorForm}
@@ -194,12 +194,16 @@
 						length: w.overdue,
 						staff_contractors_open_queue: m.staff_contractors_open_queue_body()
 					}}
-					>{#snippet span({ children })}<span class="font-medium">{@render children?.()}</span
-						>{/snippet}{#snippet a({ children })}<a
-							class="link"
-							href={withQuery(resolve('staff/tasks'), 'kind=contractor')}>{@render children?.()}</a
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet span({ children })}<span class="font-medium">
+							{@render children?.()}
+						</span>{/snippet}{#snippet a({ children })}<a
+							class="link"
+							href={withQuery(resolve('staff/tasks'), 'kind=contractor')}
+						>
+							{@render children?.()}
+						</a>{/snippet}
+				</ParaglideMessage>
 			</Alert>
 		{/if}
 		{#if w.lapsing.length > 0}
@@ -329,9 +333,9 @@
 					use:rowLink={href(row)}
 				>
 					<td class="cell-primary">
-						<a class="link font-medium" href={href(row)}
-							>{row.name ?? m.staff_contacts_unnamed_text()}</a
-						>
+						<a class="link font-medium" href={href(row)}>
+							{row.name ?? m.staff_contacts_unnamed_text()}
+						</a>
 						{#if row.archivedAt}
 							<Badge variant="ghost" size="sm" class="ml-2">{m.staff_archived_label()}</Badge>
 						{/if}
@@ -351,9 +355,9 @@
 					</td>
 					<td class="col-support cell-text truncate">
 						{#if row.nextTask}
-							<a class="link" href={resolve('/staff/tasks/[id]', { id: row.nextTask.id })}
-								>{row.nextTask.title}</a
-							>
+							<a class="link" href={resolve('/staff/tasks/[id]', { id: row.nextTask.id })}>
+								{row.nextTask.title}
+							</a>
 							{#if row.nextTask.dueAt}
 								<div class="text-muted">{formatDateShort(row.nextTask.dueAt)}</div>
 							{/if}

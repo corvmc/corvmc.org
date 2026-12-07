@@ -62,9 +62,9 @@
 						<p class="text-muted">
 							{m.member_volunteer_interests_no_volunteer_roles_open_right_text()}
 						</p>
-						<a href={resolve('member/volunteer')} class="link text-sm"
-							>{m.member_volunteer_interests_go_volunteering_text()}</a
-						>
+						<a href={resolve('member/volunteer')} class="link text-sm">
+							{m.member_volunteer_interests_go_volunteering_text()}
+						</a>
 					{:else}
 						<!--
 						Onboarding sends them on to the board, because that is the next step

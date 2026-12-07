@@ -70,9 +70,9 @@
 							{#if draft}
 								<!-- The one thing an author must not misread. A draft looks
 							     exactly like a post until you notice nobody replied. -->
-								<Badge variant="warning" data-testid="announcement-draft"
-									>{m.groups_announcement_list_draft_label()}</Badge
-								>
+								<Badge variant="warning" data-testid="announcement-draft">
+									{m.groups_announcement_list_draft_label()}
+								</Badge>
 							{/if}
 						</div>
 
@@ -99,11 +99,11 @@
 										})}
 							</span>
 							{#if post.recipientCount !== null}
-								<span
-									>{m.groups_announcement_list_notified_text({
+								<span>
+									{m.groups_announcement_list_notified_text({
 										recipientCount: post.recipientCount
-									})}</span
-								>
+									})}
+								</span>
 							{/if}
 						</div>
 

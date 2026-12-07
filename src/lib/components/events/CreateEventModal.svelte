@@ -131,9 +131,9 @@
 			</p>
 
 			<div class="modal-action">
-				<Button type="button" variant="ghost" onclick={() => (open = false)}
-					>{m.events_cancel_label()}</Button
-				>
+				<Button type="button" variant="ghost" onclick={() => (open = false)}>
+					{m.events_cancel_label()}
+				</Button>
 				<SubmitButton label={submitLabel} />
 			</div>
 		</Form>
@@ -145,11 +145,11 @@
 		{/snippet}
 
 		{#snippet failed(error, reset)}
-			<Alert type="warning" {reset}
-				>{m.events_create_event_modal_could_not_load_event_form_body({
+			<Alert type="warning" {reset}>
+				{m.events_create_event_modal_could_not_load_event_form_body({
 					errorMessage: errorMessage(error)
-				})}</Alert
-			>
+				})}
+			</Alert>
 		{/snippet}
 	</svelte:boundary>
 </Modal>

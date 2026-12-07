@@ -49,11 +49,13 @@
 		href={bandSiteHref(band.slug, '/epk/press-kit.zip', page.url)}
 		download
 		variant="primary"
-		size="sm">{msg.public_band_site_slug_epk_download_press_kit_label()}</Button
+		size="sm"
 	>
-	<Button variant="ghost" size="sm" onclick={() => window.print()}
-		>{msg.public_band_site_slug_epk_download_print_pdf_label()}</Button
-	>
+		{msg.public_band_site_slug_epk_download_press_kit_label()}
+	</Button>
+	<Button variant="ghost" size="sm" onclick={() => window.print()}>
+		{msg.public_band_site_slug_epk_download_print_pdf_label()}
+	</Button>
 	<Button href={bandSiteHref(band.slug, '', page.url)} variant="ghost" size="sm">
 		{msg.public_band_site_slug_epk_back_label()}
 	</Button>
@@ -106,8 +108,8 @@
 				{#each members as member (member.id)}
 					<span class="text-gray-700">
 						{member.name}{#if member.position}<span class="text-gray-400">
-								— {member.position}</span
-							>{/if}
+								— {member.position}
+							</span>{/if}
 					</span>
 				{/each}
 			</div>

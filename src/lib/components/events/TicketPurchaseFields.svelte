@@ -196,9 +196,9 @@
 			value={amountDollars}
 			oninput={(e) => (typedAmount = e.currentTarget.value)}
 		/>
-		<span class="text-muted text-sm whitespace-nowrap"
-			>{m.events_ticket_purchase_fields_per_ticket_label()}</span
-		>
+		<span class="text-muted text-sm whitespace-nowrap">
+			{m.events_ticket_purchase_fields_per_ticket_label()}
+		</span>
 	</label>
 </FormField>
 
@@ -300,10 +300,11 @@
 				formatCents: formatCents(split.ticketLineUnitCents),
 				formatCents2: formatCents(split.ticketLineUnitCents * quantity)
 			}}
-			>{#snippet span({ children })}<span>{@render children?.()}</span>{/snippet}{#snippet span2({
-				children
-			})}<span>{@render children?.()}</span>{/snippet}</ParaglideMessage
 		>
+			{#snippet span({ children })}<span>{@render children?.()}</span>{/snippet}{#snippet span2({
+				children
+			})}<span>{@render children?.()}</span>{/snippet}
+		</ParaglideMessage>
 	</div>
 	{#if split.contributionCents > 0}
 		<div class="flex justify-between text-muted" data-testid="contribution-line">

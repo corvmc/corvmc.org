@@ -107,11 +107,11 @@
 						<EntityChip ref={band.owner} />
 					</Fact>
 
-					<Fact label={m.staff_members_label()}
-						>{m.staff_groups_id_staff_band_form_active_text({
+					<Fact label={m.staff_members_label()}>
+						{m.staff_groups_id_staff_band_form_active_text({
 							memberCount: band.memberCount
-						})}</Fact
-					>
+						})}
+					</Fact>
 
 					<Fact label={m.staff_tier_label()} class="flex items-center gap-2">
 						<StatusBadge status={band.tier} label />
@@ -131,21 +131,21 @@
 								)
 							})}
 							{#if band.subscription.cancelAtPeriodEnd}
-								<Badge variant="warning" size="sm"
-									>{m.staff_groups_id_staff_band_form_cancels_at_period_end_label()}</Badge
-								>
+								<Badge variant="warning" size="sm">
+									{m.staff_groups_id_staff_band_form_cancels_at_period_end_label()}
+								</Badge>
 							{/if}
 						</Fact>
 					{/if}
 
-					<Fact label={m.staff_created_label()}
-						>{formatDateShortYear(new Date(band.createdAt))}</Fact
-					>
+					<Fact label={m.staff_created_label()}>
+						{formatDateShortYear(new Date(band.createdAt))}
+					</Fact>
 
 					{#if band.deletedAt}
-						<Fact label={m.staff_deactivated_label()}
-							>{formatDateShortYear(new Date(band.deletedAt))}</Fact
-						>
+						<Fact label={m.staff_deactivated_label()}>
+							{formatDateShortYear(new Date(band.deletedAt))}
+						</Fact>
 					{/if}
 				</DefinitionList>
 

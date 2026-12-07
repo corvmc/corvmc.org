@@ -268,9 +268,9 @@
 								<td class="text-sm text-fg-2">{dealText(act)}</td>
 								<td class="text-right">
 									{#if act.paidCents === null}
-										<span class="text-sm text-fg-2"
-											>{m.staff_events_id_settle_dialog_unpaid_text()}</span
-										>
+										<span class="text-sm text-fg-2">
+											{m.staff_events_id_settle_dialog_unpaid_text()}
+										</span>
 									{:else if undoing === act.slotId}
 										{@const undo = undoActPayout.for(act.slotId)}
 										<!-- Confirmed in this same modal: a dialog opened from inside one

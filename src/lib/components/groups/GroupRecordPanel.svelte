@@ -30,9 +30,9 @@
 	<svelte:boundary>
 		<GroupRecord {kind} {id} variant="panel">
 			{#snippet actions()}
-				<Button href={staffGroupHref(kind, id)} variant="ghost" size="sm"
-					>{m.staff_groups_id_group_record_panel_open_record_label()}</Button
-				>
+				<Button href={staffGroupHref(kind, id)} variant="ghost" size="sm">
+					{m.staff_groups_id_group_record_panel_open_record_label()}
+				</Button>
 			{/snippet}
 		</GroupRecord>
 
@@ -40,9 +40,9 @@
 			<span class="loading loading-spinner"></span>
 		{/snippet}
 		{#snippet failed(_error, reset)}
-			<Alert type="warning" reset={() => retryQuery(recordQuery(), reset)}
-				>{m.staff_groups_id_group_record_panel_record_didn_t_load_body()}</Alert
-			>
+			<Alert type="warning" reset={() => retryQuery(recordQuery(), reset)}>
+				{m.staff_groups_id_group_record_panel_record_didn_t_load_body()}
+			</Alert>
 		{/snippet}
 	</svelte:boundary>
 </Modal>

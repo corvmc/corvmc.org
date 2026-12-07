@@ -130,25 +130,25 @@
 		{#each data.schedules as s (s.id)}
 			<tr class:text-subtle={s.retiredAt}>
 				<td class="cell-primary">
-					<button type="button" class="link font-medium" onclick={() => (url.id = s.id)}
-						>{s.name}</button
-					>
+					<button type="button" class="link font-medium" onclick={() => (url.id = s.id)}>
+						{s.name}
+					</button>
 					<div class="truncate text-subtle text-xs">
 						{s.roleName}{#if s.groupName}
 							· {s.groupName}{/if}{#if s.projectName}
 							· {s.projectName}{/if}
 					</div>
 				</td>
-				<td class="whitespace-nowrap"
-					>{s.retiredAt ? m.staff_retired_text() : every(s.intervalDays)}</td
-				>
+				<td class="whitespace-nowrap">
+					{s.retiredAt ? m.staff_retired_text() : every(s.intervalDays)}
+				</td>
 				<td class="col-support whitespace-nowrap">
 					{#if s.lastClosedAt}
 						{formatDate(s.lastClosedAt)}
 					{:else}
-						<span class="text-subtle"
-							>{m.staff_volunteer_schedule_recurring_recurring_work_never_text()}</span
-						>
+						<span class="text-subtle">
+							{m.staff_volunteer_schedule_recurring_recurring_work_never_text()}
+						</span>
 					{/if}
 				</td>
 			</tr>

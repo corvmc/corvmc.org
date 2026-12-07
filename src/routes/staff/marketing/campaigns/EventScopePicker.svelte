@@ -52,9 +52,9 @@
 		/>
 	</div>
 	{#if chosen}
-		<Button type="button" variant="ghost" size="sm" onclick={clear}
-			>{m.staff_marketing_campaigns_event_scope_picker_clear_label()}</Button
-		>
+		<Button type="button" variant="ghost" size="sm" onclick={clear}>
+			{m.staff_marketing_campaigns_event_scope_picker_clear_label()}
+		</Button>
 	{/if}
 </div>
 <!-- The show's people are counted on "Event audience" above, ticked or not (#2772). -->

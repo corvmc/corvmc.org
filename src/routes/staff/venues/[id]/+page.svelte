@@ -172,9 +172,11 @@
 					<ParaglideMessage
 						message={m.staff_venues_id_stays_every_event_named_off_text}
 						inputs={{ staff_archived_2: m.staff_archived_2_text() }}
-						>{#snippet span({ children })}<span class="font-medium">{@render children?.()}</span
-							>{/snippet}</ParaglideMessage
 					>
+						{#snippet span({ children })}<span class="font-medium">
+								{@render children?.()}
+							</span>{/snippet}
+					</ParaglideMessage>
 				</span>
 				<Action
 					action={restoreVenue.for(venue.id)}
@@ -196,9 +198,9 @@
 		{#if venue.isPrimary}
 			<p>
 				<Badge variant="primary" size="sm">{m.staff_our_room_label()}</Badge>
-				<span class="ml-2 text-muted"
-					>{m.staff_venues_id_show_here_holds_practice_space_text()}</span
-				>
+				<span class="ml-2 text-muted">
+					{m.staff_venues_id_show_here_holds_practice_space_text()}
+				</span>
 			</p>
 		{:else}
 			<p class="text-muted">

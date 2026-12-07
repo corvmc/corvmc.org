@@ -38,9 +38,9 @@
 				: m.ballot_ballot_line_did_not_pass_text()}
 	</span>
 {:else if ballot.status === 'open'}
-	<span class="block text-muted"
-		>{m.ballot_ballot_line_voting_closes_text({
+	<span class="block text-muted">
+		{m.ballot_ballot_line_voting_closes_text({
 			formatDateShortYear: formatDateShortYear(ballot.closesAt)
-		})}</span
-	>
+		})}
+	</span>
 {/if}

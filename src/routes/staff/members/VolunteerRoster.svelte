@@ -258,10 +258,11 @@
 				<ParaglideMessage
 					message={m.staff_members_volunteers_hour_logs_review_text}
 					inputs={{ pending }}
-					>{#snippet a({ children })}<a class="link" href={resolve('staff/volunteering/hours')}
-							>{@render children?.()}</a
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet a({ children })}<a class="link" href={resolve('staff/volunteering/hours')}>
+							{@render children?.()}
+						</a>{/snippet}
+				</ParaglideMessage>
 			{/if}
 			{#snippet failed()}
 				<!-- Only a shortcut to the hours queue. -->

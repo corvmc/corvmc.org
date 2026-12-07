@@ -51,9 +51,9 @@
 					<td class="cell-primary"><EntityIdentity ref={a.ref} /></td>
 					<td class="col-support w-px">
 						{#if a.systemKey}
-							<Badge size="sm" variant="info" class="whitespace-nowrap"
-								>{m.staff_built_label()}</Badge
-							>
+							<Badge size="sm" variant="info" class="whitespace-nowrap">
+								{m.staff_built_label()}
+							</Badge>
 						{:else}
 							<Badge size="sm" variant={a.allowOptIn ? 'success' : 'ghost'}>
 								{a.allowOptIn ? m.staff_public_label() : m.staff_staff_only_label()}

@@ -56,9 +56,9 @@
      tier set in the narrowest container the app allows (ui-patterns, #1216). -->
 <PageHeader title={m.band_slug_events_title()} subtitle={band.name}>
 	{#if isAdmin}
-		<Button variant="ghost" size="sm" onclick={() => (importing = true)}
-			>{m.band_import_past_gigs_label()}</Button
-		>
+		<Button variant="ghost" size="sm" onclick={() => (importing = true)}>
+			{m.band_import_past_gigs_label()}
+		</Button>
 		<CreateMemberEventAction hosts={eventHosts(layout.userBands)} initial={band.slug} />
 	{/if}
 </PageHeader>

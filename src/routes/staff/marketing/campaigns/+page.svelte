@@ -31,9 +31,9 @@
 			<option value="scheduled">{m.staff_marketing_campaigns_scheduled_label()}</option>
 			<option value="sent">{m.staff_sent_label()}</option>
 		</Select>
-		<Button class="ml-auto" href="/staff/marketing/campaigns/new" variant="default" size="sm"
-			>{m.staff_new_campaign_label()}</Button
-		>
+		<Button class="ml-auto" href="/staff/marketing/campaigns/new" variant="default" size="sm">
+			{m.staff_new_campaign_label()}
+		</Button>
 	</div>
 
 	{#if campaigns.length === 0}

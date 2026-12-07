@@ -43,9 +43,9 @@
 <input {...fields.newAct.as('checkbox')} checked={choice?.kind === 'new'} hidden />
 
 {#if !choice}
-	<label class="label" for="lineup-search"
-		>{m.staff_events_id_production_lineup_search_label()}</label
-	>
+	<label class="label" for="lineup-search">
+		{m.staff_events_id_production_lineup_search_label()}
+	</label>
 	<input
 		id="lineup-search"
 		type="search"

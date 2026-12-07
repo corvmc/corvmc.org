@@ -41,9 +41,9 @@
 									<Badge variant="ghost" size="sm">{name}</Badge>
 								{/each}
 								{#if b.status !== 'active'}
-									<Badge variant="warning" size="sm"
-										>{m.staff_members_id_panels_bands_panel_invite_pending_label()}</Badge
-									>
+									<Badge variant="warning" size="sm">
+										{m.staff_members_id_panels_bands_panel_invite_pending_label()}
+									</Badge>
 								{/if}
 							{/snippet}
 						</EntityIdentity>

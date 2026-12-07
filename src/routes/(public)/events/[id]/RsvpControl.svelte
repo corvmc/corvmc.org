@@ -50,9 +50,9 @@
 		/>
 	</Form>
 {:else if status.state === 'going'}
-	<span class="text-base font-semibold" data-testid="rsvp-going"
-		>{m.public_events_id_rsvp_control_re_going_text()}</span
-	>
+	<span class="text-base font-semibold" data-testid="rsvp-going">
+		{m.public_events_id_rsvp_control_re_going_text()}
+	</span>
 	<Action
 		action={withdrawRsvp}
 		label={m.public_events_id_rsvp_control_label()}
@@ -68,11 +68,11 @@
 		{/snippet}
 	</Action>
 {:else if status.reason === 'ticketed'}
-	<Button href={resolve(`events/${eventId}/tickets`)} size="lg"
-		>{m.public_events_id_rsvp_control_get_tickets_label()}</Button
-	>
+	<Button href={resolve(`events/${eventId}/tickets`)} size="lg">
+		{m.public_events_id_rsvp_control_get_tickets_label()}
+	</Button>
 {:else}
-	<span class="text-base font-medium text-fg-2"
-		>{m.public_events_id_rsvp_control_rsvps_closed_event_text()}</span
-	>
+	<span class="text-base font-medium text-fg-2">
+		{m.public_events_id_rsvp_control_rsvps_closed_event_text()}
+	</span>
 {/if}

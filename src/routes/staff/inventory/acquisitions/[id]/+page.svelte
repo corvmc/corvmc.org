@@ -124,9 +124,9 @@
 							paidByName: data.paidByName ?? '',
 							formatCents: formatCents(data.totalCents ?? data.linesTotalCents)
 						}}
-						>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-							>{/snippet}</ParaglideMessage
 					>
+						{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+					</ParaglideMessage>
 				</p>
 				<div class="mt-3">
 					<MarkReimbursedAction
@@ -262,9 +262,9 @@
 			<InfoCard title={m.staff_record_title()} class="bg-base-200 shadow-none">
 				<DefinitionList>
 					<Fact label={m.staff_kind_label()}>{acquisitionKindLabels[data.kind]}</Fact>
-					<Fact label={m.staff_inventory_acquisitions_id_occurred_label()}
-						>{formatDateShort(data.occurredAt)}</Fact
-					>
+					<Fact label={m.staff_inventory_acquisitions_id_occurred_label()}>
+						{formatDateShort(data.occurredAt)}
+					</Fact>
 					<Fact label={m.staff_source_label()}>{data.donorName ?? '—'}</Fact>
 					{#if data.fulfils}
 						<!-- What a member asked for, and where it came from. The request
@@ -304,12 +304,12 @@
 				<InfoCard title={m.staff_inventory_acquisitions_id_form_8283_title()}>
 					{#if data.acknowledgedAt}
 						<DefinitionList>
-							<Fact label={m.staff_inventory_acquisitions_id_signed_label()}
-								>{formatDateShort(data.acknowledgedAt)}</Fact
-							>
-							<Fact label={m.staff_inventory_acquisitions_id_appraisal_label()}
-								>{data.appraisalRef ?? '—'}</Fact
-							>
+							<Fact label={m.staff_inventory_acquisitions_id_signed_label()}>
+								{formatDateShort(data.acknowledgedAt)}
+							</Fact>
+							<Fact label={m.staff_inventory_acquisitions_id_appraisal_label()}>
+								{data.appraisalRef ?? '—'}
+							</Fact>
 						</DefinitionList>
 					{:else}
 						<!-- Said plainly, because the consequence is silence rather than an

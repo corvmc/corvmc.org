@@ -125,13 +125,13 @@
 		     Printed raw, a $25 balance read as "2500 credits", which is either a
 		     fortune or a currency nobody could name. -->
 		{#if meta.creditBalance > 0}
-			<Badge variant="info" size="md"
-				>{m.member_equipment_credit_label({ formatCents: formatCents(meta.creditBalance) })}</Badge
-			>
+			<Badge variant="info" size="md">
+				{m.member_equipment_credit_label({ formatCents: formatCents(meta.creditBalance) })}
+			</Badge>
 		{/if}
-		<Button href="/member/equipment/loans" variant="ghost" size="sm"
-			>{m.member_equipment_my_loans_label()}</Button
-		>
+		<Button href="/member/equipment/loans" variant="ghost" size="sm">
+			{m.member_equipment_my_loans_label()}
+		</Button>
 	</div>
 </PageHeader>
 <PageContent>
@@ -156,9 +156,9 @@
 			{/each}
 		</Select>
 		{#if hasActiveFilters()}
-			<Button variant="ghost" size="sm" onclick={clearFilters}
-				>{m.member_equipment_clear_label()}</Button
-			>
+			<Button variant="ghost" size="sm" onclick={clearFilters}>
+				{m.member_equipment_clear_label()}
+			</Button>
 		{/if}
 	</div>
 
@@ -212,9 +212,9 @@
 
 	<div class="border-t pt-4">
 		<p class="mb-2 text-muted">{m.member_equipment_can_t_find_what_need_text()}</p>
-		<Button variant="default" size="sm" outline onclick={openFreeFormRequest}
-			>{m.member_equipment_describe_request_label()}</Button
-		>
+		<Button variant="default" size="sm" outline onclick={openFreeFormRequest}>
+			{m.member_equipment_describe_request_label()}
+		</Button>
 	</div>
 </PageContent>
 
@@ -288,9 +288,11 @@
 					<ParaglideMessage
 						message={m.member_equipment_estimated_cost_text}
 						inputs={{ formatCents: formatCents(costEstimate) }}
-						>{#snippet span({ children })}<span class="font-semibold">{@render children?.()}</span
-							>{/snippet}</ParaglideMessage
 					>
+						{#snippet span({ children })}<span class="font-semibold">
+								{@render children?.()}
+							</span>{/snippet}
+					</ParaglideMessage>
 				{/if}
 			</div>
 		{:else if isFreeForm && pickupDateValue && returnDateValue}
@@ -307,9 +309,9 @@
 			required={isFreeForm}
 		/>
 		<div class="modal-action">
-			<Button type="button" variant="ghost" onclick={() => (showRequestModal = false)}
-				>{m.member_cancel_label()}</Button
-			>
+			<Button type="button" variant="ghost" onclick={() => (showRequestModal = false)}>
+				{m.member_cancel_label()}
+			</Button>
 			<SubmitButton label={m.member_equipment_submit_request_label()} />
 		</div>
 	</Form>

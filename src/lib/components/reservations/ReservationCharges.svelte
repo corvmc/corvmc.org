@@ -23,15 +23,15 @@
 	const durationLabel = $derived(m.reservations_charges_hours_label({ durationHours }));
 </script>
 
-<Fact label={m.reservations_charges_rate_label()}
-	>{m.reservations_charges_hour_text({
+<Fact label={m.reservations_charges_rate_label()}>
+	{m.reservations_charges_hour_text({
 		formatDollars: formatDollars(hourlyRateCents),
 		durationLabel
-	})}</Fact
->
+	})}
+</Fact>
 {#if creditsUsed}
 	<Fact label={m.reservations_charges_credits_applied_label()}>{creditsUsed}</Fact>
 {/if}
-<Fact label={m.reservations_charges_total_label()} class="font-medium"
-	>${formatDollars(totalCents)}</Fact
->
+<Fact label={m.reservations_charges_total_label()} class="font-medium">
+	${formatDollars(totalCents)}
+</Fact>

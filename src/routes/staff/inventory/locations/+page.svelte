@@ -86,9 +86,9 @@
 						<tr class="hover">
 							<td class="cell-primary">
 								<span class="font-medium">{m.staff_unassigned_text()}</span>
-								<Badge variant="warning" size="xs"
-									>{m.staff_inventory_locations_needs_filing_label()}</Badge
-								>
+								<Badge variant="warning" size="xs">
+									{m.staff_inventory_locations_needs_filing_label()}
+								</Badge>
 								<div class="text-subtle">
 									{m.staff_inventory_locations_units_entered_before_location_exis_text()}
 								</div>

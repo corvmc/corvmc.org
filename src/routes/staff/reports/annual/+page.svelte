@@ -150,16 +150,16 @@
 					{#each r.money.byKind[kind] as line (line.category)}
 						<tr>
 							<td>{financialCategoryLabels[line.category]}</td>
-							<td class="text-right tabular-nums"
-								>{formatCents(shownCents(kind, line.totalCents))}</td
-							>
+							<td class="text-right tabular-nums">
+								{formatCents(shownCents(kind, line.totalCents))}
+							</td>
 						</tr>
 					{/each}
 					<tr class="font-semibold">
 						<td>{m.staff_reports_total_text()}</td>
-						<td class="text-right tabular-nums"
-							>{formatCents(shownCents(kind, r.money.totalsByKind[kind]))}</td
-						>
+						<td class="text-right tabular-nums">
+							{formatCents(shownCents(kind, r.money.totalsByKind[kind]))}
+						</td>
 					</tr>
 				</Table>
 			{/if}
@@ -191,9 +191,9 @@
 					formatCents: formatCents(r.volunteering.contributed.rateCents),
 					formatCents2: formatCents(r.volunteering.contributed.recognizableServicesCents)
 				}}
-				>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+			</ParaglideMessage>
 		</p>
 	</InfoCard>
 

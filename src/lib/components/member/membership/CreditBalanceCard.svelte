@@ -69,34 +69,34 @@
 				<ParaglideMessage
 					message={m.member_membership_credit_balance_card_hours_refresh_text}
 					inputs={{ refreshDate }}
-					>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+				</ParaglideMessage>
 			</p>
 		</div>
 
 		<div class="mt-4 space-y-2 border-t border-base-200 pt-4">
 			<div class="flex items-start gap-2">
 				<IconCircleCheck size={20} class="mt-0.5 shrink-0 text-success" />
-				<span
-					><ParaglideMessage
+				<span>
+					<ParaglideMessage
 						message={m.member_membership_credit_balance_card_lock_regular_practice_text}
 						inputs={{}}
-						>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-							>{/snippet}</ParaglideMessage
-					></span
-				>
+					>
+						{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+					</ParaglideMessage>
+				</span>
 			</div>
 			<div class="flex items-start gap-2">
 				<IconCircleCheck size={20} class="mt-0.5 shrink-0 text-success" />
-				<span
-					><ParaglideMessage
+				<span>
+					<ParaglideMessage
 						message={m.member_membership_credit_balance_card_when_last_minute_openi_text}
 						inputs={{}}
-						>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-							>{/snippet}</ParaglideMessage
-					></span
-				>
+					>
+						{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+					</ParaglideMessage>
+				</span>
 			</div>
 		</div>
 	</CardBody>

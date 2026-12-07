@@ -18,11 +18,13 @@
 				href={resolve('member/bands?create=1')}
 				variant="primary"
 				size="sm"
-				data-sveltekit-reload>{m.member_bands_create_band_label()}</Button
+				data-sveltekit-reload
 			>
-			<Button href={resolve('member/directory/bands')} variant="default" size="sm"
-				>{m.member_browse_bands_label({ bands: m.term_band({ count: 2 }) })}</Button
-			>
+				{m.member_bands_create_band_label()}
+			</Button>
+			<Button href={resolve('member/directory/bands')} variant="default" size="sm">
+				{m.member_browse_bands_label({ bands: m.term_band({ count: 2 }) })}
+			</Button>
 		</div>
 	</InfoCard>
 {/if}

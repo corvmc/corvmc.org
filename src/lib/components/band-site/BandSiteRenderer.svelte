@@ -211,11 +211,11 @@
 							{#if platform}
 								<span class="opacity-70">{platform.name}</span>
 							{/if}
-							<span
-								>{link.label ||
+							<span>
+								{link.label ||
 									platform?.name ||
-									msg.band_site_band_site_band_site_renderer_link_label()}</span
-							>
+									msg.band_site_band_site_band_site_renderer_link_label()}
+							</span>
 						</Button>
 					{/each}
 				</div>
@@ -406,9 +406,9 @@
 									{msg.band_site_band_site_band_site_renderer_booking_title()}
 								</h3>
 								<p class="font-medium">{epk.bookingContact.name}</p>
-								<a href="mailto:{epk.bookingContact.email}" class="link text-sm"
-									>{epk.bookingContact.email}</a
-								>
+								<a href="mailto:{epk.bookingContact.email}" class="link text-sm">
+									{epk.bookingContact.email}
+								</a>
 								{#if epk.bookingContact.phone}
 									<p class="text-muted">{epk.bookingContact.phone}</p>
 								{/if}
@@ -420,9 +420,9 @@
 									{msg.band_site_band_site_band_site_renderer_management_title()}
 								</h3>
 								<p class="font-medium">{epk.managementContact.name}</p>
-								<a href="mailto:{epk.managementContact.email}" class="link text-sm"
-									>{epk.managementContact.email}</a
-								>
+								<a href="mailto:{epk.managementContact.email}" class="link text-sm">
+									{epk.managementContact.email}
+								</a>
 							</div>
 						{/if}
 						{#if epk.prContact}
@@ -431,8 +431,9 @@
 									{msg.band_site_band_site_band_site_renderer_press_title()}
 								</h3>
 								<p class="font-medium">{epk.prContact.name}</p>
-								<a href="mailto:{epk.prContact.email}" class="link text-sm">{epk.prContact.email}</a
-								>
+								<a href="mailto:{epk.prContact.email}" class="link text-sm">
+									{epk.prContact.email}
+								</a>
 							</div>
 						{/if}
 					</div>
@@ -649,15 +650,17 @@
 		<a
 			href={bandSiteHref(params.slug, '/events', page.url)}
 			class="transition-opacity hover:opacity-100"
-			>{msg.band_site_band_site_band_site_renderer_all_events_text()}</a
 		>
+			{msg.band_site_band_site_band_site_renderer_all_events_text()}
+		</a>
 	{/if}
 	{#if epk}
 		<a
 			href={bandSiteHref(params.slug, '/epk', page.url)}
 			class="transition-opacity hover:opacity-100"
-			>{msg.band_site_band_site_band_site_renderer_press_kit_text()}</a
 		>
+			{msg.band_site_band_site_band_site_renderer_press_kit_text()}
+		</a>
 	{/if}
 </nav>
 

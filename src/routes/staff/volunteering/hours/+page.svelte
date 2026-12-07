@@ -199,9 +199,9 @@
 			a checkbox that does nothing on four of the five tabs is worse than none.
 		-->
 		<div class="flex items-center justify-between gap-3 rounded-box bg-base-200 px-4 py-2">
-			<span class="text-sm"
-				>{m.staff_members_volunteers_hours_entries_selected_text({ size: selected.size })}</span
-			>
+			<span class="text-sm">
+				{m.staff_members_volunteers_hours_entries_selected_text({ size: selected.size })}
+			</span>
 			<Action
 				action={approveVolunteerHoursBulk}
 				label={m.staff_members_volunteers_hours_approve_selected_label()}
@@ -288,8 +288,9 @@
 									size="xs"
 									class="mt-1"
 									title={m.staff_members_volunteers_hours_logged_from_scheduled_shift_title()}
-									>{m.staff_members_volunteers_hours_scheduled_label()}</Badge
 								>
+									{m.staff_members_volunteers_hours_scheduled_label()}
+								</Badge>
 							{/if}
 						</td>
 
@@ -312,9 +313,9 @@
 						</td>
 
 						<td class="col-support">
-							{log.roleName}{#if !log.roleIsActive}<span class="ml-1 text-subtle"
-									>{m.staff_members_volunteers_hours_archived_text()}</span
-								>{/if}
+							{log.roleName}{#if !log.roleIsActive}<span class="ml-1 text-subtle">
+									{m.staff_members_volunteers_hours_archived_text()}
+								</span>{/if}
 							<HourLogExceptions exceptions={log.exceptions} />
 						</td>
 						<td class="col-support whitespace-nowrap" title={relativeDay(log.createdAt)}>

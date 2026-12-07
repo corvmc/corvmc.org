@@ -73,9 +73,9 @@
 			mean this component holding that query open just to pass it down.
 		-->
 		<label class="fieldset w-full">
-			<span class="fieldset-legend"
-				>{m.volunteer_log_hours_for_member_what_did_they_help_with_label()}</span
-			>
+			<span class="fieldset-legend">
+				{m.volunteer_log_hours_for_member_what_did_they_help_with_label()}
+			</span>
 			<Select {...fields.volunteerRoleId.as('select')}>
 				<RoleOptions activeOnly />
 			</Select>

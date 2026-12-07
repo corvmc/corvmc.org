@@ -40,11 +40,11 @@
 					past: data.counts.past
 				})}
 				{#if data.counts.unpaid > 0}
-					· <span class="text-warning"
-						>{m.staff_members_id_panels_space_panel_unpaid_text({
+					· <span class="text-warning">
+						{m.staff_members_id_panels_space_panel_unpaid_text({
 							unpaid: data.counts.unpaid
-						})}</span
-					>
+						})}
+					</span>
 				{/if}
 			</p>
 
@@ -56,9 +56,9 @@
 							<th class="w-px"><span class="sr-only">{m.staff_status_label()}</span></th>
 							<th>{m.staff_when_label()}</th>
 							<th class="col-support">{m.staff_members_id_panels_space_panel_booked_by_label()}</th>
-							<th class="col-extra cell-num"
-								>{m.staff_members_id_panels_space_panel_owed_label()}</th
-							>
+							<th class="col-extra cell-num">
+								{m.staff_members_id_panels_space_panel_owed_label()}
+							</th>
 						{/snippet}
 						{#each group.rows as r (r.id)}
 							<tr class="hover" use:rowLink={resolve(`staff/reservations/${r.id}`)}>

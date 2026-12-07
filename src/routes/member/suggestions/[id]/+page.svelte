@@ -71,9 +71,11 @@
 			<ParaglideMessage
 				message={m.member_suggestions_id_staff_started_work_body}
 				inputs={{ name: project.name }}
-				>{#snippet span({ children })}<span class="font-medium">{@render children?.()}</span
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet span({ children })}<span class="font-medium">
+						{@render children?.()}
+					</span>{/snippet}
+			</ParaglideMessage>
 		</Alert>
 	{/if}
 
@@ -109,9 +111,11 @@
 				inputs={{
 					mergedIntoTitle: s.mergedIntoTitle ?? m.member_suggestions_id_another_suggestion_title()
 				}}
-				>{#snippet span({ children })}<span class="font-medium">{@render children?.()}</span
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet span({ children })}<span class="font-medium">
+						{@render children?.()}
+					</span>{/snippet}
+			</ParaglideMessage>
 		</Alert>
 	{:else if s.visibility !== 'visible'}
 		<Alert type={s.visibility === 'hidden' ? 'error' : 'warning'}>
@@ -121,9 +125,11 @@
 					<ParaglideMessage
 						message={m.member_staff_s_note_text}
 						inputs={{ visibilityNote: s.visibilityNote }}
-						>{#snippet span({ children })}<span class="italic">{@render children?.()}</span
-							>{/snippet}</ParaglideMessage
 					>
+						{#snippet span({ children })}<span class="italic">
+								{@render children?.()}
+							</span>{/snippet}
+					</ParaglideMessage>
 				{/if}
 			</p>
 			{#if isMine && s.visibility === 'hidden'}
