@@ -27,6 +27,7 @@
 	import DeliverablesCard from './DeliverablesCard.svelte';
 	import ArtifactRequestsPanel from './ArtifactRequestsPanel.svelte';
 	import RiderStockPanel from './RiderStockPanel.svelte';
+	import TicketSalesCard from './TicketSalesCard.svelte';
 
 	/**
 	 * The Production tab of a CMC show (#3270): the production record, the
@@ -159,6 +160,15 @@
 				eventId={id}
 			/>
 		</fieldset>
+	{/if}
+
+	{#if loaded.detail.ticketStats}
+		<TicketSalesCard
+			eventId={evt.id}
+			capacity={evt.ticketQuantity}
+			sold={loaded.detail.ticketStats.sold}
+			money={loaded.detail.ticketMoney}
+		/>
 	{/if}
 
 	<ArtifactRequestsPanel
