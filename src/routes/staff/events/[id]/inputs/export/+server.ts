@@ -14,6 +14,7 @@ const COLUMNS = [
 	'item',
 	'owner',
 	'via',
+	'bringing_it',
 	'mic_or_di',
 	'stand',
 	'phantom_48v',
@@ -48,6 +49,7 @@ export const GET: RequestHandler = async ({ params }) => {
 		item: string;
 		owner: string;
 		via: string;
+		bringing_it: string;
 		mic_or_di: string;
 		stand: string;
 		phantom_48v: string;
@@ -62,6 +64,7 @@ export const GET: RequestHandler = async ({ params }) => {
 		item: c.elementLabel,
 		owner: c.ownerName ?? '',
 		via: riderInputSourceLabels[c.source],
+		bringing_it: c.providedBy === 'band' ? 'yes' : 'no',
 		mic_or_di: c.micPref ?? '',
 		stand: riderStandTypeLabels[c.stand],
 		phantom_48v: c.phantom ? 'yes' : 'no',

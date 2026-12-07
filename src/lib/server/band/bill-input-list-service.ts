@@ -6,7 +6,7 @@ import { eventBand } from '#lib/server/db/schema/event.js';
 import { user } from '#lib/server/db/schema/authentication.js';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { compareElements, type RiderElementView } from './rider-service';
-import type { RiderInputSource, RiderStandType } from '#lib/config.js';
+import type { RiderInputSource, RiderProvidedBy, RiderStandType } from '#lib/config.js';
 
 /**
  * The night's input list, not each act's: the desk has one channel count and it
@@ -29,6 +29,8 @@ export interface BillChannel {
 	elementLabel: string;
 	ownerName: string | null;
 	source: RiderInputSource;
+	/** "Bringing it": `band` brings the mic or DI, `venue` means the house provides it. */
+	providedBy: RiderProvidedBy;
 	micPref: string | null;
 	phantom: boolean;
 	stand: RiderStandType;
@@ -102,6 +104,7 @@ export function buildBillChannels(acts: BillActElements[]): BillChannel[] {
 					elementLabel: el.label,
 					ownerName: el.ownerName,
 					source: input.source,
+					providedBy: input.providedBy,
 					micPref: input.micPref,
 					phantom: input.phantom,
 					stand: input.stand,

@@ -2183,6 +2183,21 @@ export const riderProvidedByOptions = riderProvidedBy.map((value) => ({
 	label: riderProvidedByLabels[value]
 }));
 
+/**
+ * The documents a rider is made of. Each has one of three states, answered in
+ * one place by `riderDocuments()` in `$lib/utils/rider-documents`.
+ */
+export const riderDocumentKeys = ['inputList', 'stagePlot', 'details'] as const;
+export type RiderDocKey = (typeof riderDocumentKeys)[number];
+
+export const riderDocumentLabels: Record<RiderDocKey, string> = {
+	inputList: 'Input list',
+	stagePlot: 'Stage plot',
+	details: 'Rider details'
+};
+
+export type RiderDocState = 'done' | 'started' | 'missing';
+
 /** Wedges, in-ears, or no preference. Band-level, since the room supplies one system. */
 export const riderMonitorFormats = ['wedges', 'iems', 'either'] as const;
 export type RiderMonitorFormat = (typeof riderMonitorFormats)[number];
