@@ -222,7 +222,8 @@ describe('Production tab', () => {
 			phantomCount: 0,
 			venueProvidedCount: 3,
 			uploadCount: 0,
-			empty: false
+			empty: false,
+			documents: { inputList: 'done', stagePlot: 'missing', details: 'missing' }
 		};
 		const lines = [
 			{ id: 'el-1', match: null, short: false },

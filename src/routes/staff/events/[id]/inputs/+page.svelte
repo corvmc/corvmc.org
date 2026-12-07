@@ -166,6 +166,7 @@
 						<th class="py-1">{m.staff_source_label()}</th>
 						<th class="py-1">{m.staff_band_label()}</th>
 						<th class="py-1">{m.staff_events_id_inputs_via_label()}</th>
+						<th class="py-1">{m.staff_events_id_inputs_bringing_it_label()}</th>
 						<th class="py-1">{m.staff_events_id_inputs_mic_di_label()}</th>
 						<th class="py-1">{m.staff_events_id_inputs_stand_label()}</th>
 						<th class="w-12 py-1">{m.staff_events_id_inputs_48v_label()}</th>
@@ -190,6 +191,7 @@
 								{/if}
 							</td>
 							<td class="py-1">{riderInputSourceLabels[channel.source]}</td>
+							<td class="py-1">{channel.providedBy === 'band' ? '✓' : ''}</td>
 							<td class="py-1">{channel.micPref ?? '—'}</td>
 							<td class="py-1">{riderStandTypeLabels[channel.stand]}</td>
 							<td class="py-1">{channel.phantom ? '✓' : ''}</td>

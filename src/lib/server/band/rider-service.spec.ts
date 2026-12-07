@@ -538,4 +538,50 @@ describe('getEventRiderSummaries', () => {
 
 		expect(row).toMatchObject({ slug: null, empty: true, channelCount: 0 });
 	});
+
+	it('reports each document, and leaves empty meaning no channels and no files', async () => {
+		selectResults = [
+			[{ id: 'eb-1', name: 'Wrens', billingOrder: 0, groupId: 'g-1', slug: 'wrens' }],
+			[
+				{
+					groupId: 'g-1',
+					channelCount: 6,
+					phantomCount: 1,
+					elementCount: 4,
+					placedCount: 2,
+					techContact: 0
+				}
+			],
+			[],
+			[{ groupId: 'g-1', riderFiles: 0, plotFiles: 0 }]
+		];
+
+		const [row] = await getEventRiderSummaries('evt-1');
+
+		expect(row.empty).toBe(false);
+		expect(row.documents).toEqual({ inputList: 'done', stagePlot: 'started', details: 'missing' });
+	});
+
+	it('counts an uploaded stage plot as that document and as not empty', async () => {
+		selectResults = [
+			[{ id: 'eb-1', name: 'Wrens', billingOrder: 0, groupId: 'g-1', slug: 'wrens' }],
+			[
+				{
+					groupId: 'g-1',
+					channelCount: 0,
+					phantomCount: 0,
+					elementCount: 0,
+					placedCount: 0,
+					techContact: 1
+				}
+			],
+			[],
+			[{ groupId: 'g-1', riderFiles: 0, plotFiles: 1 }]
+		];
+
+		const [row] = await getEventRiderSummaries('evt-1');
+
+		expect(row).toMatchObject({ empty: false, uploadCount: 1 });
+		expect(row.documents).toEqual({ inputList: 'missing', stagePlot: 'done', details: 'done' });
+	});
 });

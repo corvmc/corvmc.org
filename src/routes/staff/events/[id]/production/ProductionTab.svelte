@@ -28,6 +28,7 @@
 	import ArtifactRequestsPanel from './ArtifactRequestsPanel.svelte';
 	import RiderStockPanel from './RiderStockPanel.svelte';
 	import TicketSalesCard from './TicketSalesCard.svelte';
+	import { riderDocumentKeys, riderDocumentLabels } from '#lib/config.js';
 
 	/**
 	 * The Production tab of a CMC show (#3270): the production record, the
@@ -48,7 +49,9 @@
 	const runOfShow = $derived(loaded.runOfShow);
 	const budget = $derived(loaded.budget);
 	/** The advance question: who has told us nothing at all. */
-	const ridersMissing = $derived(riders.filter((r) => r.empty).length);
+	const ridersMissing = $derived(
+		riders.filter((r) => riderDocumentKeys.some((key) => r.documents[key] !== 'done')).length
+	);
 
 	const evt = $derived(loaded.detail.event);
 
@@ -273,6 +276,25 @@
 									})}
 								</Badge>
 							{/if}
+						{/if}
+						{#if act.slug}
+							<!-- Per document, because an act that sent a plot but no input list is
+									     not "in", and one count cannot say which is still owed (#3330). -->
+							{#each riderDocumentKeys as key (key)}
+								{@const state = act.documents[key]}
+								{@const document = riderDocumentLabels[key]}
+								<Badge
+									variant={state === 'done' ? 'success' : state === 'started' ? 'warning' : 'ghost'}
+								>
+									{#if state === 'done'}
+										{m.staff_events_id_production_doc_done_label({ document })}
+									{:else if state === 'started'}
+										{m.staff_events_id_production_doc_started_label({ document })}
+									{:else}
+										{m.staff_events_id_production_doc_missing_label({ document })}
+									{/if}
+								</Badge>
+							{/each}
 						{/if}
 						{#if act.slug}
 							<!-- Two links, because an advance asks two questions: what the desk has

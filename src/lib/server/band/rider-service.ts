@@ -21,8 +21,11 @@ import {
 	type RiderInputSource,
 	type RiderMonitorFormat,
 	type RiderProvidedBy,
+	type RiderDocKey,
+	type RiderDocState,
 	type RiderStandType
 } from '#lib/config.js';
+import { riderDocuments } from '#lib/utils/rider-documents.js';
 
 /**
  * A band's tech rider — the input list, the gear, and who answers for each bit.
@@ -630,8 +633,13 @@ export interface EventRiderSummary {
 	venueProvidedCount: number;
 	/** How many files the act uploaded instead of, or beside, filling this in. */
 	uploadCount: number;
-	/** Nothing at all: neither structured rows nor a file. Somebody has to ask. */
+	/**
+	 * Nothing at all: neither structured rows nor a file. Somebody has to ask.
+	 * Artifact requests read `!empty` as "the tech rider arrived", so this keeps
+	 * its meaning; `documents` is the per-document answer beside it.
+	 */
 	empty: boolean;
+	documents: Record<RiderDocKey, RiderDocState>;
 }
 
 /**
@@ -675,7 +683,15 @@ export async function getEventRiderSummaries(eventId: string): Promise<EventRide
 			phantomCount: 0,
 			venueProvidedCount: 0,
 			uploadCount: 0,
-			empty: true
+			empty: true,
+			documents: riderDocuments({
+				channels: 0,
+				elements: 0,
+				placed: 0,
+				techContact: false,
+				riderFiles: 0,
+				plotFiles: 0
+			})
 		}));
 	}
 
@@ -688,7 +704,16 @@ export async function getEventRiderSummaries(eventId: string): Promise<EventRide
 			channelCount: sql<number>`count(${riderInput.id})`.as('channel_count'),
 			phantomCount: sql<number>`sum(case when ${riderInput.phantom} then 1 else 0 end)`.as(
 				'phantom_count'
-			)
+			),
+			elementCount: sql<number>`count(distinct ${riderElement.id})`.as('element_count'),
+			placedCount:
+				sql<number>`count(distinct case when ${riderElement.x} is not null and ${riderElement.y} is not null then ${riderElement.id} end)`.as(
+					'placed_count'
+				),
+			techContact:
+				sql<number>`max(case when ${rider.techContactUserId} is not null then 1 else 0 end)`.as(
+					'tech_contact'
+				)
 		})
 		.from(rider)
 		.leftJoin(riderElement, eq(riderElement.riderId, rider.id))
@@ -709,7 +734,14 @@ export async function getEventRiderSummaries(eventId: string): Promise<EventRide
 	const uploads = await db
 		.select({
 			groupId: mediaAttachment.attachableId,
-			n: sql<number>`count(*)`.as('n')
+			riderFiles:
+				sql<number>`sum(case when ${mediaAttachment.slot} = 'rider' then 1 else 0 end)`.as(
+					'rider_files'
+				),
+			plotFiles:
+				sql<number>`sum(case when ${mediaAttachment.slot} = 'stage_plot' then 1 else 0 end)`.as(
+					'plot_files'
+				)
 		})
 		.from(mediaAttachment)
 		.where(
@@ -723,12 +755,15 @@ export async function getEventRiderSummaries(eventId: string): Promise<EventRide
 
 	const byGroup = new Map(counts.map((c) => [c.groupId, c]));
 	const venueByGroup = new Map(venueCounts.map((c) => [c.groupId, Number(c.n)]));
-	const uploadsByGroup = new Map(uploads.map((c) => [c.groupId, Number(c.n)]));
+	const uploadsByGroup = new Map(uploads.map((c) => [c.groupId, c]));
 
 	return rows.map((row) => {
 		const count = row.groupId ? byGroup.get(row.groupId) : undefined;
 		const channelCount = Number(count?.channelCount ?? 0);
-		const uploadCount = row.groupId ? (uploadsByGroup.get(row.groupId) ?? 0) : 0;
+		const files = row.groupId ? uploadsByGroup.get(row.groupId) : undefined;
+		const riderFiles = Number(files?.riderFiles ?? 0);
+		const plotFiles = Number(files?.plotFiles ?? 0);
+		const uploadCount = riderFiles + plotFiles;
 		return {
 			id: row.id,
 			name: row.name,
@@ -738,7 +773,15 @@ export async function getEventRiderSummaries(eventId: string): Promise<EventRide
 			phantomCount: Number(count?.phantomCount ?? 0),
 			venueProvidedCount: row.groupId ? (venueByGroup.get(row.groupId) ?? 0) : 0,
 			uploadCount,
-			empty: channelCount === 0 && uploadCount === 0
+			empty: channelCount === 0 && uploadCount === 0,
+			documents: riderDocuments({
+				channels: channelCount,
+				elements: Number(count?.elementCount ?? 0),
+				placed: Number(count?.placedCount ?? 0),
+				techContact: Number(count?.techContact ?? 0) > 0,
+				riderFiles,
+				plotFiles
+			})
 		};
 	});
 }
