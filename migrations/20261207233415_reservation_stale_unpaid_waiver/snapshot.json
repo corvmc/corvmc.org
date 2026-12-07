@@ -1,10 +1,10 @@
 {
+  "id": "9ecddf21-13db-4f91-8a58-252ae26ff1ae",
+  "prevIds": [
+    "dbc4f258-619b-47f5-9a5d-1a8a0d015774"
+  ],
   "version": "7",
   "dialect": "sqlite",
-  "id": "f4a9a750-49f1-438b-b989-af2dfe6bd3e6",
-  "prevIds": [
-    "5651bdd9-46fb-4574-9470-dc534bd3c15c"
-  ],
   "ddl": [
     {
       "name": "account",
