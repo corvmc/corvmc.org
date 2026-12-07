@@ -31,7 +31,7 @@ const PORT_SURFACE: ReadonlyArray<readonly [keyof PaymentGateway, readonly strin
 	['accountLinks', ['create']],
 	['accounts', ['create', 'retrieve', 'createLoginLink']],
 	['coupons', ['create', 'del']],
-	['customers', ['create', 'update']],
+	['customers', ['create', 'update', 'retrieve', 'createBalanceTransaction']],
 	['invoices', ['list']],
 	['paymentIntents', ['retrieve', 'create', 'cancel']],
 	['paymentMethods', ['list', 'detach', 'update']],
@@ -40,7 +40,7 @@ const PORT_SURFACE: ReadonlyArray<readonly [keyof PaymentGateway, readonly strin
 	['products', ['list', 'create', 'update']],
 	['refunds', ['create']],
 	['setupIntents', ['create', 'retrieve']],
-	['subscriptions', ['list', 'update', 'retrieve']]
+	['subscriptions', ['list', 'update', 'retrieve', 'create', 'cancel']]
 ];
 
 const NESTED_SURFACE = [
@@ -549,6 +549,110 @@ describe('fake gateway behaviour', () => {
 			const c = await gateway.paymentIntents.create(params, { idempotencyKey: 'reader-r1-1000' });
 			expect(b.id).toBe(a.id);
 			expect(c.id).not.toBe(a.id);
+		});
+	});
+
+	describe('customer balance and server-side subscriptions', () => {
+		const credit = { amount: -2500, currency: 'usd', description: 'Gift from a friend' };
+		const balanceOf = async (id: string) => {
+			const customer = await gateway.customers.retrieve(id);
+			return 'balance' in customer ? customer.balance : undefined;
+		};
+		const monthly = {
+			quantity: 5,
+			price_data: {
+				currency: 'usd',
+				product: 'prod_c',
+				unit_amount: 500,
+				recurring: { interval: 'month' as const }
+			}
+		};
+
+		it('moves the customer balance by a balance transaction, a credit being negative', async () => {
+			const customer = await gateway.customers.create({ email: 'a@example.test' });
+			expect(customer.balance).toBe(0);
+
+			const credited = await gateway.customers.createBalanceTransaction(customer.id, credit);
+			expect(credited.ending_balance).toBe(-2500);
+			expect(credited.customer).toBe(customer.id);
+
+			const reversed = await gateway.customers.createBalanceTransaction(customer.id, {
+				amount: 1000,
+				currency: 'usd'
+			});
+			expect(reversed.ending_balance).toBe(-1500);
+			expect(await balanceOf(customer.id)).toBe(-1500);
+		});
+
+		it('credits once for a repeated idempotency key', async () => {
+			const customer = await gateway.customers.create({});
+			const a = await gateway.customers.createBalanceTransaction(customer.id, credit, {
+				idempotencyKey: 'gift-credit:g1'
+			});
+			const b = await gateway.customers.createBalanceTransaction(customer.id, credit, {
+				idempotencyKey: 'gift-credit:g1'
+			});
+			const c = await gateway.customers.createBalanceTransaction(customer.id, credit, {
+				idempotencyKey: 'gift-credit:g2'
+			});
+			expect(b.id).toBe(a.id);
+			expect(c.id).not.toBe(a.id);
+			expect(await balanceOf(customer.id)).toBe(-5000);
+		});
+
+		it('404s a balance transaction or retrieve for a customer nothing minted', async () => {
+			await expect(gateway.customers.createBalanceTransaction('cus_nope', credit)).rejects.toThrow(
+				/No such customer/
+			);
+			await expect(gateway.customers.retrieve('cus_nope')).rejects.toThrow(/No such customer/);
+		});
+
+		it('creates a subscription with its end date, quantity and metadata', async () => {
+			const customer = await gateway.customers.create({});
+			const endsAt = Math.floor(Date.now() / 1000) + 90 * 86400;
+			const created = await gateway.subscriptions.create({
+				customer: customer.id,
+				items: [monthly],
+				cancel_at: endsAt,
+				collection_method: 'charge_automatically',
+				metadata: { subscription_type: 'contribution', gift_id: 'g1' }
+			});
+			expect(created.status).toBe('active');
+			expect(created.cancel_at).toBe(endsAt);
+			expect(created.items.data[0].quantity).toBe(5);
+			expect(created.metadata.gift_id).toBe('g1');
+
+			const listed = await gateway.subscriptions.list({ customer: customer.id });
+			expect(listed.data.map((s) => s.id)).toEqual([created.id]);
+		});
+
+		it('creates one subscription for a repeated idempotency key', async () => {
+			const customer = await gateway.customers.create({});
+			const params = { customer: customer.id, items: [monthly] };
+			const a = await gateway.subscriptions.create(params, { idempotencyKey: 'gift-sub:g1' });
+			const b = await gateway.subscriptions.create(params, { idempotencyKey: 'gift-sub:g1' });
+			expect(b.id).toBe(a.id);
+			expect((await gateway.subscriptions.list({ customer: customer.id })).data).toHaveLength(1);
+		});
+
+		it('refuses a subscription for a customer nothing minted', async () => {
+			await expect(
+				gateway.subscriptions.create({ customer: 'cus_nope', items: [monthly] })
+			).rejects.toThrow(/No such customer/);
+		});
+
+		it('cancels a subscription, and 404s one nothing minted', async () => {
+			const customer = await gateway.customers.create({});
+			const created = await gateway.subscriptions.create({
+				customer: customer.id,
+				items: [monthly]
+			});
+			const canceled = await gateway.subscriptions.cancel(created.id);
+			expect(canceled.status).toBe('canceled');
+			expect((await gateway.subscriptions.retrieve(created.id)).status).toBe('canceled');
+			await expect(gateway.subscriptions.cancel('sub_nope')).rejects.toThrow(
+				/No such subscription/
+			);
 		});
 	});
 

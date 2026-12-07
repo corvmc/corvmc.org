@@ -97,6 +97,7 @@ interface FakeStore {
 	subscriptions: Map<string, Stripe.Subscription>;
 	invoices: Map<string, Stripe.Invoice>;
 	customers: Map<string, Stripe.Customer>;
+	balanceTransactions: Map<string, Stripe.CustomerBalanceTransaction>;
 	products: Map<string, Stripe.Product>;
 	prices: Map<string, Stripe.Price>;
 	coupons: Map<string, Stripe.Coupon>;
@@ -116,6 +117,7 @@ const store: FakeStore = {
 	subscriptions: new Map(),
 	invoices: new Map(),
 	customers: new Map(),
+	balanceTransactions: new Map(),
 	products: new Map(),
 	prices: new Map(),
 	coupons: new Map(),
@@ -341,6 +343,16 @@ function remember(key: string | undefined, id: string): void {
 	if (key) store.idempotencyKeys.set(key, id);
 }
 
+/** A live customer by id; a `cus_seed_…` id the seed says exists is minted on first use. */
+function customerOrNotFound(id: string): Stripe.Customer {
+	const existing = store.customers.get(id);
+	if (existing) return existing;
+	if (!id.startsWith('cus_seed')) notFound('customer', id);
+	const seededCustomer = fakeCustomer({ id, balance: 0 });
+	store.customers.set(id, seededCustomer);
+	return seededCustomer;
+}
+
 export function createFakeGateway(): PaymentGateway {
 	return {
 		/**
@@ -463,6 +475,7 @@ export function createFakeGateway(): PaymentGateway {
 				const customer = fakeCustomer({
 					email: params?.email ?? null,
 					name: params?.name ?? null,
+					balance: 0,
 					metadata: (params?.metadata as Record<string, string>) ?? {}
 				});
 				store.customers.set(customer.id, customer);
@@ -482,7 +495,38 @@ export function createFakeGateway(): PaymentGateway {
 				};
 				store.customers.set(id, updated);
 				return respond(updated);
-			}) as PaymentGateway['customers']['update']
+			}) as PaymentGateway['customers']['update'],
+			retrieve: (async (id: string) => {
+				materialiseSeedCustomer(id);
+				return respond(customerOrNotFound(id));
+			}) as PaymentGateway['customers']['retrieve'],
+			// A negative amount credits the customer, as Stripe defines it. The key
+			// replays the first transaction untouched, so a retry credits once.
+			createBalanceTransaction: async (id, params, options) => {
+				const replay = replayed(options?.idempotencyKey, store.balanceTransactions);
+				if (replay) return respond(replay);
+				const customer = customerOrNotFound(id);
+				const endingBalance = (customer.balance ?? 0) + params.amount;
+				const transaction = {
+					id: fakeId('cbtxn'),
+					object: 'customer_balance_transaction',
+					amount: params.amount,
+					created: nowSeconds(),
+					credit_note: null,
+					currency: params.currency,
+					customer: id,
+					description: params.description ?? null,
+					ending_balance: endingBalance,
+					invoice: null,
+					livemode: false,
+					metadata: (params.metadata as Record<string, string>) ?? {},
+					type: 'adjustment'
+				} as Stripe.CustomerBalanceTransaction;
+				store.balanceTransactions.set(transaction.id, transaction);
+				store.customers.set(id, { ...customer, balance: endingBalance });
+				remember(options?.idempotencyKey, transaction.id);
+				return respond(transaction);
+			}
 		},
 
 		// Nothing seeds a balance transaction, so the fake reconciles a window to
@@ -786,7 +830,48 @@ export function createFakeGateway(): PaymentGateway {
 				};
 				store.subscriptions.set(id, updated);
 				return respond(updated);
-			}
+			},
+			// `cancel_at` is kept as given; it does not end the fake subscription, which
+			// has no clock. Only `cancel` does.
+			create: (async (params: Stripe.SubscriptionCreateParams, options?: Stripe.RequestOptions) => {
+				const replay = replayed(options?.idempotencyKey, store.subscriptions);
+				if (replay) return respond(replay);
+				const customerId = params.customer;
+				if (!customerId) stripeError('parameter_missing', 'Missing required param: customer.');
+				customerOrNotFound(customerId);
+				const subscription = fakeSubscription({
+					customer: customerId,
+					cancel_at: typeof params.cancel_at === 'number' ? params.cancel_at : null,
+					collection_method: params.collection_method ?? 'charge_automatically',
+					metadata: (params.metadata as Record<string, string>) ?? {},
+					items: {
+						object: 'list',
+						data: (params.items ?? []).map((item) => ({
+							id: fakeId('si'),
+							object: 'subscription_item',
+							quantity: item.quantity ?? 1,
+							price: item.price ?? null,
+							metadata: (item.metadata as Record<string, string>) ?? {}
+						})),
+						has_more: false,
+						url: ''
+					} as unknown as Stripe.Subscription['items']
+				});
+				store.subscriptions.set(subscription.id, subscription);
+				remember(options?.idempotencyKey, subscription.id);
+				return respond(subscription);
+			}) as PaymentGateway['subscriptions']['create'],
+			cancel: (async (id: string) => {
+				const existing = store.subscriptions.get(id) ?? notFound('subscription', id);
+				const canceled: Stripe.Subscription = {
+					...existing,
+					status: 'canceled',
+					canceled_at: nowSeconds(),
+					ended_at: nowSeconds()
+				};
+				store.subscriptions.set(id, canceled);
+				return respond(canceled);
+			}) as PaymentGateway['subscriptions']['cancel']
 		}
 	};
 }
