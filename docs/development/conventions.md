@@ -1140,6 +1140,10 @@ Only four things refuse outright:
 
 Between the first state and a terminal one, anything else that blocks is a bug against this rule.
 
+A room booked or moved over another booking or a closure writes `reservation.conflict_overridden`
+through `recordConflictOverride`. `scripts/conflict-override-audited.spec.ts` fails a module that
+honours `overrideConflicts` without calling it (#3405).
+
 **Named owner exceptions.** Refusals outside the four, each an owner decision recorded on its issue:
 
 - **An outstanding fee refuses a member's own booking and withholds their door code messages**
