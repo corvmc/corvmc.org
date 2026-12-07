@@ -28,6 +28,12 @@ fi
 
 BASE=$(git merge-base "$BASE_REF" HEAD)
 
+# A formatter bump changes the verdict on files no PR touched, and per-file checks
+# cannot see that (#3407). When the diff touches a formatter input, check the whole
+# tree with prettier. ESLint stays per file: whole-tree ESLint is a CI-minutes call.
+TOOLING=$(git diff --name-only "$BASE"...HEAD -- \
+	package.json pnpm-lock.yaml .prettierrc .prettierignore scripts/lint-changed.sh)
+
 # ESLint only understands the code globs. `.mjs`/`.cjs` are listed explicitly:
 # eslint lints them by default and the repo owns several (`scripts/**/*.mjs`), but
 # a glob of '*.js' does not match them, so every one of them was invisible here.
@@ -46,7 +52,7 @@ CODE=$(git diff --name-only --diff-filter=ACMR "$BASE"...HEAD -- \
 FORMATTABLE=$(git diff --name-only --diff-filter=ACMR "$BASE"...HEAD -- \
 	'*.ts' '*.js' '*.mjs' '*.cjs' '*.svelte' '*.md' '*.json' '*.css' '*.html' '*.yml' '*.yaml')
 
-if [ -z "$CODE" ] && [ -z "$FORMATTABLE" ]; then
+if [ -z "$CODE" ] && [ -z "$FORMATTABLE" ] && [ -z "$TOOLING" ]; then
 	echo "No changed files to lint"
 	exit 0
 fi
@@ -68,7 +74,11 @@ if [ -n "$CODE" ]; then
 	eslint --max-warnings 0 --no-warn-ignored $CODE
 fi
 
-if [ -n "$FORMATTABLE" ]; then
+if [ -n "$TOOLING" ]; then
+	echo "Formatter inputs changed, checking formatting across the whole tree:"
+	echo "$TOOLING" | sed 's/^/  /'
+	prettier --cache --check .
+elif [ -n "$FORMATTABLE" ]; then
 	echo "Checking formatting:"
 	echo "$FORMATTABLE" | sed 's/^/  /'
 	# Deleted-then-recreated paths and files ignored by .prettierignore are fine;
