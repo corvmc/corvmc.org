@@ -14,6 +14,7 @@ import { env as bindings, waitUntil } from 'cloudflare:workers';
 import { resolvePendingInvites } from '#lib/server/group/group-invite-service.js';
 import { resolveMemberInvite } from '#lib/server/user/member-invite-service.js';
 import { captureException } from '#lib/server/sentry.js';
+import { captureSessionLookupError, trackRequest } from '#lib/server/auth-diagnostics.js';
 import {
 	auditImpersonatedRequest,
 	impersonatorFor,
@@ -63,6 +64,15 @@ function validateEnv() {
 	}
 }
 
+const handleRequestCount: Handle = async ({ event, resolve }) => {
+	const done = trackRequest();
+	try {
+		return await resolve(event);
+	} finally {
+		done();
+	}
+};
+
 const handleBetterAuth: Handle = async ({ event, resolve }) => {
 	if (bindings.DB) initDb(bindings.DB);
 	if (bindings.R2_BUCKET) initStorage(bindings.R2_BUCKET);
@@ -76,7 +86,13 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 		validateEnv();
 		registerListeners();
 	}
-	const session = await auth.api.getSession({ headers: event.request.headers });
+	let session: Awaited<ReturnType<typeof auth.api.getSession>>;
+	try {
+		session = await auth.api.getSession({ headers: event.request.headers });
+	} catch (err) {
+		captureSessionLookupError(err, event);
+		throw err;
+	}
 
 	// Deactivated users (soft-deleted, `deletedAt` set) are treated as anonymous;
 	// layout auth gates then redirect to login.
@@ -275,6 +291,7 @@ export const handle: Handle = sequence(
 		tracesSampleRate: 1.0
 	}),
 	Sentry.sentryHandle(),
+	handleRequestCount,
 	// Above everything below it, so it sees the final response whichever branch
 	// produced it — including the redirects that never reach `resolve`.
 	handleSecurityHeaders,
