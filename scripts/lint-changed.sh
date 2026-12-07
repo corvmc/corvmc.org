@@ -52,7 +52,11 @@ CODE=$(git diff --name-only --diff-filter=ACMR "$BASE"...HEAD -- \
 FORMATTABLE=$(git diff --name-only --diff-filter=ACMR "$BASE"...HEAD -- \
 	'*.ts' '*.js' '*.mjs' '*.cjs' '*.svelte' '*.md' '*.json' '*.css' '*.html' '*.yml' '*.yaml')
 
-if [ -z "$CODE" ] && [ -z "$FORMATTABLE" ] && [ -z "$TOOLING" ]; then
+# Message catalogs. `custom/message-key-role` only sees `m.<key>` call sites in changed
+# code, so a catalog key ending in `_body` passed here and failed the unit shard (#3435).
+MESSAGES=$(git diff --name-only --diff-filter=ACMR "$BASE"...HEAD -- 'messages/*.json' 'messages/**/*.json')
+
+if [ -z "$CODE" ] && [ -z "$FORMATTABLE" ] && [ -z "$TOOLING" ] && [ -z "$MESSAGES" ]; then
 	echo "No changed files to lint"
 	exit 0
 fi
@@ -85,4 +89,11 @@ elif [ -n "$FORMATTABLE" ]; then
 	# --no-error-on-unmatched-pattern keeps those from failing the run.
 	# shellcheck disable=SC2086
 	prettier --check --no-error-on-unmatched-pattern $FORMATTABLE
+fi
+
+if [ -n "$MESSAGES" ]; then
+	echo "Message catalogs changed, checking key roles and copy:"
+	echo "$MESSAGES" | sed 's/^/  /'
+	# The two specs that fail CI on a catalog edit. Together ~15s, so only on a catalog change.
+	vitest --run --project=server scripts/message-copy.spec.ts scripts/message-key-roles.spec.ts
 fi
