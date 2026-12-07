@@ -23,18 +23,18 @@
 
 	const state = $derived(
 		capacity === null
-			? m.staff_events_id_production_ticket_sales_sold_state({ sold })
-			: m.staff_events_id_production_ticket_sales_sold_of_state({ sold, capacity })
+			? m.staff_events_id_production_ticket_sales_sold_state_text({ sold })
+			: m.staff_events_id_production_ticket_sales_sold_of_state_text({ sold, capacity })
 	);
 </script>
 
 <InfoCard title={m.staff_events_id_production_ticket_sales_title()} {state}>
 	{#snippet action()}
 		<a class="link text-sm" href={eventTabHref(eventId, 'listing')}>
-			{m.staff_events_id_production_ticket_sales_list_label()}
+			{m.staff_events_id_production_ticket_sales_list_text()}
 		</a>
 	{/snippet}
-	<p class="text-muted">{m.staff_events_id_production_ticket_sales_gross_label()}</p>
+	<p class="text-muted">{m.staff_events_id_production_ticket_sales_gross_text()}</p>
 	<p class="text-lg font-medium" data-testid="ticket-gross">
 		{formatCents(money ? money.ticketsCents + money.contributionsCents : 0)}
 	</p>
