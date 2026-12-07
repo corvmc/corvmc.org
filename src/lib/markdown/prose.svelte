@@ -1,4 +1,5 @@
 <script>
+	import '#lib/prose.css';
 	import { m } from '#lib/paraglide/messages.js';
 	/** @type {string} */
 	export let title = '';
@@ -17,7 +18,7 @@
 </svelte:head>
 
 <article
-	class="mx-auto prose prose-lg max-w-3xl px-4 py-12"
+	class="prose-lg mx-auto prose max-w-3xl px-4 py-12"
 	style="--tw-prose-links: var(--cmc-teal); --tw-prose-bullets: var(--cmc-orange); --tw-prose-counters: var(--cmc-orange); --tw-prose-hr: var(--surface-border);"
 >
 	<slot />

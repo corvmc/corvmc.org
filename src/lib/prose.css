@@ -1,0 +1,8 @@
+/* The typography plugin's `prose` utilities, kept out of layout.css so the
+   render-blocking stylesheet does not carry them (#3158). A component that uses a
+   `prose` class imports this file; scripts/prose-import.spec.ts enforces it. Add a
+   size to the `@source inline` list before using it. The components layer keeps
+   `prose` below utilities such as `max-w-none`, as the plugin had it. */
+@import 'tailwindcss/utilities' layer(components) source(none);
+@plugin '@tailwindcss/typography';
+@source inline('prose prose-sm prose-lg');
