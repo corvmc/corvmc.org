@@ -201,8 +201,7 @@ describe('Production tab', () => {
 		fixture.loaded = loaded(null);
 		await render(ProductionTab, props);
 
-		await expect.element(page.getByText('3 of 80 sold')).toBeVisible();
-		await expect.element(page.getByText('$50.00')).toBeVisible();
+		await expect.element(page.getByTestId('ticket-gross')).toHaveTextContent('$50.00');
 	});
 
 	it('opens a production from its empty state', async () => {

@@ -35,7 +35,7 @@
 		</a>
 	{/snippet}
 	<p class="text-muted">{m.staff_events_id_production_ticket_sales_gross_label()}</p>
-	<p class="text-lg font-medium">
+	<p class="text-lg font-medium" data-testid="ticket-gross">
 		{formatCents(money ? money.ticketsCents + money.contributionsCents : 0)}
 	</p>
 </InfoCard>
