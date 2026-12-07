@@ -162,7 +162,7 @@ import {
 } from '#lib/config.js';
 import { getCalendarTotals } from '#lib/server/event/calendar-totals-service.js';
 import { formatDateShortYear } from '#lib/utils/format.js';
-import { renderMarkdown } from '#lib/utils/markdown.js';
+import { renderMarkdown, sanitizeHtml } from '#lib/utils/markdown.js';
 import { getMemberGigGuide, getPublicGigGuide } from './calendar.remote';
 import { unaudited, writesAudit } from '#lib/server/audit/declared.js';
 import {
@@ -299,6 +299,9 @@ export const getMemberEventDetail = query(z.string(), async (id) => {
 			id: evt.id,
 			title: evt.title,
 			description: evt.description,
+			// Rich text, and legacy rows hold HTML: filtered here so the page
+			// ships no sanitiser. `description` stays raw for the calendar links.
+			descriptionHtml: evt.description ? sanitizeHtml(evt.description) : '',
 			startsAt: evt.startsAt,
 			endsAt: evt.endsAt,
 			doorsAt: evt.doorsAt ?? null,
@@ -444,6 +447,9 @@ export const getPublicEventDetail = query(z.string(), async (id) => {
 			id: evt.id,
 			title: evt.title,
 			description: evt.description,
+			// Rich text, and legacy rows hold HTML: filtered here so the page
+			// ships no sanitiser. `description` stays raw for the calendar links.
+			descriptionHtml: evt.description ? sanitizeHtml(evt.description) : '',
 			startsAt: evt.startsAt,
 			endsAt: evt.endsAt,
 			doorsAt: evt.doorsAt ?? null,
