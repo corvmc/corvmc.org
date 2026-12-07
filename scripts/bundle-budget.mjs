@@ -15,9 +15,10 @@ export const ROUTE_BUDGET_KB = 520;
  * Gzipped KB of stylesheet any one route loads before first paint, layouts and
  * leaf together. A browser holds paint until all of it has arrived, so on a slow
  * link every KB here is LCP (#3158). Mostly the root layout's `layout.css`.
- * 46 is the heaviest route (44.3 KB, `/directory`) plus a small margin.
+ * 45 is the heaviest route (44.3 KB, a band profile, which loads `prose.css`) plus
+ * a small margin. The home page is 38.4 KB since `prose` left `layout.css`.
  */
-export const CSS_BUDGET_KB = 46;
+export const CSS_BUDGET_KB = 45;
 /**
  * Routes allowed over ROUTE_BUDGET_KB, each with its own cap and the reason in a
  * comment beside it. Empty since #3158 split out what put routes there.

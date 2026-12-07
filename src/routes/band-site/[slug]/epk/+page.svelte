@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/prose.css';
 	import { m as msg } from '#lib/paraglide/messages.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { getBandSiteData } from '#lib/remote/band-site.remote.js';
@@ -91,7 +92,7 @@
 			<h2 class="mb-3 text-sm font-bold tracking-wider text-gray-400 uppercase">
 				{msg.public_about_title()}
 			</h2>
-			<div class="prose prose-sm max-w-none leading-relaxed text-gray-700">
+			<div class="prose-sm prose max-w-none leading-relaxed text-gray-700">
 				<!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted/sanitized HTML (markdown bio) -->
 				{@html sanitizeBio(band.bio)}
 			</div>

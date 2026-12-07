@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/prose.css';
 	import { m as msg } from '#lib/paraglide/messages.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import type { Block, BandEpk } from '#lib/server/db/schema/band-page.js';
@@ -188,7 +189,7 @@
 		{@const bioHtml = block.content.trim() || fallbackBio}
 		{#if bioHtml}
 			<div class="mx-auto max-w-3xl px-6 py-8">
-				<div class="prose prose-lg">
+				<div class="prose-lg prose">
 					<!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized server-side (prepareBlocksForRender) or by sanitizeBio -->
 					{@html bioHtml}
 				</div>
@@ -601,7 +602,7 @@
 		</div>
 
 		{#if band.bio}
-			<div class="prose prose-sm mb-8 max-w-none text-center text-base-content/80">
+			<div class="prose-sm mb-8 prose max-w-none text-center text-base-content/80">
 				<!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted/sanitized HTML (markdown bio) -->
 				{@html sanitizeBio(band.bio)}
 			</div>

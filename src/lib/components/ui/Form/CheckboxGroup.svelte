@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/prose.css';
 	/**
 	 * A multi-select bound to an **array** field on a remote form.
 	 *
@@ -76,7 +77,7 @@
 				<span class="font-medium">{option.label}</span>
 				{#if option.description}
 					{#if descriptionHtml}
-						<span class="prose prose-sm block max-w-none text-base-content/70">
+						<span class="prose-sm prose block max-w-none text-base-content/70">
 							<!-- eslint-disable-next-line svelte/no-at-html-tags -- caller's contract: server-rendered and sanitized -->
 							{@html option.description}
 						</span>

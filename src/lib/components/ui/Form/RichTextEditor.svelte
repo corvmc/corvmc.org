@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/prose.css';
 	import { m } from '#lib/paraglide/messages.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { untrack } from 'svelte';

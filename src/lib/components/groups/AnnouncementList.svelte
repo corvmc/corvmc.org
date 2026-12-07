@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/prose.css';
 	import { m } from '#lib/paraglide/messages.js';
 	import Action from '#lib/components/ui/Action.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
@@ -78,7 +79,7 @@
 
 						<!-- Sanitized server-side by `renderMarkdown`; the raw markdown is
 					     `post.body`, which is what the editor reads back. -->
-						<div class="prose prose-sm max-w-none">
+						<div class="prose-sm prose max-w-none">
 							<!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted/sanitized HTML (markdown render via renderMarkdown, asserted in announcement-service.spec.ts) -->
 							{@html post.bodyHtml}
 						</div>

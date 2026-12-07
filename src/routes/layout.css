@@ -3,7 +3,6 @@
 @import '@fontsource-variable/caveat/wght.css';
 @import '@fontsource/permanent-marker/latin-400.css';
 @plugin '@tailwindcss/forms';
-@plugin '@tailwindcss/typography';
 /* daisyUI emits every component it ships, used or not, into the render-blocking
    stylesheet. `exclude` lists the ones no class under src/ names; using one means
    deleting it from the list. scripts/bundle-budget.mjs caps the CSS size. */
