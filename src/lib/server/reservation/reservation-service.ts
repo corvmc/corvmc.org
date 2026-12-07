@@ -19,7 +19,7 @@ import {
 	sql,
 	type AnyColumn
 } from 'drizzle-orm';
-import { validateBooking, hasConflict } from './conflict-service';
+import { validateBooking, hasConflict, getConflictDetails } from './conflict-service';
 import { notAProgramHold } from './program-hold';
 import { insertReservation } from './insert-reservation';
 import { heldBySameBooker } from './same-booker-hold';
@@ -428,7 +428,7 @@ export async function comp(reservationId: string): Promise<void> {
 
 type ReservationAudit = Extract<
 	AuditEntryInput,
-	{ action: 'reservation.comped' | 'reservation.refunded' }
+	{ action: 'reservation.comped' | 'reservation.refunded' | 'reservation.conflict_overridden' }
 >;
 
 /**
@@ -467,6 +467,30 @@ export async function recordReservationAudit(
 		...entry,
 		subject: { type: 'user', id: row.userId, label: row.name }
 	} as AuditEntryInput);
+}
+
+/**
+ * Record that staff put a reservation over others or a closure. Called after
+ * the write, and only when something overlaps, so `overrideConflicts` set on a
+ * free window leaves no entry. The reservation itself is left out of its own
+ * conflicts.
+ */
+export async function recordConflictOverride(
+	reservationId: string,
+	kind: 'hold' | 'retime' | 'booking',
+	startsAt: Date,
+	endsAt: Date
+): Promise<void> {
+	const overlaps = await getConflictDetails(startsAt, endsAt);
+	const conflictingReservationIds = overlaps.flatMap((c) =>
+		c.type === 'reservation' && c.id && c.id !== reservationId ? [c.id] : []
+	);
+	const closureCount = overlaps.filter((c) => c.type === 'closure').length;
+	if (conflictingReservationIds.length === 0 && closureCount === 0) return;
+	await recordReservationAudit(reservationId, (when) => ({
+		action: 'reservation.conflict_overridden',
+		details: { ...when, kind, conflictingReservationIds, closureCount }
+	}));
 }
 
 // ---------------------------------------------------------------------------
@@ -536,6 +560,9 @@ export async function adjustWindow(
 		if (!current) throw new ReservationNotFoundError();
 		throw new ReservationStateError(`Cannot re-time a reservation with status "${current.status}"`);
 	}
+
+	if (opts?.overrideConflicts)
+		await recordConflictOverride(reservationId, 'retime', startsAt, endsAt);
 
 	// Anything pinned to the old window has to move with it — an orientation
 	// shift is fifteen minutes before a booking that is no longer at that time.

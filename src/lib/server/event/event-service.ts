@@ -65,7 +65,11 @@ import { alias } from 'drizzle-orm/sqlite-core';
 
 import { paginate, type PaginationInput } from '#lib/server/db/paginate.js';
 import type { EventStatus } from '#lib/server/db/schema/event.js';
-import { staffCreate, adjustWindow } from '#lib/server/reservation/reservation-service.js';
+import {
+	staffCreate,
+	adjustWindow,
+	recordConflictOverride
+} from '#lib/server/reservation/reservation-service.js';
 import { getProductionByEvent } from '#lib/server/production/production-service.js';
 import {
 	createShowProject,
@@ -400,6 +404,14 @@ export async function create(params: CreateEventParams): Promise<EventRow> {
 			status: 'confirmed'
 		});
 		reservationId = res.id;
+		if (reservationParams.overrideConflicts) {
+			await recordConflictOverride(
+				res.id,
+				'hold',
+				reservationParams.startsAt,
+				reservationParams.endsAt
+			);
+		}
 	}
 
 	// Before the listing, because the listing names the show's project and
@@ -865,6 +877,9 @@ export async function update(
 			});
 
 			updates.reservationId = newRes.id;
+			if (overrideConflicts) {
+				await recordConflictOverride(newRes.id, 'hold', reservationStartsAt, reservationEndsAt);
+			}
 		}
 	}
 
@@ -2626,6 +2641,14 @@ export async function createGroupEvent(params: CreateGroupEventParams): Promise<
 			status: 'confirmed'
 		});
 		reservationId = res.id;
+		if (reservationParams.overrideConflicts) {
+			await recordConflictOverride(
+				res.id,
+				'hold',
+				reservationParams.startsAt,
+				reservationParams.endsAt
+			);
+		}
 	}
 
 	let row: EventRow;

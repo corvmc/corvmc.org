@@ -73,6 +73,7 @@ const ACTIONS: Record<AuditAction, [Area, string]> = {
 	'ballot.elector_overridden': ['Members', 'Ballot roll changed'],
 	'reservation.cancelled_by_staff': ['Reservations', 'Reservation cancelled by staff'],
 	'reservation.comped': ['Reservations', 'Reservation comped'],
+	'reservation.conflict_overridden': ['Reservations', 'Reservation booked over conflict'],
 	'reservation.refunded': ['Reservations', 'Reservation refunded'],
 	'reservation.payment_reminder': ['Reservations', 'Payment reminder'],
 	'reservation.cleared_through_band': ['Reservations', 'Cleared through a band'],
@@ -384,6 +385,16 @@ export function summarizeAuditEntry(entry: AuditEntry): string {
 		case 'reservation.comped': {
 			const d = entry.details;
 			return `Comped the ${slot(d)} reservation, waiving ${formatCents(d.waivedCents)}`;
+		}
+		case 'reservation.conflict_overridden': {
+			const d = entry.details;
+			const verb = d.kind === 'retime' ? 'Moved' : 'Booked';
+			const over: string[] = [];
+			if (d.conflictingReservationIds.length > 0) {
+				over.push(plural(d.conflictingReservationIds.length, 'reservation'));
+			}
+			if (d.closureCount > 0) over.push(plural(d.closureCount, 'closure'));
+			return `${verb} the ${slot(d)} reservation over ${over.join(' and ')}`;
 		}
 		case 'reservation.refunded': {
 			const d = entry.details;

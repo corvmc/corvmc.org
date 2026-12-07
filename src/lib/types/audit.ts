@@ -9,6 +9,7 @@
 export const auditActions = [
 	'reservation.cancelled_by_staff',
 	'reservation.comped',
+	'reservation.conflict_overridden',
 	'reservation.refunded',
 	'reservation.payment_reminder',
 	'reservation.cleared_through_band',
@@ -154,6 +155,16 @@ export interface AuditDetailsByAction {
 	};
 	/** The subject is the member who booked. `waivedCents` is the cash due set aside. */
 	'reservation.comped': ReservationWhen & { waivedCents: number };
+	/**
+	 * The subject is the member who booked. Written when staff book or move a
+	 * reservation over others or a closure; `kind` says which. `closureCount` is
+	 * the closures it overlaps.
+	 */
+	'reservation.conflict_overridden': ReservationWhen & {
+		kind: 'hold' | 'retime' | 'booking';
+		conflictingReservationIds: string[];
+		closureCount: number;
+	};
 	/** The subject is the member who booked. `cancelled` when the refund also cancelled it. */
 	'reservation.refunded': ReservationWhen & { cancelled: boolean; reason: string | null };
 	/**
