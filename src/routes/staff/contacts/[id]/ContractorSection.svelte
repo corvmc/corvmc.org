@@ -32,9 +32,9 @@
 				staff_contractors_id_insurance_expired: m.staff_contractors_id_insurance_expired_body(),
 				formatDateShort: formatDateShort(c.insuranceExpiresAt)
 			}}
-			>{#snippet span({ children })}<span class="font-medium">{@render children?.()}</span
-				>{/snippet}</ParaglideMessage
 		>
+			{#snippet span({ children })}<span class="font-medium">{@render children?.()}</span>{/snippet}
+		</ParaglideMessage>
 	</Alert>
 {/if}
 

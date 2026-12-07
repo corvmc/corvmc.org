@@ -127,9 +127,11 @@
 					<ParaglideMessage
 						message={m.member_staff_s_note_text}
 						inputs={{ visibilityNote: post.visibilityNote }}
-						>{#snippet span({ children })}<span class="italic">{@render children?.()}</span
-							>{/snippet}</ParaglideMessage
 					>
+						{#snippet span({ children })}<span class="italic">
+								{@render children?.()}
+							</span>{/snippet}
+					</ParaglideMessage>
 				{/if}
 			</p>
 		</Alert>

@@ -60,9 +60,9 @@
 						<ParaglideMessage
 							message={msg.band_slug_members_about_transfer_ownership_will_demoted_body}
 							inputs={{ name: bandName, name2: chosen.name }}
-							>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+						</ParaglideMessage>
 					</Alert>
 				{/if}
 				<input {...fields.bandId.as('hidden', bandId)} />

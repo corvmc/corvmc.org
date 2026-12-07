@@ -112,9 +112,9 @@
 						<Calendar.GridHead>
 							<Calendar.GridRow class="grid grid-cols-7">
 								{#each weekdays as day (day)}
-									<Calendar.HeadCell class="text-center text-subtle text-xs"
-										>{day}</Calendar.HeadCell
-									>
+									<Calendar.HeadCell class="text-center text-subtle text-xs">
+										{day}
+									</Calendar.HeadCell>
 								{/each}
 							</Calendar.GridRow>
 						</Calendar.GridHead>

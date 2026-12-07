@@ -55,10 +55,10 @@
 									})}
 						</span>
 						<span class="mt-3 flex flex-wrap items-center gap-2 text-sm">
-							<span
-								>{c.memberCount}
-								{c.memberCount === 1 ? m.staff_member_2_text() : m.staff_members_2_text()}</span
-							>
+							<span>
+								{c.memberCount}
+								{c.memberCount === 1 ? m.staff_member_2_text() : m.staff_members_2_text()}
+							</span>
 							{#if c.openApplications > 0}
 								<Badge variant="info">
 									{c.openApplications}

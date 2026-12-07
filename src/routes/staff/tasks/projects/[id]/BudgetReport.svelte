@@ -109,10 +109,11 @@
 								staff_projects_id_budget_report_cost_sheet_guarantee_top_ups:
 									m.staff_projects_id_budget_report_cost_sheet_guarantee_top_ups_text()
 							}}
-							>{#snippet span({ children })}<span class="block text-subtle text-xs"
-									>{@render children?.()}</span
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet span({ children })}<span class="block text-subtle text-xs">
+									{@render children?.()}
+								</span>{/snippet}
+						</ParaglideMessage>
 					</td>
 					<td class="cell-num">{formatCents(burn.cash.showCents)}</td>
 				</tr>
@@ -151,9 +152,9 @@
 							{#if part.projectId === project.id}
 								{part.name}
 							{:else}
-								<a class="link" href={resolve(`staff/tasks/projects/${part.projectId}`)}
-									>{part.name}</a
-								>
+								<a class="link" href={resolve(`staff/tasks/projects/${part.projectId}`)}>
+									{part.name}
+								</a>
 							{/if}
 						</td>
 						<td class="cell-num">{formatCents(part.cashCents)}</td>
@@ -180,10 +181,11 @@
 									formatCents: formatCents(burn.contributed.hourValueCents)
 								})
 						}}
-						>{#snippet span({ children })}<span class="block text-subtle text-xs"
-								>{@render children?.()}</span
-							>{/snippet}</ParaglideMessage
 					>
+						{#snippet span({ children })}<span class="block text-subtle text-xs">
+								{@render children?.()}
+							</span>{/snippet}
+					</ParaglideMessage>
 				</td>
 				<td class="cell-num">{formatCents(burn.contributed.volunteerValueCents)}</td>
 			</tr>
@@ -218,8 +220,10 @@
 				inputs={{
 					staff_projects_id_budget_report_each_other:
 						m.staff_projects_id_budget_report_each_other_text()
-				}}>{#snippet em({ children })}<em>{@render children?.()}</em>{/snippet}</ParaglideMessage
+				}}
 			>
+				{#snippet em({ children })}<em>{@render children?.()}</em>{/snippet}
+			</ParaglideMessage>
 		</p>
 	</InfoCard>
 
@@ -240,8 +244,10 @@
 									: withHash(
 											resolve('/staff/contacts/[id]', { id: source.organizationId }),
 											'sponsorships'
-										)}>{source.organizationName}</a
+										)}
 							>
+								{source.organizationName}
+							</a>
 							<span class="block text-subtle text-xs">{source.title}</span>
 						</td>
 						<td class="cell-num">{formatCents(source.cents)}</td>
@@ -325,9 +331,9 @@
 									<ParaglideMessage
 										message={m.staff_projects_id_budget_report_takes_off_project_record_its_text}
 										inputs={{ label: row.label }}
-										>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-											>{/snippet}</ParaglideMessage
 									>
+										{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+									</ParaglideMessage>
 								</p>
 							{/snippet}
 						</Action>

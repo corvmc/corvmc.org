@@ -64,11 +64,13 @@
 			<div class="flex gap-3 text-sm">
 				<a
 					href={resolve('/band/[slug]/reservations', { slug: band.slug })}
-					class="link link-primary">{m.band_slug_all_reservations_text()}</a
+					class="link link-primary"
 				>
-				<a href={resolve('/band/[slug]/events', { slug: band.slug })} class="link link-primary"
-					>{m.band_slug_all_events_text()}</a
-				>
+					{m.band_slug_all_reservations_text()}
+				</a>
+				<a href={resolve('/band/[slug]/events', { slug: band.slug })} class="link link-primary">
+					{m.band_slug_all_events_text()}
+				</a>
 			</div>
 		{/snippet}
 

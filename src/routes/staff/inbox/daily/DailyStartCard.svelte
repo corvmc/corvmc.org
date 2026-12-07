@@ -97,12 +97,12 @@
 				<IconPlayerPlay size={18} />
 				{m.staff_start_label()}
 			</Button>
-			<span class="text-subtle text-sm"
-				>{m.staff_inbox_daily_daily_start_card_roughly_minutes_text({ minutes })}</span
-			>
-			<Button variant="ghost" size="sm" class="ml-auto" onclick={oncancel}
-				>{m.staff_inbox_daily_daily_start_card_not_now_label()}</Button
-			>
+			<span class="text-subtle text-sm">
+				{m.staff_inbox_daily_daily_start_card_roughly_minutes_text({ minutes })}
+			</span>
+			<Button variant="ghost" size="sm" class="ml-auto" onclick={oncancel}>
+				{m.staff_inbox_daily_daily_start_card_not_now_label()}
+			</Button>
 		</div>
 	</CardBody>
 </Card>

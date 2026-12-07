@@ -75,15 +75,15 @@
 <!-- Below the app topbar, not over it: this page renders inside the staff panel
      and `top-4` would cover the account menu. -->
 <div class="no-print fixed top-16 right-4 z-50 flex gap-2">
-	<Button variant="primary" size="sm" onclick={() => window.print()}
-		>{m.staff_events_id_inputs_print_label()}</Button
-	>
-	<Button href={exportHref} variant="ghost" size="sm" data-sveltekit-reload
-		>{m.staff_events_id_inputs_download_csv_label()}</Button
-	>
-	<Button href={backHref} variant="ghost" size="sm"
-		>{m.staff_events_id_inputs_production_label()}</Button
-	>
+	<Button variant="primary" size="sm" onclick={() => window.print()}>
+		{m.staff_events_id_inputs_print_label()}
+	</Button>
+	<Button href={exportHref} variant="ghost" size="sm" data-sveltekit-reload>
+		{m.staff_events_id_inputs_download_csv_label()}
+	</Button>
+	<Button href={backHref} variant="ghost" size="sm">
+		{m.staff_events_id_inputs_production_label()}
+	</Button>
 </div>
 
 <div class="bill-page mx-auto max-w-3xl">
@@ -120,23 +120,23 @@
 			<ParaglideMessage
 				message={m.staff_events_id_inputs_bill_asks_channels_desk_takes_text}
 				inputs={{ channelCount: data.channelCount, consoleChannels: data.consoleChannels }}
-				>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+			</ParaglideMessage>
 			{#if fitsIfShared}
 				<ParaglideMessage
 					message={m.staff_events_id_inputs_fits_at_if_every_repeated_text}
 					inputs={{ distinctCount: data.distinctCount }}
-					>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+				</ParaglideMessage>
 			{:else}
 				<ParaglideMessage
 					message={m.staff_events_id_inputs_sharing_every_repeated_source_still_text}
 					inputs={{ distinctCount: data.distinctCount }}
-					>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+				</ParaglideMessage>
 			{/if}
 		</p>
 	{/if}

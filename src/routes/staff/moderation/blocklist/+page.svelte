@@ -88,11 +88,11 @@
 							<td class="col-support">
 								{row.refusedCount}
 								{#if row.lastRefusedAt}
-									<span class="text-muted"
-										>{m.staff_blocklist_last_refused_text({
+									<span class="text-muted">
+										{m.staff_blocklist_last_refused_text({
 											date: formatDateShortYear(row.lastRefusedAt)
-										})}</span
-									>
+										})}
+									</span>
 								{/if}
 							</td>
 							<td class="col-extra whitespace-nowrap">

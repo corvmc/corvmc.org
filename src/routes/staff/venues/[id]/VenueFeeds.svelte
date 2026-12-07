@@ -59,9 +59,9 @@
 					<td class="max-w-0">
 						<div class="truncate" title={feed.url}>{feed.url}</div>
 						<div class="flex flex-wrap gap-1">
-							{#if feed.paused}<Badge size="sm"
-									>{m.staff_venues_id_venue_feeds_paused_label()}</Badge
-								>{/if}
+							{#if feed.paused}<Badge size="sm">
+									{m.staff_venues_id_venue_feeds_paused_label()}
+								</Badge>{/if}
 							{#if feed.lastError}
 								<span class="text-sm text-error">{feed.lastError}</span>
 							{/if}

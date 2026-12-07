@@ -40,13 +40,13 @@
 		<CardTitle>
 			{m.band_slug_events_event_id_ticket_sale_card_sell_tickets_thro_title()}
 			{#if sale.onSale && !sale.blocker}
-				<Badge variant="success" size="sm"
-					>{m.band_slug_events_event_id_ticket_sale_card_sale_label()}</Badge
-				>
+				<Badge variant="success" size="sm">
+					{m.band_slug_events_event_id_ticket_sale_card_sale_label()}
+				</Badge>
 			{:else if sale.onSale}
-				<Badge variant="warning" size="sm"
-					>{m.band_slug_events_event_id_ticket_sale_card_paused_label()}</Badge
-				>
+				<Badge variant="warning" size="sm">
+					{m.band_slug_events_event_id_ticket_sale_card_paused_label()}
+				</Badge>
 			{/if}
 		</CardTitle>
 

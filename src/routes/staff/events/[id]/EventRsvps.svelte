@@ -26,8 +26,10 @@
 						rel="external"
 						download
 						variant="ghost"
-						size="sm">{m.staff_events_id_event_rsvps_export_csv_label()}</Button
+						size="sm"
 					>
+						{m.staff_events_id_event_rsvps_export_csv_label()}
+					</Button>
 				</div>
 			{/if}
 		{/snippet}

@@ -123,9 +123,9 @@
 			continuous
 			label={m.staff_events_id_check_in_door_scanner_label()}
 		/>
-		<span class="text-subtle text-sm"
-			>{m.staff_events_id_check_in_door_scanner_find_them_by_name_belo_text()}</span
-		>
+		<span class="text-subtle text-sm">
+			{m.staff_events_id_check_in_door_scanner_find_them_by_name_belo_text()}
+		</span>
 	</div>
 
 	{#if last}

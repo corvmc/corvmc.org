@@ -253,9 +253,9 @@
 						<td class="cell-primary">
 							<div class="font-medium">
 								{#if row.organizationId}
-									<a class="link" href={resolve(`staff/contacts/${row.organizationId}`)}
-										>{row.businessName}</a
-									>
+									<a class="link" href={resolve(`staff/contacts/${row.organizationId}`)}>
+										{row.businessName}
+									</a>
 								{:else}
 									{row.businessName}
 								{/if}

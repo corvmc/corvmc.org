@@ -18,9 +18,9 @@
 		</div>
 		<div class="flex shrink-0 items-center gap-2">
 			{#if tail}
-				<span class="font-mono" aria-label={m.staff_reservations_code_ending_label({ tail })}
-					>••{tail}</span
-				>
+				<span class="font-mono" aria-label={m.staff_reservations_code_ending_label({ tail })}>
+					••{tail}
+				</span>
 			{/if}
 			<Badge size="sm" variant={onLock ? 'success' : 'warning'}>
 				{onLock ? m.staff_reservations_on_lock_label() : m.staff_reservations_waiting_label()}

@@ -108,17 +108,17 @@
 					<Fact label={m.staff_flags_id_between_label()} class="flex flex-wrap gap-2">
 						{#each flag.threadContext.participants as p (p.userId)}
 							<a class="link" href={resolve(`staff/members/${p.userId}`)}>
-								{p.name}{#if p.isReporter}<span class="ml-1 opacity-60"
-										>{m.staff_flags_id_reported_2_text()}</span
-									>{/if}
+								{p.name}{#if p.isReporter}<span class="ml-1 opacity-60">
+										{m.staff_flags_id_reported_2_text()}
+									</span>{/if}
 							</a>
 						{/each}
 					</Fact>
 
 					<Fact label={m.staff_flags_id_messages_label()}>{flag.threadContext.messageCount}</Fact>
-					<Fact label={m.staff_flags_id_started_label()}
-						>{formatDateTime(flag.threadContext.createdAt)}</Fact
-					>
+					<Fact label={m.staff_flags_id_started_label()}>
+						{formatDateTime(flag.threadContext.createdAt)}
+					</Fact>
 				</DefinitionList>
 
 				<div class="mt-4">
@@ -150,14 +150,14 @@
 						{/if}
 					</Fact>
 
-					<Fact label={m.staff_status_label()}
-						><StatusBadge status={flag.eventContext.status} label /></Fact
-					>
+					<Fact label={m.staff_status_label()}>
+						<StatusBadge status={flag.eventContext.status} label />
+					</Fact>
 				</DefinitionList>
 				<div class="mt-3">
-					<Button href={entityHref} variant="default" size="sm" outline
-						>{m.staff_flags_id_view_public_listing_label()}</Button
-					>
+					<Button href={entityHref} variant="default" size="sm" outline>
+						{m.staff_flags_id_view_public_listing_label()}
+					</Button>
 				</div>
 			</InfoCard>
 		{/if}
@@ -168,9 +168,9 @@
 					{m.staff_flags_id_review_reported_content_then_mark_text()}
 				</p>
 				<div class="flex gap-2">
-					<Button href={entityHref} variant="default" size="sm" outline
-						>{m.staff_flags_id_view_content_label()}</Button
-					>
+					<Button href={entityHref} variant="default" size="sm" outline>
+						{m.staff_flags_id_view_content_label()}
+					</Button>
 					<Action
 						action={resolveFlag}
 						data-testid="resolve-flag"
@@ -189,12 +189,12 @@
 									<span class="fieldset-legend">{m.staff_resolution_label()}</span>
 									<Select class="w-full" {...resolutionAttrs} bind:value={resolution}>
 										<option value="" disabled>{m.staff_flags_id_choose_outcome_label()}</option>
-										<option value="resolved"
-											>{m.staff_flags_id_resolved_action_taken_label()}</option
-										>
-										<option value="dismissed"
-											>{m.staff_flags_id_dismissed_no_action_needed_label()}</option
-										>
+										<option value="resolved">
+											{m.staff_flags_id_resolved_action_taken_label()}
+										</option>
+										<option value="dismissed">
+											{m.staff_flags_id_dismissed_no_action_needed_label()}
+										</option>
 									</Select>
 								</label>
 								<label class="fieldset w-full">
@@ -244,9 +244,9 @@
 				</div>
 			{:else}
 				<DefinitionList>
-					<Fact label={m.staff_flags_id_outcome_label()}
-						><StatusBadge status={flag.status} label /></Fact
-					>
+					<Fact label={m.staff_flags_id_outcome_label()}>
+						<StatusBadge status={flag.status} label />
+					</Fact>
 
 					{#if flag.resolutionNotes}
 						<Fact label={m.staff_notes_label()} wrap>{flag.resolutionNotes}</Fact>
@@ -257,9 +257,9 @@
 					{/if}
 				</DefinitionList>
 				<div class="mt-3">
-					<Button href={entityHref} variant="default" size="sm" outline
-						>{m.staff_flags_id_view_content_label()}</Button
-					>
+					<Button href={entityHref} variant="default" size="sm" outline>
+						{m.staff_flags_id_view_content_label()}
+					</Button>
 				</div>
 			{/if}
 		</InfoCard>

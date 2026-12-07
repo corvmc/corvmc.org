@@ -161,12 +161,12 @@
 			<CardTitle>
 				{title}
 				{#if data.tasks.length > 0}
-					<span class="text-muted font-normal"
-						>{m.member_volunteer_shifts_signup_id_text_title({
+					<span class="text-muted font-normal">
+						{m.member_volunteer_shifts_signup_id_text_title({
 							doneCount,
 							length: data.tasks.length
-						})}</span
-					>
+						})}
+					</span>
 				{/if}
 			</CardTitle>
 		{/snippet}

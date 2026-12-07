@@ -176,38 +176,41 @@
 				<h3 class="mb-2 font-semibold">{m.public_contact_quick_answers_title()}</h3>
 				<div class="space-y-2 text-sm">
 					<details class="collapse-arrow collapse bg-base-200">
-						<summary class="collapse-title min-h-0 py-2 font-medium"
-							>{m.public_contact_how_do_i_become_member_label()}</summary
-						>
+						<summary class="collapse-title min-h-0 py-2 font-medium">
+							{m.public_contact_how_do_i_become_member_label()}
+						</summary>
 						<div class="collapse-content text-muted">
 							<ParaglideMessage
 								message={m.public_contact_get_started_free_memberships_available_text}
 								inputs={{}}
-								>{#snippet a({ children })}<a
-										href={signInHref({ register: true, returnTo: '/member' })}
-										class="link">{@render children?.()}</a
-									>{/snippet}</ParaglideMessage
 							>
+								{#snippet a({ children })}<a
+										href={signInHref({ register: true, returnTo: '/member' })}
+										class="link"
+									>
+										{@render children?.()}
+									</a>{/snippet}
+							</ParaglideMessage>
 						</div>
 					</details>
 					<details class="collapse-arrow collapse bg-base-200">
-						<summary class="collapse-title min-h-0 py-2 font-medium"
-							>{m.public_contact_can_i_use_practice_space_label()}</summary
-						>
+						<summary class="collapse-title min-h-0 py-2 font-medium">
+							{m.public_contact_can_i_use_practice_space_label()}
+						</summary>
 						<div class="collapse-content text-muted">
 							{m.public_contact_practice_space_available_all_members_text()}
 						</div>
 					</details>
 					<details class="collapse-arrow collapse bg-base-200">
-						<summary class="collapse-title min-h-0 py-2 font-medium"
-							>{m.public_contact_how_do_i_submit_music_label()}</summary
-						>
+						<summary class="collapse-title min-h-0 py-2 font-medium">
+							{m.public_contact_how_do_i_submit_music_label()}
+						</summary>
 						<div class="collapse-content text-muted">
-							<ParaglideMessage message={m.public_contact_all_ages_all_genres_if_text} inputs={{}}
-								>{#snippet a({ children })}<a href="mailto:booking@corvmc.org" class="link"
-										>{@render children?.()}</a
-									>{/snippet}</ParaglideMessage
-							>
+							<ParaglideMessage message={m.public_contact_all_ages_all_genres_if_text} inputs={{}}>
+								{#snippet a({ children })}<a href="mailto:booking@corvmc.org" class="link">
+										{@render children?.()}
+									</a>{/snippet}
+							</ParaglideMessage>
 						</div>
 					</details>
 				</div>

@@ -71,11 +71,13 @@
 								expMonth: card.expMonth,
 								expYear: card.expYear
 							}}
-							>{#snippet span({ children })}<span class="font-medium">{@render children?.()}</span
-								>{/snippet}{#snippet span2({ children })}<span class="text-muted"
-									>{@render children?.()}</span
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet span({ children })}<span class="font-medium">
+									{@render children?.()}
+								</span>{/snippet}{#snippet span2({ children })}<span class="text-muted">
+									{@render children?.()}
+								</span>{/snippet}
+						</ParaglideMessage>
 					</p>
 				{/each}
 				<p class="mt-2 text-muted">

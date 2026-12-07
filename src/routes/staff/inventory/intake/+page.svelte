@@ -121,9 +121,9 @@
 				{#each data.pledges as p (p.id)}
 					<li class="flex flex-wrap justify-between gap-2">
 						<span><strong>{p.entryName}</strong> — {p.donorName}</span>
-						<span class="text-subtle"
-							>{m.staff_inventory_intake_until_text({ formatDate: formatDate(p.expiresAt) })}</span
-						>
+						<span class="text-subtle">
+							{m.staff_inventory_intake_until_text({ formatDate: formatDate(p.expiresAt) })}
+						</span>
 					</li>
 				{/each}
 			</ul>

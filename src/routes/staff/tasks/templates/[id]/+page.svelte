@@ -211,11 +211,11 @@
 								{#if item.offsetMinutes !== null}
 									{describeOffset(item.offsetMinutes, anchorLabel)}
 								{:else if item.dueOffsetMinutes !== null}
-									<Badge variant="ghost"
-										>{m.staff_project_templates_id_due_label({
+									<Badge variant="ghost">
+										{m.staff_project_templates_id_due_label({
 											describeOffset: describeOffset(item.dueOffsetMinutes, anchorLabel)
-										})}</Badge
-									>
+										})}
+									</Badge>
 								{/if}
 							</td>
 							<td class="col-support whitespace-nowrap">

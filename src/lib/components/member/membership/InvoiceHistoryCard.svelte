@@ -68,11 +68,11 @@
 							<th>{m.member_membership_invoice_history_card_date_label()}</th>
 							<th>{m.member_membership_invoice_history_card_amount_label()}</th>
 							<th>{m.member_membership_invoice_history_card_status_label()}</th>
-							<th
-								><span class="sr-only"
-									>{m.member_membership_invoice_history_card_receipt_label()}</span
-								></th
-							>
+							<th>
+								<span class="sr-only">
+									{m.member_membership_invoice_history_card_receipt_label()}
+								</span>
+							</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -88,18 +88,18 @@
 								<td class="text-right">
 									<div class="flex w-max justify-end gap-1">
 										{#if invoice.hostedUrl}
-											<Button href={invoice.hostedUrl} variant="ghost" size="sm"
-												>{m.member_membership_invoice_history_card_receipt_label()}</Button
-											>
+											<Button href={invoice.hostedUrl} variant="ghost" size="sm">
+												{m.member_membership_invoice_history_card_receipt_label()}
+											</Button>
 										{/if}
 										{#if invoice.pdfUrl}
 											<Button href={invoice.pdfUrl} variant="ghost" size="sm">
 												<IconFileDownload size={16} />
-												<span class="sr-only"
-													>{m.member_membership_invoice_history_card_download_pdf_label({
+												<span class="sr-only">
+													{m.member_membership_invoice_history_card_download_pdf_label({
 														date: date(invoice.created)
-													})}</span
-												>
+													})}
+												</span>
 											</Button>
 										{/if}
 									</div>

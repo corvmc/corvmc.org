@@ -72,9 +72,9 @@
 </script>
 
 <PageHeader width="5xl" title={m.member_volunteering_title()} subtitle={m.member_member_body()}>
-	<Button href={resolve('member/volunteer/profile')} variant="ghost" size="sm"
-		>{m.member_profile_label()}</Button
-	>
+	<Button href={resolve('member/volunteer/profile')} variant="ghost" size="sm">
+		{m.member_profile_label()}
+	</Button>
 </PageHeader>
 
 <PageContent width="5xl">

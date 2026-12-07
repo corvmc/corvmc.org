@@ -240,17 +240,18 @@
 						<li>
 							<div class="mb-1 flex items-baseline justify-between gap-3 text-sm">
 								<span class="truncate">
-									{row.roleName}{#if !row.roleIsActive}<span class="ml-1 text-subtle"
-											>{msg.staff_reports_volunteering_archived_text()}</span
-										>{/if}{#if row.isSpecializedSkill}<Badge
+									{row.roleName}{#if !row.roleIsActive}<span class="ml-1 text-subtle">
+											{msg.staff_reports_volunteering_archived_text()}
+										</span>{/if}{#if row.isSpecializedSkill}<Badge
 											class="ml-2"
 											variant={row.marketRateCents === null ? 'warning' : 'outline'}
-											>{row.marketRateCents === null
+										>
+											{row.marketRateCents === null
 												? msg.staff_reports_volunteering_specialized_unpriced_label()
 												: msg.staff_reports_volunteering_specialized_hr_label({
 														formatCents: formatCents(row.marketRateCents)
-													})}</Badge
-										>{/if}
+													})}
+										</Badge>{/if}
 								</span>
 								<span class="whitespace-nowrap">
 									{formatVolunteerHours(row.minutes)}
@@ -308,9 +309,9 @@
 						<th>{msg.staff_member_label()}</th>
 						<th class="cell-num">{msg.staff_reports_volunteering_hours_label()}</th>
 						<th class="col-support cell-num">{msg.staff_reports_volunteering_logs_label()}</th>
-						<th class="col-support whitespace-nowrap"
-							>{msg.staff_reports_volunteering_last_worked_label()}</th
-						>
+						<th class="col-support whitespace-nowrap">
+							{msg.staff_reports_volunteering_last_worked_label()}
+						</th>
 					{/snippet}
 					{#each members as m (m.userId)}
 						<tr class="hover">
@@ -341,9 +342,9 @@
 					{#snippet head()}
 						<th>{msg.staff_role_label()}</th>
 						<th class="cell-num">{msg.staff_reports_volunteering_avg_rating_label()}</th>
-						<th class="col-support cell-num"
-							>{msg.staff_reports_volunteering_set_up_succeed_label()}</th
-						>
+						<th class="col-support cell-num">
+							{msg.staff_reports_volunteering_set_up_succeed_label()}
+						</th>
 						<th class="col-support cell-num">{msg.staff_reports_volunteering_responses_label()}</th>
 					{/snippet}
 

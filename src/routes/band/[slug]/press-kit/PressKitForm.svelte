@@ -88,9 +88,11 @@
 			<ParaglideMessage
 				message={m.band_slug_press_kit_press_kit_form_everything_page_free_ever_body}
 				inputs={{}}
-				>{#snippet a({ children })}<a href={riderHref} class="link">{@render children?.()}</a
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet a({ children })}<a href={riderHref} class="link">
+						{@render children?.()}
+					</a>{/snippet}
+			</ParaglideMessage>
 		</Alert>
 
 		<!-- Public: what a stranger reads -->

@@ -162,8 +162,10 @@
 									size="xs"
 									shape="circle"
 									aria-label={msg.band_slug_members_remove_recipient_label({ name: label(r) })}
-									onclick={() => remove(r)}>✕</Button
+									onclick={() => remove(r)}
 								>
+									✕
+								</Button>
 							</li>
 						{/each}
 					</ul>

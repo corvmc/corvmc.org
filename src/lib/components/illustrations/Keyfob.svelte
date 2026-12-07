@@ -32,8 +32,10 @@
 		font-weight="700"
 		font-size="52"
 		letter-spacing="-1.5"
-		fill="#f4ead8">03</text
+		fill="#f4ead8"
 	>
+		03
+	</text>
 
 	<!-- Label -->
 	<text
@@ -64,8 +66,9 @@
 		letter-spacing="1"
 		fill="#c4cfde"
 		style="font-family: 'Courier New', ui-monospace, monospace;"
-		>{m.illustrations_keyfob_10a_10p_text()}</text
 	>
+		{m.illustrations_keyfob_10a_10p_text()}
+	</text>
 </svg>
 
 <style>

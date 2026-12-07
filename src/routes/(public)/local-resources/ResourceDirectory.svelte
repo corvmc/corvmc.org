@@ -47,9 +47,9 @@
 										<li class="flex items-center gap-2">
 											<IconWorld size={16} aria-hidden="true" />
 											<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an outside site -->
-											<a class="link" href={r.website} target="_blank" rel="noopener noreferrer"
-												>{host(r.website)}</a
-											>
+											<a class="link" href={r.website} target="_blank" rel="noopener noreferrer">
+												{host(r.website)}
+											</a>
 										</li>
 									{/if}
 								</ul>

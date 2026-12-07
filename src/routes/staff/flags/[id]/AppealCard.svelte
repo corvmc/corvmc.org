@@ -51,35 +51,35 @@
 				{m.staff_flags_id_appeal_card_deleted_account_text()}
 			{/if}
 		</Fact>
-		<Fact label={m.staff_flags_id_appeal_card_filed_label()}
-			>{formatDateTime(appeal.createdAt)}</Fact
-		>
+		<Fact label={m.staff_flags_id_appeal_card_filed_label()}>
+			{formatDateTime(appeal.createdAt)}
+		</Fact>
 		<Fact label={m.staff_flags_id_appeal_card_their_case_label()} wrap>{appeal.body}</Fact>
 	</DefinitionList>
 
 	{#if appeal.decision}
 		<div class="mt-4">
 			<DefinitionList>
-				<Fact label={m.staff_flags_id_appeal_card_verdict_label()}
-					>{appealVerdictLabels[appeal.decision.verdict]}</Fact
-				>
+				<Fact label={m.staff_flags_id_appeal_card_verdict_label()}>
+					{appealVerdictLabels[appeal.decision.verdict]}
+				</Fact>
 				<Fact label={m.staff_content_label()}>{outcomeLabels[appeal.decision.contentOutcome]}</Fact>
-				<Fact label={m.staff_flags_id_appeal_card_standing_label()}
-					>{outcomeLabels[appeal.decision.standingOutcome]}</Fact
-				>
+				<Fact label={m.staff_flags_id_appeal_card_standing_label()}>
+					{outcomeLabels[appeal.decision.standingOutcome]}
+				</Fact>
 				{#if appeal.decision.accountOutcome !== 'not_applicable'}
-					<Fact label={m.staff_flags_id_appeal_card_account_label()}
-						>{outcomeLabels[appeal.decision.accountOutcome]}</Fact
-					>
+					<Fact label={m.staff_flags_id_appeal_card_account_label()}>
+						{outcomeLabels[appeal.decision.accountOutcome]}
+					</Fact>
 				{/if}
 				{#if appeal.decision.notes}
-					<Fact label={m.staff_flags_id_appeal_card_reason_staff_only_label()} wrap
-						>{appeal.decision.notes}</Fact
-					>
+					<Fact label={m.staff_flags_id_appeal_card_reason_staff_only_label()} wrap>
+						{appeal.decision.notes}
+					</Fact>
 				{/if}
-				<Fact label={m.staff_flags_id_appeal_card_decided_label()}
-					>{formatDateTime(appeal.decision.decidedAt)}</Fact
-				>
+				<Fact label={m.staff_flags_id_appeal_card_decided_label()}>
+					{formatDateTime(appeal.decision.decidedAt)}
+				</Fact>
 			</DefinitionList>
 		</div>
 		<div class="mt-3">
@@ -126,9 +126,9 @@
 						{#if appeal.contentApplicable}
 							<label class="label cursor-pointer justify-start gap-2">
 								<input class="checkbox checkbox-sm" {...fields.restoreContent.as('checkbox')} />
-								<span class="fieldset-legend text-wrap"
-									>{m.staff_flags_id_appeal_card_put_content_back_up_label()}</span
-								>
+								<span class="fieldset-legend text-wrap">
+									{m.staff_flags_id_appeal_card_put_content_back_up_label()}
+								</span>
 							</label>
 						{/if}
 						{#if appeal.standingApplicable}
@@ -153,9 +153,9 @@
 							</p>
 						{/if}
 						<label class="fieldset w-full">
-							<span class="fieldset-legend"
-								>{m.staff_flags_id_appeal_card_reason_staff_only_member_told_label()}</span
-							>
+							<span class="fieldset-legend">
+								{m.staff_flags_id_appeal_card_reason_staff_only_member_told_label()}
+							</span>
 							<textarea class="textarea w-full" rows="3" {...fields.notes.as('text')}></textarea>
 						</label>
 					</div>

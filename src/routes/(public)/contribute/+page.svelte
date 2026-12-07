@@ -185,9 +185,9 @@
 	</div>
 
 	<div class="measure-center">
-		<Button href={VOLUNTEER_SIGNUP_URL} variant="default" size="lg"
-			>{m.public_contribute_create_free_account_volunteer_label()}</Button
-		>
+		<Button href={VOLUNTEER_SIGNUP_URL} variant="default" size="lg">
+			{m.public_contribute_create_free_account_volunteer_label()}
+		</Button>
 	</div>
 </Section>
 
@@ -198,9 +198,9 @@
 		<p class="text-base leading-relaxed text-fg-2">
 			{m.public_contribute_most_direct_way_support_space_text()}
 		</p>
-		<Button href="/membership" variant="default" size="lg"
-			>{m.public_contribute_explore_membership_label()}</Button
-		>
+		<Button href="/membership" variant="default" size="lg">
+			{m.public_contribute_explore_membership_label()}
+		</Button>
 	</div>
 </section>
 
@@ -230,8 +230,10 @@
 					size="sm"
 					class="mt-auto"
 					target={item.external ? '_blank' : undefined}
-					rel={item.external ? 'noopener noreferrer' : undefined}>{item.cta}</Button
+					rel={item.external ? 'noopener noreferrer' : undefined}
 				>
+					{item.cta}
+				</Button>
 			</Tile>
 		{/each}
 	</div>

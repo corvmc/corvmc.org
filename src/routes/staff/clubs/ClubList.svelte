@@ -116,8 +116,10 @@
 						<button
 							type="button"
 							class="block w-full truncate text-left"
-							onclick={() => openPanel(g.id, g.name)}>{g.name}</button
+							onclick={() => openPanel(g.id, g.name)}
 						>
+							{g.name}
+						</button>
 					</td>
 					<!-- A club with no chairs is legal; it reads as a fact, not a fault. -->
 					<td class="whitespace-nowrap">

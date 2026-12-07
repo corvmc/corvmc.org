@@ -63,9 +63,9 @@
 			maxlength={String(APPLICATION_ANSWER_MAX)}
 		/>
 
-		<Alert type="info"
-			>{m.member_groups_committee_apply_modal_chair_will_contact_accou_body()}</Alert
-		>
+		<Alert type="info">
+			{m.member_groups_committee_apply_modal_chair_will_contact_accou_body()}
+		</Alert>
 
 		<div class="flex justify-end">
 			<SubmitButton label={m.member_send_application_label()} />

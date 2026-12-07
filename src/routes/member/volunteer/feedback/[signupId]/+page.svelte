@@ -78,9 +78,9 @@
 							{m.member_volunteer_feedback_signup_id_got_thanks_helping_us_ru_text()}
 						{/if}
 					</p>
-					<a href={resolve('member/volunteer')} class="link text-sm"
-						>{m.member_volunteer_feedback_signup_id_action_text()}</a
-					>
+					<a href={resolve('member/volunteer')} class="link text-sm">
+						{m.member_volunteer_feedback_signup_id_action_text()}
+					</a>
 				</InfoCard>
 			{:else}
 				<InfoCard

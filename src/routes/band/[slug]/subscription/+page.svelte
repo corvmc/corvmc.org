@@ -105,9 +105,9 @@
 					<Fact label={m.band_slug_subscription_billing_label()}>
 						<span class="capitalize">{info.subscription.billingInterval}</span>
 					</Fact>
-					<Fact label={m.band_slug_subscription_renews_label()}
-						>{formatDate(new Date(info.subscription.currentPeriodEnd))}</Fact
-					>
+					<Fact label={m.band_slug_subscription_renews_label()}>
+						{formatDate(new Date(info.subscription.currentPeriodEnd))}
+					</Fact>
 					<Fact label={m.band_slug_subscription_site_label()}>
 						<!-- The band's own subdomain, so this leaves the app: rel="external" is
 						     both the correct annotation and what keeps it out of the router. -->
@@ -177,9 +177,9 @@
 						<ParaglideMessage
 							message={m.band_slug_subscription_band_already_has_pointing_at_text}
 							inputs={{ slug: band.slug, baseDomain }}
-							>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+						</ParaglideMessage>
 					</p>
 				</CardBody>
 			</Card>
@@ -190,9 +190,9 @@
 					<CardBody center>
 						<h3 class="text-lg font-bold">{m.band_slug_subscription_monthly_title()}</h3>
 						<p class="text-3xl font-bold">
-							{formatCents(info.pricing.monthlyCents)}<span class="text-muted font-normal"
-								>{m.band_slug_subscription_mo_text()}</span
-							>
+							{formatCents(info.pricing.monthlyCents)}<span class="text-muted font-normal">
+								{m.band_slug_subscription_mo_text()}
+							</span>
 						</p>
 						{#if isOwner}
 							<Form remote={upgradeMonthly} onsuccess={startCheckout}>
@@ -218,9 +218,9 @@
 						</Badge>
 						<h3 class="text-lg font-bold">{m.band_slug_subscription_yearly_title()}</h3>
 						<p class="text-3xl font-bold">
-							{formatCents(info.pricing.yearlyCents)}<span class="text-muted font-normal"
-								>{m.band_slug_subscription_yr_text()}</span
-							>
+							{formatCents(info.pricing.yearlyCents)}<span class="text-muted font-normal">
+								{m.band_slug_subscription_yr_text()}
+							</span>
 						</p>
 						{#if isOwner}
 							<Form remote={upgradeYearly} onsuccess={startCheckout}>
@@ -246,35 +246,38 @@
 							<ParaglideMessage
 								message={m.band_slug_subscription_own_domain_keep_using_text}
 								inputs={{ slug: band.slug, baseDomain }}
-								>{#snippet span({ children })}<span class="text-success"
-										>{@render children?.()}</span
-									>{/snippet}</ParaglideMessage
 							>
+								{#snippet span({ children })}<span class="text-success">
+										{@render children?.()}
+									</span>{/snippet}
+							</ParaglideMessage>
 						</li>
 						<li class="flex items-start gap-2">
 							<ParaglideMessage
 								message={m.band_slug_subscription_page_arrives_already_built_reorder_text}
 								inputs={{}}
-								>{#snippet span({ children })}<span class="text-success"
-										>{@render children?.()}</span
-									>{/snippet}</ParaglideMessage
 							>
+								{#snippet span({ children })}<span class="text-success">
+										{@render children?.()}
+									</span>{/snippet}
+							</ParaglideMessage>
 						</li>
 						<li class="flex items-start gap-2">
 							<ParaglideMessage
 								message={m.band_slug_subscription_genre_themed_templates_punk_jazz_text}
 								inputs={{}}
-								>{#snippet span({ children })}<span class="text-success"
-										>{@render children?.()}</span
-									>{/snippet}</ParaglideMessage
 							>
+								{#snippet span({ children })}<span class="text-success">
+										{@render children?.()}
+									</span>{/snippet}
+							</ParaglideMessage>
 						</li>
 						<li class="flex items-start gap-2">
-							<ParaglideMessage message={m.band_slug_subscription_full_custom_css_text} inputs={{}}
-								>{#snippet span({ children })}<span class="text-success"
-										>{@render children?.()}</span
-									>{/snippet}</ParaglideMessage
-							>
+							<ParaglideMessage message={m.band_slug_subscription_full_custom_css_text} inputs={{}}>
+								{#snippet span({ children })}<span class="text-success">
+										{@render children?.()}
+									</span>{/snippet}
+							</ParaglideMessage>
 						</li>
 						<!-- The EPK, the embedded player and one press photo are free for
 						     every act now, so selling them here would be selling something
@@ -284,19 +287,21 @@
 							<ParaglideMessage
 								message={m.band_slug_subscription_video_section_live_clips_page_text}
 								inputs={{}}
-								>{#snippet span({ children })}<span class="text-success"
-										>{@render children?.()}</span
-									>{/snippet}</ParaglideMessage
 							>
+								{#snippet span({ children })}<span class="text-success">
+										{@render children?.()}
+									</span>{/snippet}
+							</ParaglideMessage>
 						</li>
 						<li class="flex items-start gap-2">
 							<ParaglideMessage
 								message={m.band_slug_subscription_unlimited_press_photos_instead_one_text}
 								inputs={{}}
-								>{#snippet span({ children })}<span class="text-success"
-										>{@render children?.()}</span
-									>{/snippet}</ParaglideMessage
 							>
+								{#snippet span({ children })}<span class="text-success">
+										{@render children?.()}
+									</span>{/snippet}
+							</ParaglideMessage>
 						</li>
 					</ul>
 				</CardBody>

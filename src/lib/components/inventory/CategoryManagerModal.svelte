@@ -61,15 +61,16 @@
 					<th>{m.inventory_category_manager_modal_name_label()}</th>
 					<th class="col-support">{m.inventory_category_manager_modal_pricing_tier_label()}</th>
 					<th class="col-support cell-num">{m.inventory_category_manager_modal_order_label()}</th>
-					<th class="w-px"
-						><span class="sr-only">{m.inventory_category_manager_modal_actions_label()}</span></th
-					>
+					<th class="w-px">
+						<span class="sr-only">{m.inventory_category_manager_modal_actions_label()}</span>
+					</th>
 				{/snippet}
 				{#each categories as cat (cat.id)}
 					<tr>
 						<td class="cell-primary truncate">{cat.name}</td>
-						<td class="col-support"><Badge size="sm" variant="outline">{cat.pricingTier}</Badge></td
-						>
+						<td class="col-support">
+							<Badge size="sm" variant="outline">{cat.pricingTier}</Badge>
+						</td>
 						<td class="col-support cell-num">{cat.displayOrder}</td>
 						<td class="w-px text-right">
 							<Button
@@ -81,8 +82,10 @@
 										name: cat.name,
 										displayOrder: cat.displayOrder,
 										pricingTier: cat.pricingTier as PricingTier
-									})}>{m.inventory_category_manager_modal_edit_label()}</Button
+									})}
 							>
+								{m.inventory_category_manager_modal_edit_label()}
+							</Button>
 							<RemoveCategoryAction categoryId={cat.id} name={cat.name} />
 						</td>
 					</tr>
@@ -152,9 +155,9 @@
 					}))}
 				/>
 				<div class="flex gap-2">
-					<Button type="button" variant="ghost" size="sm" onclick={() => (editingCategory = null)}
-						>{m.inventory_category_manager_modal_cancel_label()}</Button
-					>
+					<Button type="button" variant="ghost" size="sm" onclick={() => (editingCategory = null)}>
+						{m.inventory_category_manager_modal_cancel_label()}
+					</Button>
 					<SubmitButton
 						label={editingCategory.id
 							? m.inventory_category_manager_modal_save_label()

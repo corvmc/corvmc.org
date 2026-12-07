@@ -171,9 +171,9 @@
 						<div class="flex shrink-0 gap-1">
 							{#if calledOff}
 								{#if claimant.notifiedAt}
-									<span class="text-sm text-success"
-										>{m.volunteer_work_order_view_notified_text()}</span
-									>
+									<span class="text-sm text-success">
+										{m.volunteer_work_order_view_notified_text()}
+									</span>
 								{:else}
 									<!-- The escape hatch beside the mail-out, for staff who rang
 									     them. Sends nothing. -->
@@ -347,9 +347,9 @@
 								: m.volunteer_work_order_view_waiting_label()}
 						</Badge>
 						{#if invitation.invitedByName}
-							<span class="text-subtle text-xs"
-								>{m.volunteer_asked_text({ invitedByName: invitation.invitedByName })}</span
-							>
+							<span class="text-subtle text-xs">
+								{m.volunteer_asked_text({ invitedByName: invitation.invitedByName })}
+							</span>
 						{/if}
 					</li>
 				{/each}

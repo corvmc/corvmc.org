@@ -126,12 +126,12 @@
 			<CardTitle>
 				{title}
 				{#if task.items.length > 0}
-					<span class="text-muted font-normal"
-						>{m.member_volunteer_tasks_checklist_count_title({
+					<span class="text-muted font-normal">
+						{m.member_volunteer_tasks_checklist_count_title({
 							done: doneCount,
 							total: task.items.length
-						})}</span
-					>
+						})}
+					</span>
 				{/if}
 			</CardTitle>
 		{/snippet}

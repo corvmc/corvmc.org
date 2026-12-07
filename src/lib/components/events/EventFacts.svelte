@@ -59,9 +59,9 @@
 		<dd class="edet__fact-value">
 			{formatEventTimeRange(evt.startsAt, evt.endsAt)}
 			{#if evt.doorsAt}
-				<span class="edet__fact-note block"
-					>{m.events_facts_doors_text({ formatTime: formatTime(evt.doorsAt) })}</span
-				>
+				<span class="edet__fact-note block">
+					{m.events_facts_doors_text({ formatTime: formatTime(evt.doorsAt) })}
+				</span>
 			{/if}
 		</dd>
 	</div>
@@ -76,9 +76,9 @@
 				{#if evt.address}
 					{#if evt.location}<br />{/if}
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- an external map, not an internal route -->
-					<a href={mapUrl(evt)} target="_blank" rel="noopener noreferrer external" class="link"
-						>{evt.address}</a
-					>
+					<a href={mapUrl(evt)} target="_blank" rel="noopener noreferrer external" class="link">
+						{evt.address}
+					</a>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				{/if}
 			</dd>

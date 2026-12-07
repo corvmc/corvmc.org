@@ -155,11 +155,11 @@
 					<th>{m.member_classifieds_post_label()}</th>
 					<th>{m.member_classifieds_posted_by_label()}</th>
 					<th class="col-support">{m.member_tags_label()}</th>
-					<th class="col-extra whitespace-nowrap"
-						>{tab === 'mine'
+					<th class="col-extra whitespace-nowrap">
+						{tab === 'mine'
 							? m.member_classifieds_expires_label()
-							: m.member_classifieds_posted_label()}</th
-					>
+							: m.member_classifieds_posted_label()}
+					</th>
 				{/snippet}
 				{#each rows as r (r.id)}
 					<tr class="hover cursor-pointer" use:rowLink={resolve(`member/classifieds/${r.id}`)}>

@@ -75,9 +75,9 @@
 				<ParaglideMessage
 					message={m.actions_adjust_stock_system_currently_shows_hand_text}
 					inputs={{ onHand }}
-					>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+				</ParaglideMessage>
 			</p>
 			<p class="mt-1 opacity-70">
 				{m.actions_adjust_stock_enter_what_counted_difference_recorded_text()}

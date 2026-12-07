@@ -213,13 +213,16 @@
 				<ParaglideMessage
 					message={m.public_act_token_we_have_uploading_another_replaces_2_text}
 					inputs={{ filename: rider.filename ?? m.public_act_token_rider_text() }}
-					>{#snippet a({ children })}<a
+				>
+					{#snippet a({ children })}<a
 							href={rider.url}
 							class="link"
 							target="_blank"
-							rel="external noreferrer">{@render children?.()}</a
-						>{/snippet}</ParaglideMessage
-				>
+							rel="external noreferrer"
+						>
+							{@render children?.()}
+						</a>{/snippet}
+				</ParaglideMessage>
 			</p>
 		{/if}
 
@@ -271,13 +274,16 @@
 					<ParaglideMessage
 						message={m.public_act_token_we_have_uploading_another_replaces_text}
 						inputs={{}}
-						>{#snippet a({ children })}<a
+					>
+						{#snippet a({ children })}<a
 								href={ask.deliveredUrl}
 								class="link"
 								target="_blank"
-								rel="external noreferrer">{@render children?.()}</a
-							>{/snippet}</ParaglideMessage
-					>
+								rel="external noreferrer"
+							>
+								{@render children?.()}
+							</a>{/snippet}
+					</ParaglideMessage>
 				</p>
 			{/if}
 

@@ -89,9 +89,9 @@
 								href={resolve(`api/audio/download/${params.token}/${track.id}`)}
 							>
 								<IconDownload size={16} />
-								<span class="sr-only"
-									>{m.public_music_download_token_download_label({ title: track.title })}</span
-								>
+								<span class="sr-only">
+									{m.public_music_download_token_download_label({ title: track.title })}
+								</span>
 							</Button>
 						</li>
 					{/each}

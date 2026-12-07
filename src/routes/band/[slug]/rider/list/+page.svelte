@@ -115,12 +115,12 @@
 </svelte:head>
 
 <div class="no-print fixed top-4 right-4 z-50 flex gap-2">
-	<Button variant="primary" size="sm" onclick={() => window.print()}
-		>{msg.band_slug_rider_list_print_label()}</Button
-	>
-	<Button href={exportHref} variant="ghost" size="sm" data-sveltekit-reload
-		>{msg.band_slug_rider_list_download_csv_label()}</Button
-	>
+	<Button variant="primary" size="sm" onclick={() => window.print()}>
+		{msg.band_slug_rider_list_print_label()}
+	</Button>
+	<Button href={exportHref} variant="ghost" size="sm" data-sveltekit-reload>
+		{msg.band_slug_rider_list_download_csv_label()}
+	</Button>
 	<Button
 		href={resolve('/band/[slug]/rider', { slug: layout.band.slug })}
 		variant="ghost"
@@ -177,9 +177,9 @@
 			<ParaglideMessage
 				message={msg.band_slug_rider_list_asks_channels_room_s_desk_text}
 				inputs={{ channelCount: rider.channelCount, consoleChannels: data.consoleChannels }}
-				>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+			</ParaglideMessage>
 		</p>
 	{/if}
 

@@ -100,9 +100,9 @@
 						<ParaglideMessage
 							message={m.staff_music_now_playing_text}
 							inputs={{ trackTitle: now.current.trackTitle, bandName: now.current.bandName }}
-							>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+						</ParaglideMessage>
 					{:else}
 						{m.staff_music_nothing_scheduled_right_now_text()}
 					{/if}
@@ -163,11 +163,13 @@
 						<button
 							type="button"
 							class="text-left font-medium hover:underline"
-							onclick={() => (filters.release = release.id)}>{release.title}</button
+							onclick={() => (filters.release = release.id)}
 						>
-						<span class="text-subtle"
-							>{m.staff_music_tracks_text({ trackCount: release.trackCount })}</span
-						>
+							{release.title}
+						</button>
+						<span class="text-subtle">
+							{m.staff_music_tracks_text({ trackCount: release.trackCount })}
+						</span>
 					</td>
 					<td class="col-support">{release.bandName}</td>
 					<td><RadioStatus {release} /></td>

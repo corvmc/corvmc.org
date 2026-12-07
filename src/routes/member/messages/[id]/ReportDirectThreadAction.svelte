@@ -40,9 +40,9 @@
 				{m.member_messages_id_report_direct_thread_staff_will_able_read_text()}
 			</p>
 			<label class="fieldset w-full">
-				<span class="fieldset-legend"
-					>{m.member_messages_id_report_direct_thread_reason_label()}</span
-				>
+				<span class="fieldset-legend">
+					{m.member_messages_id_report_direct_thread_reason_label()}
+				</span>
 				<input
 					{...fields.reason.as('text')}
 					class="input w-full"
@@ -52,9 +52,9 @@
 				/>
 			</label>
 			<label class="fieldset w-full">
-				<span class="fieldset-legend"
-					>{m.member_messages_id_report_direct_thread_details_optional_label()}</span
-				>
+				<span class="fieldset-legend">
+					{m.member_messages_id_report_direct_thread_details_optional_label()}
+				</span>
 				<textarea
 					{...fields.description.as('text')}
 					class="textarea w-full"

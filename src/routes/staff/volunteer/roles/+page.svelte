@@ -188,28 +188,28 @@
 											<div class="flex flex-wrap items-center gap-2">
 												<span class="font-medium">{role.name}</span>
 												{#if !role.isActive}
-													<Badge variant="ghost" size="xs"
-														>{m.staff_volunteer_roles_retired_label()}</Badge
-													>
+													<Badge variant="ghost" size="xs">
+														{m.staff_volunteer_roles_retired_label()}
+													</Badge>
 												{/if}
 												{#each role.requiredCertifications as cert (cert.id)}
 													<!-- The gate, on the thing it gates. Reading a role
 													     without it is how somebody schedules a shift
 													     nobody on the list can take. -->
-													<Badge variant="info" size="xs"
-														>{m.staff_volunteer_roles_needs_label({ name: cert.name })}</Badge
-													>
+													<Badge variant="info" size="xs">
+														{m.staff_volunteer_roles_needs_label({ name: cert.name })}
+													</Badge>
 												{/each}
 												{#if role.unfilled > 0}
 													<!-- Short shifts are Today's and Schedule's job, but
 													     seeing which *role* keeps coming up short is what
 													     tells you to go and recruit for it rather than
 													     chase one more shift. -->
-													<Badge variant="warning" size="xs"
-														>{m.staff_volunteer_roles_short_label({
+													<Badge variant="warning" size="xs">
+														{m.staff_volunteer_roles_short_label({
 															unfilled: role.unfilled
-														})}</Badge
-													>
+														})}
+													</Badge>
 												{/if}
 											</div>
 											<div class="text-subtle text-xs">{usage(role)}</div>
@@ -229,11 +229,11 @@
 				<InfoCard title={m.staff_volunteer_roles_clearances_title()}>
 					{#snippet header()}
 						<div class="flex flex-wrap items-center justify-between gap-2">
-							<CardTitle
-								>{m.staff_volunteer_roles_clearances_2_title({
+							<CardTitle>
+								{m.staff_volunteer_roles_clearances_2_title({
 									length: certifications.length
-								})}</CardTitle
-							>
+								})}
+							</CardTitle>
 							<Action
 								action={createCertification}
 								label={m.staff_volunteer_roles_new_clearance_label()}
@@ -285,9 +285,9 @@
 									<div class="flex flex-wrap items-center gap-2">
 										<span class="font-medium">{cert.name}</span>
 										{#if !cert.isActive}
-											<Badge variant="ghost" size="xs"
-												>{m.staff_volunteer_roles_retired_label()}</Badge
-											>
+											<Badge variant="ghost" size="xs">
+												{m.staff_volunteer_roles_retired_label()}
+											</Badge>
 										{/if}
 									</div>
 									<div class="text-subtle text-xs">

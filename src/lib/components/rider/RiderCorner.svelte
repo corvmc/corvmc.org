@@ -74,12 +74,12 @@
 		<div class="mb-3 flex flex-wrap items-center gap-2">
 			<h2 class="text-base font-semibold">{title}</h2>
 			{#if mine}<Badge variant="primary">{m.rider_rider_corner_text_label()}</Badge>{/if}
-			<Badge class="ml-auto"
-				>{inputCount}
+			<Badge class="ml-auto">
+				{inputCount}
 				{inputCount === 1
 					? m.rider_rider_corner_input_label()
-					: m.rider_rider_corner_inputs_label()}</Badge
-			>
+					: m.rider_rider_corner_inputs_label()}
+			</Badge>
 		</div>
 		{#if subtitle}
 			<p class="mb-3 text-xs text-base-content/60">{subtitle}</p>

@@ -168,9 +168,9 @@
 					<Fact label={msg.staff_hand_label()} class={item.isLowStock ? 'text-warning' : ''}>
 						{item.onHand}
 						{#if item.reorderPoint != null}
-							<span class="text-subtle"
-								>{msg.staff_inventory_id_reorder_at_text({ reorderPoint: item.reorderPoint })}</span
-							>
+							<span class="text-subtle">
+								{msg.staff_inventory_id_reorder_at_text({ reorderPoint: item.reorderPoint })}
+							</span>
 						{/if}
 					</Fact>
 
@@ -312,15 +312,15 @@
 						class="hover cursor-pointer"
 						use:rowLink={resolve(`staff/inventory/orders/${line.orderId}`)}
 					>
-						<td class="cell-primary"
-							>{line.supplierName ?? msg.staff_inventory_id_no_supplier_recorded_text()}</td
-						>
-						<td class="cell-num"
-							>{msg.staff_inventory_id_text({
+						<td class="cell-primary">
+							{line.supplierName ?? msg.staff_inventory_id_no_supplier_recorded_text()}
+						</td>
+						<td class="cell-num">
+							{msg.staff_inventory_id_text({
 								outstanding: line.outstanding,
 								quantityOrdered: line.quantityOrdered
-							})}</td
-						>
+							})}
+						</td>
 						<td class="col-support whitespace-nowrap">
 							{line.expectedAt ? formatDateShort(line.expectedAt) : '—'}
 						</td>
@@ -333,8 +333,10 @@
 								href={withQuery(
 									resolve('staff/inventory/intake'),
 									new URLSearchParams({ order: line.orderId })
-								)}>{msg.staff_receive_label()}</Button
+								)}
 							>
+								{msg.staff_receive_label()}
+							</Button>
 						</td>
 					</tr>
 				{/each}

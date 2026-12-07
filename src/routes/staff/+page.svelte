@@ -256,10 +256,9 @@
 							<tr>
 								<td class="whitespace-nowrap">{formatSpan(r.startsAt, r.endsAt)}</td>
 								<td class="cell-primary">{r.reason}</td>
-								<td class="w-px"
-									><Badge size="sm" variant="error">{m.staff_reservations_closed_label()}</Badge
-									></td
-								>
+								<td class="w-px">
+									<Badge size="sm" variant="error">{m.staff_reservations_closed_label()}</Badge>
+								</td>
 							</tr>
 						{:else}
 							<tr class="hover cursor-pointer" use:rowLink={resolve(`staff/reservations/${r.id}`)}>

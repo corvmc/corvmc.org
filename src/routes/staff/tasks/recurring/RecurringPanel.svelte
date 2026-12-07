@@ -37,8 +37,9 @@
 						href={resolve('/staff/tasks/[id]', { id: s.openWorkOrderId })}
 						variant="ghost"
 						size="sm"
-						>{m.staff_volunteer_schedule_recurring_recurring_panel_open_work_label()}</Button
 					>
+						{m.staff_volunteer_schedule_recurring_recurring_panel_open_work_label()}
+					</Button>
 				{/if}
 				<Action
 					action={updateRecurringWork.for(s.id)}
@@ -122,9 +123,9 @@
 			{#if s.projectName}<Fact label={m.staff_project_label()} value={s.projectName} />{/if}
 			{#if s.assetId && s.assetName}
 				<Fact label={m.staff_equipment_label()}>
-					<a class="link" href={resolve('/staff/inventory/assets/[id]', { id: s.assetId })}
-						>{s.assetName}</a
-					>
+					<a class="link" href={resolve('/staff/inventory/assets/[id]', { id: s.assetId })}>
+						{s.assetName}
+					</a>
 				</Fact>
 			{/if}
 			{#if s.openDueAt}<Fact

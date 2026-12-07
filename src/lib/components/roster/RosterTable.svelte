@@ -96,9 +96,9 @@
 		<th>{personLabel}</th>
 		<th>{m.roster_roster_table_email_label()}</th>
 		{@render columns?.()}
-		{#if actions}<th class="w-px"
-				><span class="sr-only">{m.roster_roster_table_actions_label()}</span></th
-			>{/if}
+		{#if actions}<th class="w-px">
+				<span class="sr-only">{m.roster_roster_table_actions_label()}</span>
+			</th>{/if}
 	{/snippet}
 
 	{#each rows as row (row.personId)}

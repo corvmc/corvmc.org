@@ -73,9 +73,9 @@
 						{#if !article.published}
 							<!-- Drafts stay off the member-facing page; saying so here stops a
 							     staffer wondering why it never appeared. -->
-							<Badge variant="outline" size="xs"
-								>{m.inventory_item_resources_draft_members_can_t_see_label()}</Badge
-							>
+							<Badge variant="outline" size="xs">
+								{m.inventory_item_resources_draft_members_can_t_see_label()}
+							</Badge>
 						{/if}
 					</span>
 					<Form remote={unlink}>
@@ -114,11 +114,9 @@
 				>
 					<option value="">{m.inventory_item_resources_link_how_label()}</option>
 					{#each data.linkable as article (article.id)}
-						<option value={article.id}
-							>{article.title}{article.published
-								? ''
-								: m.inventory_item_resources_draft_label()}</option
-						>
+						<option value={article.id}>
+							{article.title}{article.published ? '' : m.inventory_item_resources_draft_label()}
+						</option>
 					{/each}
 				</Select>
 				<SubmitButton

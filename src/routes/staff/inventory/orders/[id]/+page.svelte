@@ -86,11 +86,11 @@
 						<td class="cell-primary">
 							<a class="link" href={resolve(`staff/inventory/${line.itemId}`)}>{line.item.name}</a>
 							{#if line.outstanding > 0 && status === 'placed'}
-								<Badge variant="warning" size="xs"
-									>{m.staff_inventory_orders_id_still_out_label({
+								<Badge variant="warning" size="xs">
+									{m.staff_inventory_orders_id_still_out_label({
 										outstanding: line.outstanding
-									})}</Badge
-								>
+									})}
+								</Badge>
 							{/if}
 						</td>
 						<td class="cell-num">{line.quantityOrdered}</td>
@@ -108,9 +108,9 @@
 				<DefinitionList>
 					<Fact label={m.staff_supplier_label()}>
 						{#if order.organizationId}
-							<a class="link" href={resolve(`staff/contacts/${order.organizationId}`)}
-								>{order.supplierName}</a
-							>
+							<a class="link" href={resolve(`staff/contacts/${order.organizationId}`)}>
+								{order.supplierName}
+							</a>
 						{:else}
 							—
 						{/if}
@@ -122,12 +122,12 @@
 					<Fact label={m.staff_expected_label()} class={late ? 'text-error' : ''}>
 						{order.expectedAt ? formatDateShort(order.expectedAt) : '—'}
 					</Fact>
-					<Fact label={m.staff_inventory_orders_id_estimated_label()}
-						>{formatCents(order.estimatedTotalCents)}</Fact
-					>
-					<Fact label={m.staff_inventory_orders_id_raised_by_label()}
-						>{order.createdByName ?? '—'}</Fact
-					>
+					<Fact label={m.staff_inventory_orders_id_estimated_label()}>
+						{formatCents(order.estimatedTotalCents)}
+					</Fact>
+					<Fact label={m.staff_inventory_orders_id_raised_by_label()}>
+						{order.createdByName ?? '—'}
+					</Fact>
 				</DefinitionList>
 				{#if order.notes}
 					<p class="mt-3 whitespace-pre-wrap">{order.notes}</p>

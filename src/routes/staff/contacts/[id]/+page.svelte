@@ -222,8 +222,9 @@
 							<a
 								class="link font-medium"
 								href={resolve('/staff/contacts/people/[id]', { id: person.id })}
-								>{person.name ?? m.staff_contacts_unnamed_text()}</a
 							>
+								{person.name ?? m.staff_contacts_unnamed_text()}
+							</a>
 							{#if person.role}<div class="truncate text-muted">{person.role}</div>{/if}
 						</td>
 						<td>{person.email ?? '—'}</td>
@@ -353,12 +354,12 @@
 								<span class="text-muted">· {describeTerms(s.terms)}</span>
 							{/if}
 							{#if s.paidCents != null && s.paidAt}
-								<span class="text-muted"
-									>· {m.staff_contacts_paid_text({
+								<span class="text-muted">
+									· {m.staff_contacts_paid_text({
 										amount: formatCents(s.paidCents),
 										date: formatDateShort(s.paidAt)
-									})}</span
-								>
+									})}
+								</span>
 							{/if}
 						</li>
 					{/each}
@@ -464,12 +465,12 @@
 				<ul class="mt-3 space-y-1">
 					{#each org.records.markets as a (a.id)}
 						<li>
-							<a class="link" href={withQuery(resolve(`staff/events/${a.eventId}`), 'tab=vendors')}
-								>{a.title}</a
-							>
-							<span class="text-muted"
-								>· {formatDateShort(a.startsAt)} · {marketVendorStatusLabels[a.status]}</span
-							>
+							<a class="link" href={withQuery(resolve(`staff/events/${a.eventId}`), 'tab=vendors')}>
+								{a.title}
+							</a>
+							<span class="text-muted">
+								· {formatDateShort(a.startsAt)} · {marketVendorStatusLabels[a.status]}
+							</span>
 						</li>
 					{/each}
 				</ul>
@@ -485,10 +486,9 @@
 				<ul class="space-y-1">
 					{#each org.records.orders as o (o.id)}
 						<li>
-							<a class="link" href={resolve(`staff/inventory/orders/${o.id}`)}
-								>{o.reference ??
-									(o.placedAt ? formatDateShort(o.placedAt) : m.staff_order_2_text())}</a
-							>
+							<a class="link" href={resolve(`staff/inventory/orders/${o.id}`)}>
+								{o.reference ?? (o.placedAt ? formatDateShort(o.placedAt) : m.staff_order_2_text())}
+							</a>
 							<span class="text-muted">· {orderStatusLabels[o.status]}</span>
 						</li>
 					{/each}

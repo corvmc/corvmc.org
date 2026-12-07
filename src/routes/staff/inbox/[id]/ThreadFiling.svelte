@@ -40,8 +40,10 @@
 				class="link link-primary"
 				href={filing.filed.type === 'organization'
 					? resolve('/staff/contacts/[id]', { id: filing.filed.id })
-					: resolve('/staff/contacts/people/[id]', { id: filing.filed.id })}>{filing.filed.name}</a
+					: resolve('/staff/contacts/people/[id]', { id: filing.filed.id })}
 			>
+				{filing.filed.name}
+			</a>
 		{:else}
 			<span class="text-subtle">{m.staff_inbox_not_filed_text()}</span>
 		{/if}

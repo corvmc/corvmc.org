@@ -151,8 +151,10 @@
 					variant="ghost"
 					size="xs"
 					class="latched"
-					data-sveltekit-reload>{m.member_bands_create_band_label()}</Button
+					data-sveltekit-reload
 				>
+					{m.member_bands_create_band_label()}
+				</Button>
 			{/snippet}
 			{#each layout.userBands as band (band.slug)}
 				<Nav.Item href={`/band/${band.slug}`} label={band.name}>

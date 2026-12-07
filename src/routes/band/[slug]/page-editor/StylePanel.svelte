@@ -77,9 +77,9 @@
 
 	<div class="flex min-h-0 flex-1 flex-col gap-3 p-4">
 		<label class="fieldset">
-			<span class="fieldset-legend text-xs font-medium"
-				>{m.band_slug_page_editor_style_panel_theme_label()}</span
-			>
+			<span class="fieldset-legend text-xs font-medium">
+				{m.band_slug_page_editor_style_panel_theme_label()}
+			</span>
 			<Select
 				size="sm"
 				class="mt-1 w-full"
@@ -148,9 +148,9 @@
 					<ParaglideMessage
 						message={m.band_slug_page_editor_style_panel_wrapped_band_site_containe_text}
 						inputs={{}}
-						>{#snippet code({ children })}<code>{@render children?.()}</code
-							>{/snippet}</ParaglideMessage
 					>
+						{#snippet code({ children })}<code>{@render children?.()}</code>{/snippet}
+					</ParaglideMessage>
 				{:else}
 					{m.band_slug_page_editor_style_panel_read_only_customize_take_t_text()}
 				{/if}

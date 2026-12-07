@@ -164,9 +164,9 @@
 							     on it is the state worth seeing from here; the coordinator's
 							     own queue is where it gets filled. -->
 							{#if data.orientation && data.orientation.claimed === 0}
-								<Badge variant="warning"
-									>{m.staff_reservations_id_orientation_unstaffed_label()}</Badge
-								>
+								<Badge variant="warning">
+									{m.staff_reservations_id_orientation_unstaffed_label()}
+								</Badge>
 							{:else if data.orientation}
 								<Badge variant="info">{m.staff_reservations_id_orientation_covered_label()}</Badge>
 							{/if}
@@ -228,17 +228,17 @@
 				<header class="flex justify-between">
 					<CardTitle>{title}</CardTitle>
 					{#if r.bookerType === 'group' && r.bandId}
-						<Button href="/staff/bands/{r.bandId}" variant="default" size="sm"
-							>{m.staff_reservations_id_view_band_label()}</Button
-						>
+						<Button href="/staff/bands/{r.bandId}" variant="default" size="sm">
+							{m.staff_reservations_id_view_band_label()}
+						</Button>
 					{:else if isEventHold(r.bookerType) && r.eventId}
-						<Button href="/staff/events/{r.eventId}" variant="default" size="sm"
-							>{m.staff_reservations_id_view_event_label()}</Button
-						>
+						<Button href="/staff/events/{r.eventId}" variant="default" size="sm">
+							{m.staff_reservations_id_view_event_label()}
+						</Button>
 					{:else if r.createdByUserId}
-						<Button href="/staff/members/{r.createdByUserId}" variant="default" size="sm"
-							>{m.staff_reservations_id_view_profile_label()}</Button
-						>
+						<Button href="/staff/members/{r.createdByUserId}" variant="default" size="sm">
+							{m.staff_reservations_id_view_profile_label()}
+						</Button>
 					{/if}
 				</header>
 			{/snippet}
@@ -377,10 +377,11 @@
 						<ParaglideMessage
 							message={m.staff_reservations_id_member_sees_break_glass_text}
 							inputs={{ code: data.doorFallback.code }}
-							>{#snippet span({ children })}<span class="font-mono font-bold tracking-[0.2em]"
-									>{@render children?.()}</span
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet span({ children })}<span class="font-mono font-bold tracking-[0.2em]">
+									{@render children?.()}
+								</span>{/snippet}
+						</ParaglideMessage>
 					{:else}
 						<span class="text-warning">
 							{m.staff_reservations_id_no_break_glass_code_confirmed_text()}

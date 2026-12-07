@@ -35,12 +35,12 @@
 <Table>
 	{#snippet head()}
 		<th>{m.staff_volunteer_ended_shifts_task_label()}</th>
-		<th class="col-support whitespace-nowrap"
-			>{m.staff_volunteer_ended_shifts_last_shift_label()}</th
-		>
-		<th class="col-support cell-num whitespace-nowrap"
-			>{m.staff_volunteer_ended_shifts_reports_label()}</th
-		>
+		<th class="col-support whitespace-nowrap">
+			{m.staff_volunteer_ended_shifts_last_shift_label()}
+		</th>
+		<th class="col-support cell-num whitespace-nowrap">
+			{m.staff_volunteer_ended_shifts_reports_label()}
+		</th>
 		<th class="w-px"><span class="sr-only">{m.staff_actions_label()}</span></th>
 	{/snippet}
 

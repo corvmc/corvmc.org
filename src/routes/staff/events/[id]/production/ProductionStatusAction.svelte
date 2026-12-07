@@ -139,9 +139,9 @@
 					<ParaglideMessage
 						message={m.staff_events_id_production_production_status_move_production_text}
 						inputs={{ to: move.to }}
-						>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-							>{/snippet}</ParaglideMessage
 					>
+						{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+					</ParaglideMessage>
 				</p>
 			{/if}
 		{/snippet}

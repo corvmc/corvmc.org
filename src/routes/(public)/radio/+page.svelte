@@ -55,9 +55,9 @@
 					<p class="text-subtle">{m.public_radio_now_playing_text()}</p>
 					<p class="truncate text-xl font-medium">{current.trackTitle}</p>
 					<p class="truncate">
-						<a class="link" href={resolve(`directory/bands/${current.bandSlug}`)}
-							>{current.bandName}</a
-						>
+						<a class="link" href={resolve(`directory/bands/${current.bandSlug}`)}>
+							{current.bandName}
+						</a>
 						<span class="text-muted">· {current.releaseTitle}</span>
 					</p>
 				</div>
@@ -96,9 +96,9 @@
 							<span class="min-w-0 flex-1 truncate">
 								{entry.trackTitle}
 								<span class="text-muted">— </span>
-								<a class="link" href={resolve(`directory/bands/${entry.bandSlug}`)}
-									>{entry.bandName}</a
-								>
+								<a class="link" href={resolve(`directory/bands/${entry.bandSlug}`)}>
+									{entry.bandName}
+								</a>
 							</span>
 						</li>
 					{/each}

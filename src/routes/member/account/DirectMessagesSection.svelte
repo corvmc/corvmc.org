@@ -64,9 +64,9 @@
 		successToast={m.member_saved_toast()}
 		class="flex items-center justify-between gap-4"
 	>
-		<span class="font-medium"
-			>{m.member_account_direct_messages_section_allow_direct_messages_text()}</span
-		>
+		<span class="font-medium">
+			{m.member_account_direct_messages_section_allow_direct_messages_text()}
+		</span>
 		<input
 			{...setMyMessaging.fields.enabled.as(
 				'hidden',
@@ -103,13 +103,13 @@
 						<span class="min-w-0">
 							<span class="truncate font-medium">{blocked.name}</span>
 							{#if blocked.source === 'declined_request'}
-								<span class="ml-2 text-subtle text-xs"
-									>{m.member_account_direct_messages_section_from_declined_request_text()}</span
-								>
+								<span class="ml-2 text-subtle text-xs">
+									{m.member_account_direct_messages_section_from_declined_request_text()}
+								</span>
 							{:else if blocked.source === 'reported'}
-								<span class="ml-2 text-subtle text-xs"
-									>{m.member_account_direct_messages_section_from_report_text()}</span
-								>
+								<span class="ml-2 text-subtle text-xs">
+									{m.member_account_direct_messages_section_from_report_text()}
+								</span>
 							{/if}
 						</span>
 						<Form

@@ -136,11 +136,11 @@
 			}}
 		>
 			{#each WINDOWS as w (w)}
-				<option value={String(w)}
-					>{w === 'all'
+				<option value={String(w)}>
+					{w === 'all'
 						? m.staff_tasks_any_date_label()
-						: m.staff_tasks_within_days_label({ days: w })}</option
-				>
+						: m.staff_tasks_within_days_label({ days: w })}
+				</option>
 			{/each}
 		</Select>
 
@@ -158,9 +158,9 @@
 
 		{#snippet actions()}
 			<!-- Not a sidebar row: roles are set up now and then, not worked daily (#1791). -->
-			<Button variant="ghost" href={resolve('staff/volunteer/roles')}
-				>{m.staff_roles_label()}</Button
-			>
+			<Button variant="ghost" href={resolve('staff/volunteer/roles')}>
+				{m.staff_roles_label()}
+			</Button>
 			<LogHoursForMemberAction />
 			<NewWorkOrderAction onsuccess={refresh} />
 		{/snippet}

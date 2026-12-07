@@ -82,9 +82,9 @@
 			<!-- The same ten-second undo the queue offers, reachable from here
 			     because the last thing you did is the one you are most likely to
 			     have got wrong. -->
-			<Button variant="ghost" onclick={() => undoLast()}
-				>{m.staff_inbox_daily_session_summary_undo_last_action_label()}</Button
-			>
+			<Button variant="ghost" onclick={() => undoLast()}>
+				{m.staff_inbox_daily_session_summary_undo_last_action_label()}
+			</Button>
 		</div>
 	</CardBody>
 </Card>

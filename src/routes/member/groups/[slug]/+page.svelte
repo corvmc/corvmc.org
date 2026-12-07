@@ -172,9 +172,9 @@
 		<Badge variant="ghost">{data.role}</Badge>
 	{/if}
 	{#if data.canManage}
-		<Button href={resolve(`member/groups/${slug}/edit`)} variant="ghost" size="sm"
-			>{msg.member_edit_label()}</Button
-		>
+		<Button href={resolve(`member/groups/${slug}/edit`)} variant="ghost" size="sm">
+			{msg.member_edit_label()}
+		</Button>
 	{/if}
 	<!-- Beside Leave, which is the other thing a member does to a group they are
 	     tired of hearing from. Null for staff, who have no roster row to mute. -->
@@ -342,8 +342,9 @@
 									<a
 										class="link"
 										href={withQuery(resolve(`staff/events/${event.id}`), 'tab=production')}
-										>{event.title}</a
 									>
+										{event.title}
+									</a>
 								{:else}
 									{event.title}
 								{/if}
@@ -418,9 +419,9 @@
 								<!-- The fact that separates a program's session from a listing
 								     it merely advertises: this one holds the room, free. -->
 								{#if s.reservesRoom}
-									<Badge variant="ghost" data-testid="room-held"
-										>{msg.member_groups_slug_room_held_label()}</Badge
-									>
+									<Badge variant="ghost" data-testid="room-held">
+										{msg.member_groups_slug_room_held_label()}
+									</Badge>
 								{/if}
 							</td>
 							<td class="w-px"><StatusBadge status={s.status} /></td>

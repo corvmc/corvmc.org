@@ -35,9 +35,9 @@
 
 <InfoCard title={m.groups_roster_import_summary_title()}>
 	{#snippet action()}
-		<Button variant="ghost" size="sm" onclick={ondismiss}
-			>{m.groups_roster_import_summary_dismiss_label()}</Button
-		>
+		<Button variant="ghost" size="sm" onclick={ondismiss}>
+			{m.groups_roster_import_summary_dismiss_label()}
+		</Button>
 	{/snippet}
 	<DefinitionList>
 		{#each rows as row (row.label)}
@@ -46,9 +46,9 @@
 				<span class="text-muted">· {row.hint}</span>
 				{#if row.emails.length > 0}
 					<details class="mt-1">
-						<summary class="cursor-pointer text-xs text-fg-2"
-							>{m.groups_roster_import_summary_show_addresses_label()}</summary
-						>
+						<summary class="cursor-pointer text-xs text-fg-2">
+							{m.groups_roster_import_summary_show_addresses_label()}
+						</summary>
 						<ul class="mt-1 font-mono text-xs break-all">
 							{#each row.emails as email, i (i)}<li>{email}</li>{/each}
 						</ul>

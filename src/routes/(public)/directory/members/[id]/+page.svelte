@@ -79,9 +79,9 @@
 <div class="profile-page">
 	<!-- Carries the tab: bands are the directory's default, so a bare /directory
 	     would drop you somewhere other than where you came from. -->
-	<a href="{resolve('directory')}?tab=musicians" class="link text-muted"
-		>{m.public_back_directory_text()}</a
-	>
+	<a href="{resolve('directory')}?tab=musicians" class="link text-muted">
+		{m.public_back_directory_text()}
+	</a>
 
 	<!-- No `shareUrl`: `toPublicMemberProfile` whitelists the columns it emits and
 	     `memberNumber` is deliberately not one of them, so this page cannot build

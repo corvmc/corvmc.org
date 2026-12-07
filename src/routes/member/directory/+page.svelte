@@ -181,9 +181,9 @@
 		{#if hasFilters}
 			<EmptyState>
 				<p>{m.member_directory_no_members_match_filters_text()}</p>
-				<Button variant="ghost" size="sm" class="mt-2" onclick={clearFilters}
-					>{m.member_clear_filters_label()}</Button
-				>
+				<Button variant="ghost" size="sm" class="mt-2" onclick={clearFilters}>
+					{m.member_clear_filters_label()}
+				</Button>
 			</EmptyState>
 		{:else}
 			<EmptyState message={m.member_directory_message_body()} />

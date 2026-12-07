@@ -99,8 +99,10 @@
 						dominant-baseline="central"
 						class="fill-current text-sm"
 						class:opacity-50={n.done}
-						text-decoration={n.done ? 'line-through' : undefined}>{short(n.label)}</text
+						text-decoration={n.done ? 'line-through' : undefined}
 					>
+						{short(n.label)}
+					</text>
 				</a>
 			{/each}
 		</svg>

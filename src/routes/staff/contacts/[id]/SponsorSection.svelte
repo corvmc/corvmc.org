@@ -140,8 +140,10 @@
 						{#if s.projectId}
 							<a
 								class="link font-medium"
-								href={resolve('/staff/tasks/projects/[id]', { id: s.projectId })}>{s.title}</a
+								href={resolve('/staff/tasks/projects/[id]', { id: s.projectId })}
 							>
+								{s.title}
+							</a>
 						{:else}
 							<span class="font-medium">{s.title}</span>
 						{/if}
@@ -244,11 +246,12 @@
 					</td>
 					<td class="col-support">{p.sponsorshipTitle}</td>
 					<td class="whitespace-nowrap">
-						{#if p.onEventPage}<Badge variant="outline" size="sm"
-								>{m.staff_event_page_label()}</Badge
-							>{/if}
-						{#if p.inCampaign}<Badge variant="outline" size="sm">{m.staff_email_label()}</Badge
-							>{/if}
+						{#if p.onEventPage}<Badge variant="outline" size="sm">
+								{m.staff_event_page_label()}
+							</Badge>{/if}
+						{#if p.inCampaign}<Badge variant="outline" size="sm">
+								{m.staff_email_label()}
+							</Badge>{/if}
 					</td>
 					<td class="w-px">
 						<Action

@@ -144,9 +144,9 @@
 						{release.priceMinCents > 0 ? formatCents(release.priceMinCents) : m.band_free_text()}
 					</Fact>
 					{#if release.releasedAt}
-						<Fact label={m.band_slug_music_release_id_released_label()}
-							>{formatDate(release.releasedAt)}</Fact
-						>
+						<Fact label={m.band_slug_music_release_id_released_label()}>
+							{formatDate(release.releasedAt)}
+						</Fact>
 					{/if}
 					<Fact label={m.band_slug_music_release_id_sold_label()}>{release.salesCount}</Fact>
 					<Fact label={m.band_slug_music_release_id_cmc_radio_label()}>
@@ -244,9 +244,11 @@
 										<ParaglideMessage
 											message={m.band_slug_music_release_id_delete_audio_file_removed_good_text}
 											inputs={{ title: track.title }}
-											>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-												>{/snippet}</ParaglideMessage
 										>
+											{#snippet strong({ children })}<strong>
+													{@render children?.()}
+												</strong>{/snippet}
+										</ParaglideMessage>
 									</p>
 								</div>
 							{/snippet}
@@ -287,9 +289,9 @@
 					</div>
 				</div>
 				{#if release.coverUrl}
-					<Button type="button" variant="ghost" size="sm" onclick={removeCover}
-						>{m.band_remove_label()}</Button
-					>
+					<Button type="button" variant="ghost" size="sm" onclick={removeCover}>
+						{m.band_remove_label()}
+					</Button>
 				{/if}
 			</CardBody>
 		</Card>
@@ -390,11 +392,14 @@
 						<ParaglideMessage
 							message={m.band_slug_music_release_id_release_has_price_but_payouts_body}
 							inputs={{}}
-							>{#snippet a({ children })}<a
-									class="link"
-									href={resolve(`band/${band.slug}/music/payouts`)}>{@render children?.()}</a
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet a({ children })}<a
+									class="link"
+									href={resolve(`band/${band.slug}/music/payouts`)}
+								>
+									{@render children?.()}
+								</a>{/snippet}
+						</ParaglideMessage>
 					</Alert>
 				{/if}
 
@@ -500,9 +505,9 @@
 									<ParaglideMessage
 										message={m.band_slug_music_release_id_hide_from_site_text}
 										inputs={{ title: release.title }}
-										>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-											>{/snippet}</ParaglideMessage
 									>
+										{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+									</ParaglideMessage>
 								</p>
 							{/snippet}
 						</Action>
@@ -532,9 +537,9 @@
 								<ParaglideMessage
 									message={m.band_slug_music_release_id_publish_becomes_visible_band_s_text}
 									inputs={{ title: release.title }}
-									>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-										>{/snippet}</ParaglideMessage
 								>
+									{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+								</ParaglideMessage>
 							</p>
 						{/snippet}
 					</Action>
@@ -563,9 +568,9 @@
 									<ParaglideMessage
 										message={m.band_slug_music_release_id_delete_its_tracks_text}
 										inputs={{ title: release.title, length: tracks.length }}
-										>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-											>{/snippet}</ParaglideMessage
 									>
+										{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+									</ParaglideMessage>
 								</p>
 								<p class="text-muted">
 									{m.band_slug_music_release_id_if_anyone_has_bought_release_text()}

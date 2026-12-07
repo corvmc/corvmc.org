@@ -27,9 +27,9 @@
 	{#snippet header(title)}
 		<CardTitle>
 			{title}
-			<span class="text-muted font-normal"
-				>{m.volunteer_shift_checklist_text_title({ done, length: tasks.length })}</span
-			>
+			<span class="text-muted font-normal">
+				{m.volunteer_shift_checklist_text_title({ done, length: tasks.length })}
+			</span>
 		</CardTitle>
 	{/snippet}
 

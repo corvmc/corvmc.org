@@ -51,14 +51,14 @@
 	     those, so the identity above already reads them out. -->
 	<DefinitionList>
 		{#if res.bookedBy.id}
-			<Fact label={m.band_slug_reservations_id_booked_by_label()}
-				><EntityChip ref={res.bookedBy} /></Fact
-			>
+			<Fact label={m.band_slug_reservations_id_booked_by_label()}>
+				<EntityChip ref={res.bookedBy} />
+			</Fact>
 		{/if}
 		{#if res.status === 'cancelled'}
-			<Fact label={m.band_slug_reservations_id_cancelled_label()} wrap
-				>{res.cancellationReason ?? m.band_slug_reservations_id_no_reason_was_recorded_text()}</Fact
-			>
+			<Fact label={m.band_slug_reservations_id_cancelled_label()} wrap>
+				{res.cancellationReason ?? m.band_slug_reservations_id_no_reason_was_recorded_text()}
+			</Fact>
 		{/if}
 		{#if res.notes}
 			<Fact label={m.band_notes_label()} wrap>{res.notes}</Fact>
@@ -130,10 +130,11 @@
 				<ParaglideMessage
 					message={m.band_slug_reservations_id_session_s_code_hasn_t_body}
 					inputs={{}}
-					>{#snippet a({ children })}<a class="link" href={resolve('contact')}
-							>{@render children?.()}</a
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet a({ children })}<a class="link" href={resolve('contact')}>
+							{@render children?.()}
+						</a>{/snippet}
+				</ParaglideMessage>
 			</Alert>
 		{:else if res.lockCode}
 			<p class="text-muted">

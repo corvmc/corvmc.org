@@ -169,9 +169,9 @@
 			{#if overview.lastLoginAt}
 				{formatDateTimeShort(overview.lastLoginAt)}
 			{:else}
-				<span class="opacity-60"
-					>{m.staff_members_id_panels_overview_panel_never_signed_out_ever_text()}</span
-				>
+				<span class="opacity-60">
+					{m.staff_members_id_panels_overview_panel_never_signed_out_ever_text()}
+				</span>
 			{/if}
 		</Fact>
 
@@ -192,8 +192,8 @@
 			{overview.directory.visibility}
 			{#if !overview.directory.profileComplete}
 				<span class="opacity-60">
-					{m.staff_members_id_panels_overview_panel_profile_incomplete_text()}</span
-				>
+					{m.staff_members_id_panels_overview_panel_profile_incomplete_text()}
+				</span>
 			{/if}
 		</Fact>
 	</DefinitionList>

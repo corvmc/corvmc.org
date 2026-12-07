@@ -45,9 +45,9 @@
 			<ParaglideMessage
 				message={m.public_unsubscribe_token_ve_been_unsubscribed_from_won_text}
 				inputs={{ audienceName: data.audienceName }}
-				>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+			</ParaglideMessage>
 		</p>
 		<!-- The single-list unsubscribe is the main driver of spam complaints:
 		     people leave one list, keep getting mail from another, and hit "mark as
@@ -74,9 +74,9 @@
 			<ParaglideMessage
 				message={m.public_unsubscribe_token_stop_receiving_emails_from_text}
 				inputs={{ audienceName: data.audienceName }}
-				>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+			</ParaglideMessage>
 		</p>
 		<Form remote={confirmUnsubscribe} onsuccess={() => (done = true)}>
 			<input {...fields.token.as('hidden', token)} />
@@ -84,7 +84,7 @@
 		</Form>
 	{/if}
 
-	<Button href="/" variant="ghost" size="sm"
-		>{m.public_unsubscribe_token_back_corvmc_label()}</Button
-	>
+	<Button href="/" variant="ghost" size="sm">
+		{m.public_unsubscribe_token_back_corvmc_label()}
+	</Button>
 </div>

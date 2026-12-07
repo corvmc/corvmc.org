@@ -32,9 +32,9 @@
 				<ParaglideMessage
 					message={m.band_slug_members_your_membership_as_owner_can_t_leave_text}
 					inputs={{ bandName }}
-					>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+				</ParaglideMessage>
 			</p>
 			{#if candidates.length > 0}
 				<div class="mt-2 card-actions justify-end">
@@ -43,8 +43,10 @@
 						size="sm"
 						outline
 						data-testid="transfer-ownership"
-						onclick={() => (open = true)}>{m.band_slug_members_transfer_ownership_label()}</Button
+						onclick={() => (open = true)}
 					>
+						{m.band_slug_members_transfer_ownership_label()}
+					</Button>
 				</div>
 			{:else}
 				<p class="mt-2 text-subtle">

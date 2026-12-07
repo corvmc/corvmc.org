@@ -85,11 +85,11 @@
 		{@html svg}
 	</div>
 	<div class="flex flex-wrap gap-2">
-		<Button size="sm" onclick={copyLink}
-			>{copied
+		<Button size="sm" onclick={copyLink}>
+			{copied
 				? m.events_listing_qr_card_copied_label()
-				: m.events_listing_qr_card_copy_link_label()}</Button
-		>
+				: m.events_listing_qr_card_copy_link_label()}
+		</Button>
 		<Button size="sm" onclick={downloadPng}>{m.events_listing_qr_card_download_qr_label()}</Button>
 	</div>
 </div>

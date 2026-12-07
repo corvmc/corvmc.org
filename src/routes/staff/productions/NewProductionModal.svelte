@@ -57,12 +57,12 @@
 			{m.staff_projects_productions_new_production_modal_no_show_cale_text()}
 		</p>
 		<div class="modal-action">
-			<Button type="button" variant="ghost" onclick={() => (open = false)}
-				>{m.staff_cancel_label()}</Button
-			>
-			<Button type="button" variant="primary" onclick={createListing}
-				>{m.staff_projects_productions_new_production_modal_create_listi_label()}</Button
-			>
+			<Button type="button" variant="ghost" onclick={() => (open = false)}>
+				{m.staff_cancel_label()}
+			</Button>
+			<Button type="button" variant="primary" onclick={createListing}>
+				{m.staff_projects_productions_new_production_modal_create_listi_label()}
+			</Button>
 		</div>
 	{:else}
 		<Form
@@ -83,9 +83,9 @@
 				description={m.staff_projects_productions_new_production_modal_description_body()}
 			/>
 			<div class="modal-action">
-				<Button type="button" variant="ghost" onclick={createListing}
-					>{m.staff_projects_productions_new_production_modal_create_listi_label()}</Button
-				>
+				<Button type="button" variant="ghost" onclick={createListing}>
+					{m.staff_projects_productions_new_production_modal_create_listi_label()}
+				</Button>
 				<SubmitButton
 					label={m.staff_projects_productions_new_production_modal_open_product_label()}
 				/>

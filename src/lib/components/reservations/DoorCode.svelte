@@ -48,9 +48,9 @@
 		{:else}
 			<span class="font-mono font-bold tracking-wider">{code}</span>
 			{#if win.phase === 'before'}
-				<span class="text-muted"
-					>· {m.reservations_door_code_works_from_text({ time: opensAt })}</span
-				>
+				<span class="text-muted">
+					· {m.reservations_door_code_works_from_text({ time: opensAt })}
+				</span>
 			{/if}
 			{#if bookedBefore}
 				<span class="block text-warning" data-door-code-booked-before>{bookedBefore}</span>

@@ -153,9 +153,9 @@
 						<td class="cell-primary">
 							{row.donorName ?? '—'}
 							{#if row.kind === 'donation' && row.acknowledgedAt}
-								<Badge variant="outline" size="xs"
-									>{m.staff_inventory_acquisitions_8283_signed_label()}</Badge
-								>
+								<Badge variant="outline" size="xs">
+									{m.staff_inventory_acquisitions_8283_signed_label()}
+								</Badge>
 							{/if}
 						</td>
 						<td class="col-support">{acquisitionKindLabels[row.kind]}</td>
@@ -164,11 +164,11 @@
 						<td class="cell-num">{formatCents(row.totalCents)}</td>
 						<td>
 							{#if row.awaitingReimbursement}
-								<Badge variant="warning" size="sm"
-									>{m.staff_inventory_acquisitions_owed_label({
+								<Badge variant="warning" size="sm">
+									{m.staff_inventory_acquisitions_owed_label({
 										paidByName: row.paidByName ?? ''
-									})}</Badge
-								>
+									})}
+								</Badge>
 							{:else if row.reimbursedAt}
 								<span class="text-subtle">
 									{m.staff_inventory_acquisitions_repaid_text({

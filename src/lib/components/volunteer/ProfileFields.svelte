@@ -93,9 +93,9 @@
 </div>
 
 {#snippet emailHint()}
-	<ParaglideMessage message={m.volunteer_profile_fields_change_body} inputs={{}}
-		>{#snippet a({ children })}<a href={resolve('member/account')} class="link link-primary"
-				>{@render children?.()}</a
-			>{/snippet}</ParaglideMessage
-	>
+	<ParaglideMessage message={m.volunteer_profile_fields_change_body} inputs={{}}>
+		{#snippet a({ children })}<a href={resolve('member/account')} class="link link-primary">
+				{@render children?.()}
+			</a>{/snippet}
+	</ParaglideMessage>
 {/snippet}

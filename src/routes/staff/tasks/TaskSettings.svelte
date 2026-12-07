@@ -11,12 +11,12 @@
 </script>
 
 {#if hasCapability(caps, 'volunteer.read')}
-	<Button variant="ghost" href={resolve('staff/tasks/recurring')}
-		>{m.staff_tasks_recurring_work_label()}</Button
-	>
+	<Button variant="ghost" href={resolve('staff/tasks/recurring')}>
+		{m.staff_tasks_recurring_work_label()}
+	</Button>
 {/if}
 {#if hasCapability(caps, 'project.read')}
-	<Button variant="ghost" href={resolve('staff/tasks/templates')}
-		>{m.staff_project_templates_templates_label()}</Button
-	>
+	<Button variant="ghost" href={resolve('staff/tasks/templates')}>
+		{m.staff_project_templates_templates_label()}
+	</Button>
 {/if}

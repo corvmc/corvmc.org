@@ -93,17 +93,17 @@
 
 			<Fact label={m.staff_recurring_id_rrule_label()} mono>{series.rrule}</Fact>
 
-			<Fact label={m.staff_recurring_id_prototype_time_label()}
-				>{formatTimeRange(series.prototypeStartsAt, series.prototypeEndsAt)}</Fact
-			>
+			<Fact label={m.staff_recurring_id_prototype_time_label()}>
+				{formatTimeRange(series.prototypeStartsAt, series.prototypeEndsAt)}
+			</Fact>
 
 			<Fact label={m.staff_booker_label()}><EntityChip ref={series.booker} /></Fact>
 
 			<!-- The booking the series was cut from. Its times were on this page and
 			     its id was on the record, and there was no way to open it. -->
-			<Fact label={m.staff_recurring_id_prototype_label()}
-				><EntityChip ref={series.prototype} /></Fact
-			>
+			<Fact label={m.staff_recurring_id_prototype_label()}>
+				<EntityChip ref={series.prototype} />
+			</Fact>
 
 			{#if series.prototypeNotes}
 				<Fact label={m.staff_notes_label()} wrap>{series.prototypeNotes}</Fact>
@@ -123,9 +123,9 @@
 			<div class="space-y-2">
 				{#each history as h (h.id)}
 					<div class="flex items-center gap-3 text-sm" class:opacity-50={h.id !== id}>
-						<a class="link font-mono text-xs" href={resolve('/staff/recurring/[id]', { id: h.id })}
-							>{h.id.slice(0, 8)}</a
-						>
+						<a class="link font-mono text-xs" href={resolve('/staff/recurring/[id]', { id: h.id })}>
+							{h.id.slice(0, 8)}
+						</a>
 						<span class="flex-1 font-mono text-xs">{h.rrule}</span>
 						<span>{formatDate(h.createdAt)}</span>
 						{#if h.supersededBy}

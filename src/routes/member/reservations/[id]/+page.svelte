@@ -127,10 +127,11 @@
 				<ParaglideMessage
 					message={m.member_reservations_id_code_hasn_t_reached_door_body}
 					inputs={{}}
-					>{#snippet a({ children })}<a class="link" href={resolve('contact')}
-							>{@render children?.()}</a
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet a({ children })}<a class="link" href={resolve('contact')}>
+							{@render children?.()}
+						</a>{/snippet}
+				</ParaglideMessage>
 			</Alert>
 		{:else if res.lockCode}
 			<p class="text-muted">
@@ -174,7 +175,7 @@
 		</div>
 	{/if}
 
-	<Button href="/member/reservations" variant="ghost" class="w-full"
-		>{m.member_back_reservations_label()}</Button
-	>
+	<Button href="/member/reservations" variant="ghost" class="w-full">
+		{m.member_back_reservations_label()}
+	</Button>
 </PageContent>

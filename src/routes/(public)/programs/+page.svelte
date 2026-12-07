@@ -38,17 +38,17 @@
 </svelte:head>
 
 <!-- Hero -->
-<Hero title={m.public_programs_programs_title()}
-	>{m.public_programs_practice_spaces_performances_meetups_clubs_text()}</Hero
->
+<Hero title={m.public_programs_programs_title()}>
+	{m.public_programs_practice_spaces_performances_meetups_clubs_text()}
+</Hero>
 
 <!-- Practice Space -->
 <Section tint="success" class="program-block">
 	<div class="grid grid-cols-1 items-start gap-10 lg:grid-cols-2">
 		<div>
-			<span class="sticker-badge sticker-badge--teal" style="margin-bottom: 12px"
-				>{m.public_practice_space_text()}</span
-			>
+			<span class="sticker-badge sticker-badge--teal" style="margin-bottom: 12px">
+				{m.public_practice_space_text()}
+			</span>
 			<h2 class="mt-3 mb-4 text-3xl leading-tight font-bold">
 				{m.public_programs_affordable_practice_space_musicians_title()}
 			</h2>
@@ -92,9 +92,9 @@
 <Section tint="secondary" class="program-block">
 	<div class="grid grid-cols-1 items-start gap-10 lg:grid-cols-2">
 		<div>
-			<span class="sticker-badge sticker-badge--teal" style="margin-bottom: 12px"
-				>{m.public_programs_gear_library_text()}</span
-			>
+			<span class="sticker-badge sticker-badge--teal" style="margin-bottom: 12px">
+				{m.public_programs_gear_library_text()}
+			</span>
 			<h2 class="mt-3 mb-4 text-3xl leading-tight font-bold">
 				{m.public_programs_borrow_gear_need_title()}
 			</h2>
@@ -105,10 +105,11 @@
 				<ParaglideMessage
 					message={m.public_programs_need_amp_gig_instrument_session_text}
 					inputs={{}}
-					>{#snippet a({ children })}<a href={resolve('contact')} class="link"
-							>{@render children?.()}</a
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet a({ children })}<a href={resolve('contact')} class="link">
+							{@render children?.()}
+						</a>{/snippet}
+				</ParaglideMessage>
 			</p>
 			<Tile fill="tint-teal" pad="sm" align="start" class="mt-4">
 				<IconGuitarPick size={20} class="mt-0.5 shrink-0 text-cmc-teal" />
@@ -133,9 +134,9 @@
 <!-- Shows & Performances -->
 <Section tint="primary" class="program-block">
 	<div class="mb-12 text-center">
-		<span class="sticker-badge sticker-badge--orange" style="margin-bottom: 12px"
-			>{m.public_programs_shows_text()}</span
-		>
+		<span class="sticker-badge sticker-badge--orange" style="margin-bottom: 12px">
+			{m.public_programs_shows_text()}
+		</span>
 		<h2 class="mt-3 mb-3 text-4xl font-bold tracking-tight">
 			{m.public_programs_shows_performances_title()}
 		</h2>
@@ -153,12 +154,12 @@
 				{m.public_programs_from_intimate_acoustic_sets_full_text()}
 			</p>
 			<div class="flex flex-wrap gap-3">
-				<Button href="/events" variant="default" class="program-block__cta"
-					>{m.public_programs_view_upcoming_shows_label()}</Button
-				>
-				<Button href="/contact" variant="default" outline
-					>{m.public_programs_apply_perform_label()}</Button
-				>
+				<Button href="/events" variant="default" class="program-block__cta">
+					{m.public_programs_view_upcoming_shows_label()}
+				</Button>
+				<Button href="/contact" variant="default" outline>
+					{m.public_programs_apply_perform_label()}
+				</Button>
 			</div>
 		</div>
 		<div class="flex flex-col items-center justify-center">
@@ -206,9 +207,9 @@
 				<p class="mb-3 text-muted leading-relaxed">
 					{m.public_programs_monthly_gathering_sharing_original_songs_text()}
 				</p>
-				<span class="sticker-badge sticker-badge--teal sticker-badge--sm"
-					>{m.public_programs_2nd_saturday_2_00_pm_text()}</span
-				>
+				<span class="sticker-badge sticker-badge--teal sticker-badge--sm">
+					{m.public_programs_2nd_saturday_2_00_pm_text()}
+				</span>
 			</div>
 			<div class="rounded-lg p-6 surface">
 				<div class="mb-2 flex items-center gap-3">
@@ -221,16 +222,17 @@
 				<a
 					href={resolve('events')}
 					class="program-block__cta sticker-badge sticker-badge--orange sticker-badge--sm"
-					>{m.public_programs_last_thursday_6_8_30_text()}</a
 				>
+					{m.public_programs_last_thursday_6_8_30_text()}
+				</a>
 			</div>
 		</div>
 	</div>
 	{#if publicGroups.length > 0}
 		<div class="mt-10 text-center">
-			<Button href={resolve('groups')} variant="primary"
-				>{m.public_programs_see_all_clubs_committees_label()}</Button
-			>
+			<Button href={resolve('groups')} variant="primary">
+				{m.public_programs_see_all_clubs_committees_label()}
+			</Button>
 		</div>
 	{/if}
 </Section>
@@ -264,11 +266,11 @@
 		{/each}
 	</div>
 	<div class="mt-10 flex justify-center gap-4">
-		<Button href={signInHref({ register: true, returnTo: '/member' })} variant="default" size="lg"
-			>{m.public_become_member_label()}</Button
-		>
-		<Button href="/contact" variant="default" outline
-			>{m.public_programs_ask_questions_label()}</Button
-		>
+		<Button href={signInHref({ register: true, returnTo: '/member' })} variant="default" size="lg">
+			{m.public_become_member_label()}
+		</Button>
+		<Button href="/contact" variant="default" outline>
+			{m.public_programs_ask_questions_label()}
+		</Button>
 	</div>
 </Section>

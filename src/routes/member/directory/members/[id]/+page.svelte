@@ -113,9 +113,9 @@
 {#if member}
 	<PageContent width="3xl">
 		<div class="flex items-center justify-between">
-			<a href={resolve('member/directory')} class="link text-muted"
-				>{m.member_directory_members_id_back_directory_text()}</a
-			>
+			<a href={resolve('member/directory')} class="link text-muted">
+				{m.member_directory_members_id_back_directory_text()}
+			</a>
 			<div class="flex items-center gap-2">
 				{#if canMessage}
 					<MessageMemberAction recipientId={id} recipientName={member.name} />
@@ -183,9 +183,9 @@
 	<Alert type="warning">
 		{m.member_directory_members_id_member_not_found_profile_hidden_body()}
 		{#snippet action()}
-			<Button href="/member/directory" variant="default" size="sm"
-				>{m.member_directory_members_id_back_directory_2_label()}</Button
-			>
+			<Button href="/member/directory" variant="default" size="sm">
+				{m.member_directory_members_id_back_directory_2_label()}
+			</Button>
 		{/snippet}
 	</Alert>
 {/if}

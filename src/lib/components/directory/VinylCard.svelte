@@ -49,9 +49,9 @@
 						<textPath href="#arc-top-{id}" startOffset="50%" text-anchor="middle">{name}</textPath>
 					</text>
 					<text>
-						<textPath href="#arc-bot-{id}" startOffset="50%" text-anchor="middle"
-							>{m.directory_corvallis_music_collective_text()}</textPath
-						>
+						<textPath href="#arc-bot-{id}" startOffset="50%" text-anchor="middle">
+							{m.directory_corvallis_music_collective_text()}
+						</textPath>
 					</text>
 				</svg>
 				<img class="vinyl-card__logo" src={logoMono} alt="" />

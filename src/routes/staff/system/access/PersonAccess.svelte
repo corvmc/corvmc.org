@@ -114,8 +114,9 @@
 				<Table>
 					{#snippet head()}
 						<th>{m.staff_position_label()}</th>
-						<th class="col-support cell-num">{m.staff_access_person_access_capabilities_label()}</th
-						>
+						<th class="col-support cell-num">
+							{m.staff_access_person_access_capabilities_label()}
+						</th>
 						<th class="w-px"><span class="sr-only">{m.staff_actions_label()}</span></th>
 					{/snippet}
 					{#each access.positions as { position: p, capabilities } (p)}
@@ -208,17 +209,19 @@
 							<td class="cell-primary">
 								<a
 									class="font-medium link-hover"
-									href={resolve('/staff/committees/[id]', { id: seat.groupId })}>{seat.name}</a
+									href={resolve('/staff/committees/[id]', { id: seat.groupId })}
 								>
+									{seat.name}
+								</a>
 								<div class="text-muted">
 									{seat.positions.length > 0 ? seat.positions.join(', ') : m.staff_member_text()}
 								</div>
 							</td>
 							<td class="cell-text whitespace-normal">
 								{#if seat.grants.length === 0}
-									<span class="text-muted"
-										>{m.staff_access_person_access_nothing_beyond_seat_text()}</span
-									>
+									<span class="text-muted">
+										{m.staff_access_person_access_nothing_beyond_seat_text()}
+									</span>
 								{:else}
 									{seat.grants
 										.map(

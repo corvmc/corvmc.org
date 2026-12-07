@@ -47,9 +47,9 @@
 				{m.actions_record_form8282_unit_was_donated_disposed_within_text()}{#if dueBy}<ParaglideMessage
 						message={m.actions_record_form8282_by_text}
 						inputs={{ toLocalDate: toLocalDate(dueBy) }}
-						>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-							>{/snippet}</ParaglideMessage
-					>{/if}.
+					>
+						{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+					</ParaglideMessage>{/if}.
 			</p>
 			<!-- The system cannot decide this. Whether it is reportable turns on
 			     whether the donor filed a Form 8283 that CMC signed, which is a fact

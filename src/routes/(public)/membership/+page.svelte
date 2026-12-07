@@ -105,8 +105,10 @@
 				href={signInHref({ register: true, returnTo: '/member' })}
 				variant="default"
 				outline
-				class="mt-auto">{m.public_membership_create_account_label()}</Button
+				class="mt-auto"
 			>
+				{m.public_membership_create_account_label()}
+			</Button>
 		</Tile>
 
 		<!-- Sustaining -->
@@ -161,10 +163,9 @@
 			{m.public_membership_pick_contribution_title()}
 		</h2>
 		<p class="mx-auto max-w-2xl text-base leading-relaxed text-fg-2">
-			<ParaglideMessage message={m.public_membership_s_sliding_scale_every_earns_text} inputs={{}}
-				>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-					>{/snippet}</ParaglideMessage
-			>
+			<ParaglideMessage message={m.public_membership_s_sliding_scale_every_earns_text} inputs={{}}>
+				{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+			</ParaglideMessage>
 		</p>
 	</div>
 	<div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
@@ -202,10 +203,10 @@
 		{/each}
 	</div>
 	<p class="mt-8 text-center text-sm text-fg-3">
-		<ParaglideMessage message={m.public_membership_not_looking_join_monthly_there_text} inputs={{}}
-			>{#snippet a({ children })}<a href={resolve('contribute')} class="text-cmc-teal underline"
-					>{@render children?.()}</a
-				>{/snippet}</ParaglideMessage
-		>
+		<ParaglideMessage message={m.public_membership_not_looking_join_monthly_there_text} inputs={{}}>
+			{#snippet a({ children })}<a href={resolve('contribute')} class="text-cmc-teal underline">
+					{@render children?.()}
+				</a>{/snippet}
+		</ParaglideMessage>
 	</p>
 </Section>

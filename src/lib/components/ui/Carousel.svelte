@@ -83,8 +83,10 @@
 					stroke="currentColor"
 					stroke-width="2.5"
 					stroke-linecap="round"
-					stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg
+					stroke-linejoin="round"
 				>
+					<path d="M15 6l-6 6 6 6" />
+				</svg>
 			</button>
 			<div class="carousel__dots">
 				{#each Array(maxIndex + 1) as _, i (i)}
@@ -110,8 +112,10 @@
 					stroke="currentColor"
 					stroke-width="2.5"
 					stroke-linecap="round"
-					stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg
+					stroke-linejoin="round"
 				>
+					<path d="M9 6l6 6-6 6" />
+				</svg>
 			</button>
 		</div>
 	{/if}
