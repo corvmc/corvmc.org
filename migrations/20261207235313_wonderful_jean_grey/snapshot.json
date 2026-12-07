@@ -1,10 +1,10 @@
 {
-  "id": "9ecddf21-13db-4f91-8a58-252ae26ff1ae",
-  "prevIds": [
-    "dbc4f258-619b-47f5-9a5d-1a8a0d015774"
-  ],
   "version": "7",
   "dialect": "sqlite",
+  "id": "2024be3a-ebb4-477a-980b-021ce5bb7425",
+  "prevIds": [
+    "9ecddf21-13db-4f91-8a58-252ae26ff1ae"
+  ],
   "ddl": [
     {
       "name": "account",
@@ -2921,26 +2921,6 @@
       "default": null,
       "generated": null,
       "name": "acts_wanted",
-      "entityType": "columns",
-      "table": "production"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "billing_notes",
-      "entityType": "columns",
-      "table": "production"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "hospitality_notes",
       "entityType": "columns",
       "table": "production"
     },
