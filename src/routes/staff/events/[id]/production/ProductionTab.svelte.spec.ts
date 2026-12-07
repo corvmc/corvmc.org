@@ -115,12 +115,13 @@ function loaded(production: unknown) {
 				doorsAt: null,
 				venueName: null,
 				location: null,
-				ticketingEnabled: true
+				ticketingEnabled: true,
+				ticketQuantity: 80
 			},
 			posterUrl: '/poster.png',
 			linkedReservation: null,
 			ticketStats: { sold: 3, remaining: 77 },
-			ticketMoney: null,
+			ticketMoney: { ticketsCents: 4500, contributionsCents: 500 },
 			tickets: []
 		},
 		dutyLists: [],
@@ -196,6 +197,13 @@ const showOf = (count: number) => ({
 });
 
 describe('Production tab', () => {
+	it('shows ticket sales on a ticketed show', async () => {
+		fixture.loaded = loaded(null);
+		await render(ProductionTab, props);
+
+		await expect.element(page.getByTestId('ticket-gross')).toBeVisible();
+	});
+
 	it('opens a production from its empty state', async () => {
 		fixture.loaded = loaded(null);
 		await render(ProductionTab, props);
