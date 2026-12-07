@@ -37,7 +37,7 @@
 	//   one bits-ui's `Dialog.Portal` uses to mount itself, so no dialog ever
 	//   entered the DOM and the button was dead for the life of the page. That
 	//   is a svelte scheduler bug, not a shape this page can avoid, and it is
-	//   fixed in `patches/svelte@5.57.3.patch` — see the note there. The sidebar
+	//   patch dropped on svelte 5.60 (#2414), which reworked batch merging. The sidebar
 	//   links still carry data-sveltekit-reload; that is now belt-and-braces
 	//   rather than the mitigation it was.
 	// Deliberately an $effect over $state, NOT a writable $derived. A derived on

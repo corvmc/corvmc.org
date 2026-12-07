@@ -1012,52 +1012,33 @@ if it's broadly useful.
 `pnpm.patchedDependencies` in `package.json`, sources in `patches/`. Three of them:
 
 - **`yargs@17.7.2`** — drops `"type": "module"` so its CJS entry resolves.
-- **`@sveltejs/kit@3.2.0`** — `flushSync` around the first `apply_navigation_result` in
-  `initialize` (`src/runtime/client/client.js`). Kit writes the render tree into `$state` and mounts
-  in the same tick, so under `experimental.async` the write's batch is still open when Root first
-  renders. A boundary's contents rendered in a later batch then read the tree's `child` as
-  undefined, and the page dies with "Cannot read properties of undefined (reading 'child')". A page
-  that starts a non-awaited remote query on hydration hits it every time (`/staff/reservations`,
-  `/staff/reports/volunteering`). Drop the patch once upstream commits the tree before mounting.
-
-  The same patch stops a redirected query from counting as loaded. When a remote `query` (or
-  `query.batch`) answers with `redirect()` — an access gate, `requireUser` — kit follows the
+- **`@sveltejs/kit@3.5.1`** — a redirected query must not count as loaded. When a remote `query`
+  (or `query.batch`) answers with `redirect()` — an access gate, `requireUser` — kit follows the
   redirect and the fetch resolves with no value; unpatched, `Query#run` then marks the entry ready
   with `undefined`. Entries are evicted only on garbage collection, so the next page to await the
   same query read `undefined` without refetching: `/member/volunteer` after its onboarding redirect
   (#3276). The fetch now returns `QUERY_REDIRECTED` and the entry fetches again on the next await.
   `src/remote-query-redirect.svelte.spec.ts` runs kit's `Query` directly. Still unfixed upstream in
-  3.3.1.
+  3.5.1.
 
-- **`svelte@5.57.3`** — a two-line fix in `Boundary#resolve`
-  (`src/internal/client/dom/blocks/boundary.js`). Under `experimental.async`, a
-  `<svelte:boundary>` with a `pending` snippet parks `$effect`s created while it is pending, then
-  hands them back to the `Batch` that `increment_pending()` captured when the awaited work
-  started. If that batch was merged into another and discarded in the meantime, the effects land
-  in an unlinked batch — and `Batch#decrement` refuses to flush one, so they never run again. The
-  patch transfers them to a live batch instead.
+  Not a `flushSync` around the first `apply_navigation_result`, because svelte 5.58.1 commits the
+  state hydration ran with (svelte#19347, from kit#17383 and svelte#18993). We carried that patch
+  on kit 3.1.1 to 3.2.0 (#2414); `e2e/hydrate-render-tree.e2e.ts` guards against it returning.
 
-  Observed as the create-band modal dying after a client-side navigation into `/member/bands`
-  during the turbulent post-login window: `bits-ui`'s `Dialog.Portal` mounts itself from a
-  `$effect`, so a stranded effect means no dialog in the DOM at all, permanently — the button is
-  dead for the life of the page, and a second click does nothing either. ~10% of runs, in CI and
-  locally. `e2e/create-band-modal.e2e.ts` is the regression test; it went from 2/20 failures to
-  40/40 clean with the patch. Nothing in page code triggers or avoids it, so the fix has to be
-  here.
+- **`svelte@5.60.2`** — `each()` (`src/internal/client/dom/blocks/each.js`) reads whether the server
+  rendered its `{:else}` from `node`. When the `{#each}` sits under `$.async` (it reads an awaited
+  declaration or an `await` expression), `node` is the async wrapper's `[` comment, not the
+  block's own `[!`, so an empty list always reads as a mismatch: hydration removes the server's
+  fallback and renders it again. On `/member/reservations` that replaced paragraph was the LCP
+  element, holding it at about 3.9 s with server rendering on (#3183). The patch reads the marker
+  from `hydrate_node`, as `if()` does. Unfixed upstream as of 5.60.2.
 
-  A `pnpm install` after a Svelte bump will fail loudly if the patch stops applying. When it does,
-  check whether upstream has fixed it before re-rolling the patch. As of 5.57.3 it has not:
-  `Boundary#resolve` still hands its parked reactions (now one `#dirty_reactions` map, moved by
-  `transfer_reactions`) to the captured batch unconditionally, and `Batch#merge` still unlinks
-  the batch it absorbs.
+  Not a `Boundary#resolve` patch, because svelte 5.60 moves a merged batch's pending work to the
+  batch it merges into (`Batch#merge`), so the premise of the patch no longer holds (#2414). It stranded `$effect`s, so the create-band modal never mounted after a
+  client-side navigation into `/member/bands`; `e2e/create-band-modal.e2e.ts` is the guard.
 
-- **`svelte@5.57.3`, second hunk** — `each()` (`src/internal/client/dom/blocks/each.js`) reads
-  whether the server rendered its `{:else}` from `node`. When the `{#each}` sits under `$.async`
-  (it reads an awaited declaration or an `await` expression), `node` is the async wrapper's `[`
-  comment, not the block's own `[!`, so an empty list always reads as a mismatch: hydration
-  removes the server's fallback and renders it again. On `/member/reservations` that replaced
-  paragraph was the LCP element, holding it at about 3.9 s with server rendering on (#3183). The
-  patch reads the marker from `hydrate_node`, as `if()` does. Unfixed upstream as of 5.57.3.
+  A `pnpm install` after a bump fails loudly if a patch stops applying. When it does, check
+  whether upstream has fixed it before re-rolling the patch.
 
 ### Analytics and reporting tools
 
