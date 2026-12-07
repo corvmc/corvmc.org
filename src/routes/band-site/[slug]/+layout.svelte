@@ -45,7 +45,7 @@
 	{/if}
 </svelte:head>
 
-<BandSiteFonts />
+<BandSiteFonts theme={data.config?.theme} />
 
 <div class="band-site-container {containerClass} min-h-screen">
 	{@render children()}

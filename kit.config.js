@@ -93,11 +93,10 @@ const config = {
 			// inline handlers, because its nonce makes the browser ignore
 			// 'unsafe-inline' — this keeps that true if script-src ever allows it.
 			'script-src-attr': ['none'],
-			'style-src': ['self', 'unsafe-inline', 'https://fonts.googleapis.com'],
+			'style-src': ['self', 'unsafe-inline'],
 			'style-src-attr': ['unsafe-inline'],
-			'style-src-elem': ['self', 'unsafe-inline', 'https://fonts.googleapis.com'],
-			// gstatic serves the band-site theme fonts (BandSiteFonts.svelte).
-			'font-src': ['self', 'https://fonts.gstatic.com'],
+			'style-src-elem': ['self', 'unsafe-inline'],
+			'font-src': ['self'],
 			// Knowingly narrower than reality: js-xss's default whitelist lets
 			// user-authored content reference an <img> on any origin. Enforcing this
 			// breaks such an image rather than reporting it; no violation in the
