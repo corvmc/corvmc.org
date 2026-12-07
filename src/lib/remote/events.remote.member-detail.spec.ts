@@ -20,10 +20,11 @@ vi.mock('#lib/server/authorization.js', () => ({
 }));
 
 let status = 'published';
+let description: string | null = null;
 const getById = vi.fn(async (id: string) => ({
 	id,
 	title: 'Show',
-	description: null,
+	description,
 	startsAt: new Date('2030-01-01T20:00:00Z'),
 	endsAt: null,
 	doorsAt: null,
@@ -75,7 +76,19 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	signedIn = true;
 	status = 'published';
+	description = null;
 });
+
+const hostile =
+	'<p onclick="x()">Hi <strong>there</strong></p><script>alert(1)</script>' +
+	'<img src=x onerror="alert(2)"><a href="javascript:alert(3)">go</a>' +
+	'<a href="https://example.com/a">ok</a>';
+
+function expectClean(html: string) {
+	expect(html).not.toMatch(/<script|alert\(1\)|onerror|onclick|javascript:/i);
+	expect(html).toContain('<strong>there</strong>');
+	expect(html).toContain('href="https://example.com/a"');
+}
 
 describe('getMemberEventDetail', () => {
 	it('refuses a signed-out caller before reading the listing', async () => {
@@ -93,5 +106,11 @@ describe('getMemberEventDetail', () => {
 		status = s;
 		const out = await getMemberEventDetail('evt-1');
 		expect(out.event).toMatchObject({ id: 'evt-1', status: s });
+	});
+
+	it('returns the description with script, on* handlers and javascript: URLs stripped', async () => {
+		description = hostile;
+		const out = await getMemberEventDetail('evt-1');
+		expectClean(out.event.descriptionHtml);
 	});
 });

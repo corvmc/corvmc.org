@@ -12,7 +12,6 @@
 	import ReportEventAction from '#lib/components/actions/ReportEventAction.svelte';
 	import { formatTime } from '#lib/utils/format.js';
 	import { ticketingMode, isFreeEvent as isFree } from '#lib/utils/event-ticketing.js';
-	import { sanitizeHtml } from '#lib/utils/markdown.js';
 	import { tagToTapeVariant, tagToStickerColor } from '#lib/utils/tag-colors.js';
 	import { googleCalendarUrl, icsDataUrl } from '#lib/utils/calendar.js';
 	import { placeLine } from '#lib/utils/place.js';
@@ -31,9 +30,8 @@
 	let data = $derived(await getPublicEventDetail(params.id));
 
 	const evt = $derived(data.event);
-	// Descriptions are rich text (legacy rows contain HTML), so sanitize before
-	// rendering to strip any XSS payload while keeping formatting.
-	const descriptionHtml = $derived(evt.description ? sanitizeHtml(evt.description) : '');
+	// Sanitised by the remote function, so this page ships no sanitiser.
+	const descriptionHtml = $derived(evt.descriptionHtml);
 	const mode = $derived(ticketingMode(evt));
 	const isFreeEvent = $derived(isFree(evt));
 	const soldOut = $derived(data.remaining === 0);
@@ -228,7 +226,7 @@
 				{/if}
 
 				{#if descriptionHtml}
-					<!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized rich text (sanitizeHtml) -->
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized on the server (descriptionHtml) -->
 					<p class="edet__desc">{@html descriptionHtml}</p>
 				{/if}
 

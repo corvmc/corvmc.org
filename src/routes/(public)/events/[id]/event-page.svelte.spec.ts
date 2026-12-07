@@ -54,6 +54,7 @@ function detail(overrides: Record<string, unknown> = {}) {
 			id: 'evt-1',
 			title: 'Fixture Night',
 			description: null,
+			descriptionHtml: '',
 			kind: 'show',
 			source: 'cmc',
 			status: 'published',
