@@ -843,7 +843,10 @@ prefixed with `_`.
 **The tree is at zero warnings, and both lint gates enforce it.** `pnpm lint` and
 `pnpm lint:changed` both run `eslint --max-warnings 0`. There is no grandfathered allowance,
 because there is no backlog left to grandfather — so any warning is one the change introduced, and
-`Lint (changed)` catches it on the PR rather than after the merge.
+`Lint (changed)` catches it on the PR rather than after the merge. A change to a formatter input
+(`package.json`, `pnpm-lock.yaml`, `.prettierrc`, `.prettierignore`, `scripts/lint-changed.sh`)
+makes `Lint (changed)` run prettier across the whole tree, because a formatter bump reformats files
+no PR touched (#3407). ESLint stays per file.
 
 Two consequences worth knowing before you add a rule or a disable:
 
@@ -893,6 +896,8 @@ are not blocked at all; run them yourself when you want them.
 - Interfaces/UI: **no gradients**.
 - Match the surrounding code's naming and idioms.
 - Prettier (with the svelte + tailwind plugins) is the formatter; don't hand-format.
+  Not pinning a formatter plugin to keep the old output, because the files lefthook already
+  reformatted go red under the old version (#3407).
 
 ### Comments
 
@@ -947,7 +952,7 @@ Every script in `package.json`:
 | `test`                      | Full suite: unit one-shot + e2e (what CI runs)                                                                                                             |
 | `test:report`               | Vitest with JSON output → `test-results.json`                                                                                                              |
 | `lint`                      | prettier `--check` + eslint over everything                                                                                                                |
-| `lint:changed`              | Lint only files changed vs `BASE_REF` (default `origin/main`; PR CI passes the PR's base)                                                                  |
+| `lint:changed`              | Lint only files changed vs `BASE_REF` (default `origin/main`; PR CI passes the PR's base); prettier checks the whole tree if a formatter input changed     |
 | `lint:terms`                | Report catalogued terms typed out as labels (`custom/prefer-term-messages`)                                                                                |
 | `test-wording-census`       | Count tests that locate or assert by UI copy (`custom/no-wording-locators`), by directory                                                                  |
 | `form-reachability`         | Print the service keys no `form()`/`command()` passes (#2049); gated by its `.spec.ts`                                                                     |
