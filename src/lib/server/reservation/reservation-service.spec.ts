@@ -28,7 +28,8 @@ vi.mock('#lib/server/db/index.js', async (importOriginal) => {
 
 vi.mock('./conflict-service', () => ({
 	validateBooking: vi.fn(),
-	hasConflict: vi.fn()
+	hasConflict: vi.fn(),
+	getConflictDetails: vi.fn()
 }));
 
 vi.mock('#lib/server/finance/payment-service.js', () => ({
@@ -53,7 +54,7 @@ import {
 	ReservationNotFoundError,
 	ReservationAuthorizationError
 } from './reservation-service';
-import { validateBooking, hasConflict } from './conflict-service';
+import { validateBooking, hasConflict, getConflictDetails } from './conflict-service';
 import { refund } from '#lib/server/finance/payment-service.js';
 import { db } from '#lib/server/db/index.js';
 import { SQLiteSyncDialect } from 'drizzle-orm/sqlite-core';
@@ -712,6 +713,8 @@ describe('ReservationService', () => {
 		});
 
 		it('skips the conflict check when overridden', async () => {
+			// Nothing overlaps, so the override leaves no audit row.
+			vi.mocked(getConflictDetails).mockResolvedValue([]);
 			setupSelects([current]);
 			setupUpdate(1);
 

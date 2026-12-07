@@ -78,6 +78,7 @@ import {
 	cancel,
 	comp,
 	recordReservationAudit,
+	recordConflictOverride,
 	markComplete,
 	markNoShow,
 	recordCashAndComplete,
@@ -1192,6 +1193,7 @@ export const createReservation = form(staffCreateSchema, async (data, issue) => 
 		status: 'confirmed',
 		staffUserId: staffUser.id
 	});
+	if (data.overrideConflicts) await recordConflictOverride(res.id, 'booking', startsAt, endsAt);
 
 	// The row lands `confirmed`, and confirming without paying spends the
 	// member's qualifying free hours (#2060's reset rule) now; cash covers only

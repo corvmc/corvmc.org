@@ -73,6 +73,7 @@ vi.mock('#lib/server/db/index.js', async (importOriginal) => {
 
 const staffCreate = vi.fn(async () => ({ id: 'res-1' }));
 const hasConflict = vi.fn(async () => conflict);
+const recordConflictOverride = vi.fn(async () => undefined);
 
 // Two modules, not one: `staffCreate` is in `reservation-service` and
 // `hasConflict` is in `conflict-service`. Mocking only the first left the real
@@ -81,7 +82,11 @@ const hasConflict = vi.fn(async () => conflict);
 vi.mock('#lib/server/reservation/reservation-service.js', async (importOriginal) => {
 	const actual =
 		await importOriginal<typeof import('#lib/server/reservation/reservation-service.js')>();
-	return { ...actual, staffCreate: (...a: unknown[]) => staffCreate(...(a as [])) };
+	return {
+		...actual,
+		staffCreate: (...a: unknown[]) => staffCreate(...(a as [])),
+		recordConflictOverride: (...a: unknown[]) => recordConflictOverride(...(a as []))
+	};
 });
 vi.mock('#lib/server/reservation/conflict-service.js', () => ({
 	hasConflict: (...a: unknown[]) => hasConflict(...(a as []))
@@ -216,6 +221,7 @@ describe('holding the room', () => {
 
 		expect(hasConflict).not.toHaveBeenCalled();
 		expect(staffCreate).toHaveBeenCalledTimes(1);
+		expect(recordConflictOverride).toHaveBeenCalledWith('res-1', 'hold', STARTS, ENDS);
 	});
 
 	/**

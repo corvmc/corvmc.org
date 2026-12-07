@@ -177,6 +177,7 @@ vi.mock('#lib/server/reservation/reservation-service.js', () => ({
 		previousStartsAt: new Date('2025-07-15T02:00:00Z'),
 		previousEndsAt: new Date('2025-07-15T05:00:00Z')
 	}),
+	recordConflictOverride: vi.fn().mockResolvedValue(undefined),
 	ReservationConflictError
 }));
 
@@ -294,7 +295,8 @@ import { createExternalAct } from '#lib/server/directory/entry-service.js';
 import {
 	staffCreate,
 	cancel as cancelReservation,
-	adjustWindow
+	adjustWindow,
+	recordConflictOverride
 } from '#lib/server/reservation/reservation-service.js';
 import { hasConflict } from '#lib/server/reservation/conflict-service.js';
 import { uploadFile, deleteObject } from '#lib/server/storage.js';
@@ -400,6 +402,13 @@ describe('EventService', () => {
 					bookerType: 'event_listing',
 					bookerId: lastInsertedValues!.id
 				})
+			);
+			// An override with nothing recorded is the gap #3405 closed.
+			expect(recordConflictOverride).toHaveBeenCalledWith(
+				'res-1',
+				'hold',
+				new Date('2025-07-15T01:00:00Z'),
+				new Date('2025-07-15T06:00:00Z')
 			);
 		});
 
@@ -1111,6 +1120,27 @@ describe('EventService', () => {
 			});
 
 			expect(staffCreate).toHaveBeenCalledWith(expect.objectContaining({ status: 'confirmed' }));
+			expect(recordConflictOverride).toHaveBeenCalledWith(
+				'res-1',
+				'hold',
+				new Date('2025-07-15T00:00:00Z'),
+				new Date('2025-07-15T07:00:00Z')
+			);
+		});
+
+		it('records no override when the first hold is not overriding', async () => {
+			selectResult = [{ ...mockEventRow, status: 'draft', reservationId: null }];
+
+			await update('evt-1', {
+				rebook: {
+					userId: 'staff-1',
+					reservationStartsAt: new Date('2025-07-15T00:00:00Z'),
+					reservationEndsAt: new Date('2025-07-15T07:00:00Z'),
+					overrideConflicts: false
+				}
+			});
+
+			expect(recordConflictOverride).not.toHaveBeenCalled();
 		});
 
 		// The conflict check for an existing hold lives in adjustWindow, which
