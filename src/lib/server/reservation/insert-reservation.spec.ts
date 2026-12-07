@@ -49,3 +49,10 @@ describe('the price a new booking is written with', () => {
 		expect((await book('user', 'user-1')).cashDueCents).toBeNull();
 	});
 });
+
+describe('the booker a new booking is written with', () => {
+	it('refuses an empty booker id', async () => {
+		await expect(book('user', '')).rejects.toThrow('booker');
+		expect(sqlite.prepare('select count(*) as n from reservation').get()).toEqual({ n: 0 });
+	});
+});
