@@ -194,6 +194,19 @@ describe('hooks.server handle', () => {
 		expect(mockResolvePendingInvites).not.toHaveBeenCalled();
 	});
 
+	it('captures a failed session lookup with request context and rethrows it', async () => {
+		const failure = new Error('promise created by a request that has since ended');
+		mockGetSession.mockRejectedValue(failure);
+
+		await expect(handle({ event: makeEvent() as any, resolve: vi.fn() })).rejects.toBe(failure);
+
+		expect(mockCaptureException).toHaveBeenCalledWith(
+			failure,
+			expect.objectContaining({ stage: 'auth.get_session', method: 'GET', path: '/' })
+		);
+		expect(mockSvelteKitHandler).not.toHaveBeenCalled();
+	});
+
 	it('does not populate locals when session is null', async () => {
 		mockGetSession.mockResolvedValue(null);
 
