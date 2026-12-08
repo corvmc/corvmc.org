@@ -28,12 +28,12 @@
 	);
 
 	const slotLabels: Partial<Record<MediaSlot, () => string>> = {
-		poster: m.staff_media_slot_poster_label,
-		gallery: m.staff_media_slot_gallery_label,
-		hero: m.staff_media_slot_hero_label,
-		avatar: m.staff_media_slot_avatar_label,
-		rider: m.staff_media_slot_rider_label,
-		stage_plot: m.staff_media_slot_stage_plot_label
+		poster: m.staff_media_slot_poster_text,
+		gallery: m.staff_media_slot_gallery_text,
+		hero: m.staff_media_slot_hero_text,
+		avatar: m.staff_media_slot_avatar_text,
+		rider: m.staff_media_slot_rider_text,
+		stage_plot: m.staff_media_slot_stage_plot_text
 	};
 
 	function parentHref(source: 'cmc' | 'bands', id: string) {
@@ -54,7 +54,7 @@
 	>
 		<Select
 			size="sm"
-			aria-label={m.staff_media_title()}
+			aria-label={m.staff_media_source_label()}
 			value={f.source}
 			onchange={(e: Event) => {
 				f.source = (e.currentTarget as HTMLSelectElement).value as typeof f.source;
@@ -116,7 +116,7 @@
 									{row.parentLabel}
 								</a>
 							{:else}
-								<span class="text-base-content/60">{m.staff_media_deleted_parent_label()}</span>
+								<span class="text-base-content/60">{m.staff_media_deleted_parent_text()}</span>
 							{/if}
 						</td>
 						<td class="col-support whitespace-nowrap">{slotLabels[row.slot]?.() ?? row.slot}</td>

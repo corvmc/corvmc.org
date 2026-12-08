@@ -3731,6 +3731,7 @@
 	"staff_events_id_listing_form_rebooked_text": "The hold moves to the show's new times when you save.",
 	"staff_media_title": "Media",
 	"staff_media_body": "Removed files are kept until the date shown.",
+	"staff_media_source_label": "Source",
 	"staff_media_all_sources_label": "All media",
 	"staff_media_cmc_label": "Event posters",
 	"staff_media_bands_label": "Band media",
@@ -3744,13 +3745,13 @@
 	"staff_media_date_label": "Date",
 	"staff_media_removed_by_label": "Removed by",
 	"staff_media_kept_until_label": "Kept until",
-	"staff_media_deleted_parent_label": "Deleted",
+	"staff_media_deleted_parent_text": "Deleted",
 	"staff_media_empty_title": "No media",
 	"staff_media_empty_body": "Event posters and band files appear here once uploaded.",
-	"staff_media_slot_poster_label": "Poster",
-	"staff_media_slot_gallery_label": "Gallery",
-	"staff_media_slot_hero_label": "Hero image",
-	"staff_media_slot_avatar_label": "Avatar",
-	"staff_media_slot_rider_label": "Rider",
-	"staff_media_slot_stage_plot_label": "Stage plot"
+	"staff_media_slot_poster_text": "Poster",
+	"staff_media_slot_gallery_text": "Gallery",
+	"staff_media_slot_hero_text": "Hero image",
+	"staff_media_slot_avatar_text": "Avatar",
+	"staff_media_slot_rider_text": "Rider",
+	"staff_media_slot_stage_plot_text": "Stage plot"
 }
