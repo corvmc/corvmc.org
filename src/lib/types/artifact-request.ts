@@ -31,3 +31,11 @@ export interface PosterAsk {
 	dueAt: Date | null;
 	deliveredUrl: string | null;
 }
+
+/** A live tech rider ask against a band, with the show it is for. */
+export interface RiderAsk {
+	eventId: string;
+	title: string;
+	startsAt: Date;
+	dueAt: Date | null;
+}

@@ -14,6 +14,7 @@ import {
 import { listForGroup as listEmailInvites } from '#lib/server/group/group-invite-service.js';
 import { listBandEvents } from '#lib/server/event/event-service.js';
 import { countGroupInboxUnread } from '#lib/server/inbox/unified-service.js';
+import { bandRiderAsks } from '#lib/server/band/band-rider-asks.js';
 import { bandSetupSteps, bandTodos, bandUpcoming } from '#lib/server/band/band-dashboard.js';
 import { isAwaitingPayment, reservationTrack } from '#lib/utils/reservation-actions.js';
 import { splitUpcoming } from '#lib/utils/upcoming.js';
@@ -46,7 +47,8 @@ export const getBandDashboard = query(z.string(), async (bandId) => {
 		members,
 		emailInvites,
 		pressKit,
-		inviteDismissed
+		inviteDismissed,
+		riderAsks
 	] = await Promise.all([
 		db
 			.select({
@@ -69,7 +71,9 @@ export const getBandDashboard = query(z.string(), async (bandId) => {
 		canManage ? getMembers(band.id) : [],
 		canManage ? listEmailInvites(band.id) : [],
 		canManage ? getPressKitProgress(band.slug) : null,
-		canManage ? isInviteStepDismissed(band.id) : false
+		canManage ? isInviteStepDismissed(band.id) : false,
+		// Any member can finish the rider; staff are not the band's to ask.
+		role === 'staff' ? [] : bandRiderAsks(band.id)
 	]);
 
 	const upcomingEvents = splitUpcoming(events, now).upcoming;
@@ -83,7 +87,8 @@ export const getBandDashboard = query(z.string(), async (bandId) => {
 		unpaid: role === 'staff' ? [] : reservations.filter(isAwaitingPayment),
 		unreadEnquiries: unread.enquiries,
 		invitees: [...pendingMembers, ...pendingEmails],
-		drafts: upcomingEvents.filter((e) => e.isOwner && e.status === 'draft')
+		drafts: upcomingEvents.filter((e) => e.isOwner && e.status === 'draft'),
+		riderAsks
 	});
 
 	const upcoming = bandUpcoming(

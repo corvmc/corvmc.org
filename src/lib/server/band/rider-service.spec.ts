@@ -72,6 +72,7 @@ const {
 	savePlacements,
 	clampCoord,
 	RiderTooLargeError,
+	RiderSeatKindError,
 	RiderNotPlaceableError
 } = await import('./rider-service');
 const { RIDER_MAX_ELEMENTS, RIDER_MAX_INPUTS_PER_ELEMENT, RIDER_MAX_OUTLETS } =
@@ -368,6 +369,13 @@ describe('saveOwnElements', () => {
 		expect(written(riderInput)).toEqual(expect.arrayContaining(columns(riderInput, ['id'])));
 	});
 
+	it('refuses a seat, which only the stage plot tab sets', async () => {
+		await expect(
+			saveOwnElements('band-1', 'u-1', [{ kind: 'chair', label: 'Chair' }])
+		).rejects.toThrow(RiderSeatKindError);
+		expect(inserts).toHaveLength(0);
+	});
+
 	it('refuses a payload larger than a real band', async () => {
 		const tooMany = Array.from({ length: RIDER_MAX_ELEMENTS + 1 }, () => ({
 			kind: 'other' as const,
@@ -482,6 +490,21 @@ describe('savePlacements', () => {
 				{ elementId: 'from-another-band', x: 0, y: 0 }
 			])
 		).rejects.toThrow(RiderNotPlaceableError);
+	});
+
+	it('clamps outlets, and leaves them out of the write when none were sent', async () => {
+		selectResults = [[{ id: 'rider-1', groupId: 'band-1' }], [{ id: 'e-1', userId: 'u-1' }]];
+		await savePlacements('band-1', { userId: 'u-1', isAdmin: false }, [
+			{ elementId: 'e-1', x: 1, y: 1, outlets: 500 }
+		]);
+		expect(placementWrites()[0]).toMatchObject({ outlets: RIDER_MAX_OUTLETS });
+
+		updates = [];
+		selectResults = [[{ id: 'rider-1', groupId: 'band-1' }], [{ id: 'e-1', userId: 'u-1' }]];
+		await savePlacements('band-1', { userId: 'u-1', isAdmin: false }, [
+			{ elementId: 'e-1', x: 1, y: 1 }
+		]);
+		expect(placementWrites()[0]).not.toHaveProperty('outlets');
 	});
 
 	it('unplaces on null rather than dropping the item at the origin', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { riderDocuments, type RiderDocumentCounts } from './rider-documents';
+import { riderDocFromSlug, riderDocuments, type RiderDocumentCounts } from './rider-documents';
 
 const none: RiderDocumentCounts = {
 	channels: 0,
@@ -77,5 +77,27 @@ describe('riderDocuments', () => {
 			stagePlot: 'started',
 			details: 'missing'
 		});
+	});
+});
+
+describe('riderDocFromSlug', () => {
+	it('maps every document slug back to its key', () => {
+		expect(riderDocFromSlug('input-list')).toBe('inputList');
+		expect(riderDocFromSlug('stage-plot')).toBe('stagePlot');
+		expect(riderDocFromSlug('details')).toBe('details');
+	});
+
+	it('is null for an unknown or missing slug, which prints the whole rider', () => {
+		expect(riderDocFromSlug('everything')).toBeNull();
+		expect(riderDocFromSlug('')).toBeNull();
+		expect(riderDocFromSlug(null)).toBeNull();
+	});
+});
+
+describe('a seat on the plot', () => {
+	it('counts toward a done plot like any other element', () => {
+		// Two pieces of gear and a chair: the plot is not done until the chair is placed.
+		expect(docs({ elements: 3, placed: 2 }).stagePlot).toBe('started');
+		expect(docs({ elements: 3, placed: 3 }).stagePlot).toBe('done');
 	});
 });

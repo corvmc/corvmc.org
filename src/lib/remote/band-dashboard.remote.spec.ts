@@ -7,7 +7,8 @@ const hoisted = vi.hoisted(() => ({
 	role: 'owner' as string,
 	dismissed: false,
 	reservations: [] as unknown[],
-	events: [] as unknown[]
+	events: [] as unknown[],
+	riderAsks: [] as unknown[]
 }));
 
 const later = new Date(Date.now() + 3 * 86_400_000);
@@ -84,6 +85,8 @@ const getPressKitProgress = vi.fn(async () => ({
 	next: { key: 'tagline' }
 }));
 vi.mock('./press-kit.remote', () => ({ getPressKitProgress }));
+const bandRiderAsks = vi.fn(async () => hoisted.riderAsks);
+vi.mock('#lib/server/band/band-rider-asks.js', () => ({ bandRiderAsks }));
 
 const { getBandDashboard, dismissInviteStep: dismiss } =
 	(await import('./band-dashboard.remote')) as unknown as {
@@ -101,6 +104,7 @@ const kinds = (r: { todos: { kind: string }[] }) => r.todos.map((t) => t.kind).t
 beforeEach(() => {
 	vi.clearAllMocks();
 	hoisted.events = [];
+	hoisted.riderAsks = [];
 	hoisted.dismissed = false;
 	selects = [[unpaid], [{ id: 'r1' }]];
 });
@@ -122,6 +126,27 @@ describe('getBandDashboard', () => {
 		for (const read of [getMembers, listEmailInvites, countGroupInboxUnread, getPressKitProgress]) {
 			expect(read).not.toHaveBeenCalled();
 		}
+	});
+
+	// A staff ask for the rider reaches any member who can fill it in, not staff.
+	it('lists an unfinished rider document to every member, and none to staff', async () => {
+		hoisted.riderAsks = [
+			{
+				eventId: 'e1',
+				title: 'Harvest Show',
+				startsAt: later,
+				dueAt: null,
+				documents: { inputList: 'done', stagePlot: 'started', details: 'missing' }
+			}
+		];
+		hoisted.role = 'member';
+		const asMember = await getBandDashboard('band-1');
+		expect(asMember.todos.filter((t) => t.kind === 'rider-doc')).toHaveLength(2);
+
+		hoisted.role = 'staff';
+		selects = [[unpaid], [{ id: 'r1' }]];
+		expect(kinds(await getBandDashboard('band-1'))).toEqual([]);
+		expect(bandRiderAsks).toHaveBeenCalledTimes(1);
 	});
 
 	it('does not ask staff to pay', async () => {

@@ -2,7 +2,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { Field } from '#lib/components/ui/Form/index.js';
-	import { riderElementKindLabels } from '#lib/config.js';
+	import { riderElementKindLabels, RIDER_MAX_OUTLETS } from '#lib/config.js';
 	import { safeFieldPrefix } from './field-names';
 	import type { RemoteFormField, RemoteFormFieldValue } from '$app/server';
 
@@ -34,6 +34,8 @@
 		ownerName: string | null;
 		x: number | null;
 		y: number | null;
+		/** Power outlets it needs at its spot. */
+		outlets: number;
 		/** Whether this viewer may move it: their own gear, or anything if admin. */
 		movable: boolean;
 	};
@@ -51,12 +53,17 @@
 	/** Working copy, so a drag is not a write. Saved by the form this sits in. */
 	let placed = $state<Record<string, { x: number; y: number } | null>>({});
 
+	let outlets = $state<Record<string, number>>({});
+
 	$effect(() => {
 		const next: Record<string, { x: number; y: number } | null> = {};
+		const nextOutlets: Record<string, number> = {};
 		for (const item of items) {
 			next[item.id] = item.x !== null && item.y !== null ? { x: item.x, y: item.y } : null;
+			nextOutlets[item.id] = item.outlets;
 		}
 		placed = next;
+		outlets = nextOutlets;
 	});
 
 	const onStage = $derived(items.filter((i) => placed[i.id]));
@@ -110,7 +117,12 @@
 		JSON.stringify(
 			items
 				.filter((i) => i.movable)
-				.map((i) => ({ elementId: i.id, x: placed[i.id]?.x ?? null, y: placed[i.id]?.y ?? null }))
+				.map((i) => ({
+					elementId: i.id,
+					x: placed[i.id]?.x ?? null,
+					y: placed[i.id]?.y ?? null,
+					outlets: outlets[i.id] ?? 0
+				}))
 		)
 	);
 </script>
@@ -156,6 +168,11 @@
 		>
 			<span class="pin-label">{item.label}</span>
 			{#if item.ownerName}<span class="pin-owner">{item.ownerName}</span>{/if}
+			{#if (outlets[item.id] ?? 0) > 0}
+				<span class="pin-owner">
+					{m.rider_stage_plot_outlets_count_label({ count: outlets[item.id] })}
+				</span>
+			{/if}
 		</button>
 	{/each}
 </div>
@@ -230,6 +247,37 @@
 							{m.rider_stage_plot_take_off_label()}
 						</Button>
 					</div>
+				</div>
+			{/each}
+		</div>
+	</details>
+
+	<details class="mt-3">
+		<summary class="cursor-pointer text-xs text-base-content/60">
+			{m.rider_stage_plot_power_outlets_label()}
+		</summary>
+		<p class="mt-2 text-xs text-base-content/60">{m.rider_stage_plot_outlets_for_text()}</p>
+		<div class="mt-2 space-y-2">
+			{#each items as item (item.id)}
+				<div class="grid gap-2 md:grid-cols-[3fr_1fr]">
+					<span class="self-end pb-2 text-sm">
+						{item.label}
+						<span class="text-base-content/50">· {riderElementKindLabels[item.kind]}</span>
+					</span>
+					<Field
+						id="{safeFieldPrefix(item.id)}_outlets"
+						type="number"
+						label={m.rider_stage_plot_outlets_label()}
+						min="0"
+						max={String(RIDER_MAX_OUTLETS)}
+						value={String(outlets[item.id] ?? 0)}
+						disabled={!item.movable}
+						oninput={(e: Event) =>
+							(outlets[item.id] = Math.min(
+								RIDER_MAX_OUTLETS,
+								Math.max(0, Math.round(Number((e.currentTarget as HTMLInputElement).value) || 0))
+							))}
+					/>
 				</div>
 			{/each}
 		</div>

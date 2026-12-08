@@ -12,10 +12,16 @@ import {
 	saveOwnElements,
 	saveElementsFor,
 	saveRiderSettings,
-	savePlacements
+	savePlacements,
+	saveStageNeeds
 } from '#lib/server/band/rider-service.js';
 import { riderElementsDraftSchema } from '#lib/types/rider.js';
-import { riderMonitorFormats, RIDER_MAX_ELEMENTS, RIDER_NOTES_MAX } from '#lib/config.js';
+import {
+	riderMonitorFormats,
+	RIDER_MAX_ELEMENTS,
+	RIDER_MAX_OUTLETS,
+	RIDER_NOTES_MAX
+} from '#lib/config.js';
 import { config } from '#lib/server/site-config/site-config-service.js';
 
 /**
@@ -236,7 +242,8 @@ export const saveRiderPlacements = form(
 				z.object({
 					elementId: z.string().min(1),
 					x: z.number().nullable(),
-					y: z.number().nullable()
+					y: z.number().nullable(),
+					outlets: z.number().int().min(0).max(RIDER_MAX_OUTLETS).optional()
 				})
 			)
 			.max(RIDER_MAX_ELEMENTS);
@@ -249,6 +256,39 @@ export const saveRiderPlacements = form(
 				band.id,
 				{ userId: user.id, isAdmin: role === 'owner' || role === 'admin' },
 				placements.data
+			);
+		} catch (err) {
+			mapDomainError(err);
+		}
+
+		await getBandRiderPage(band.id).refresh();
+		return { success: true };
+	}
+);
+
+/**
+ * A member's chair and music stand, from the stage plot tab.
+ *
+ * Guarded at `member`, with the target checked in the service: your own corner,
+ * or any roster member's if you are an owner or admin. It writes only the seat
+ * rows, so it cannot reach a channel.
+ */
+export const saveRiderStageNeeds = form(
+	z.object({
+		bandId: bandIdField,
+		targetUserId: z.string().min(1),
+		chair: z.boolean().default(false),
+		musicStand: z.boolean().default(false)
+	}),
+	async (data) => {
+		const { user, group: band, role } = await requireGroupRole({ id: data.bandId }, 'member');
+
+		try {
+			await saveStageNeeds(
+				band.id,
+				{ userId: user.id, isAdmin: role === 'owner' || role === 'admin' },
+				data.targetUserId,
+				{ chair: data.chair, musicStand: data.musicStand }
 			);
 		} catch (err) {
 			mapDomainError(err);

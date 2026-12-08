@@ -32,6 +32,7 @@ const {
 	deliverPosterArt,
 	listRequests,
 	livePosterRequests,
+	liveRiderRequests,
 	promotePosterArt,
 	requestArtifact,
 	requestableActs,
@@ -300,6 +301,42 @@ describe('poster art', () => {
 
 		await cancelArtifactRequest(req.id);
 		expect(await livePosterRequests(ARTIST)).toEqual([]);
+	});
+});
+
+describe('live rider asks', () => {
+	const day = 86_400;
+	const now = Math.floor(Date.now() / 1000);
+	const show = (id: string, title: string, startsAt: number) =>
+		sqlite.exec(
+			`insert into event_listing (id, title, starts_at, ends_at, created_by_user_id)
+			 values ('${id}', '${title}', ${startsAt}, ${startsAt + 7200}, 'u-1')`
+		);
+
+	it('lists upcoming tech rider asks, soonest first, and nothing else', async () => {
+		show('evt-late', 'Late Show', now + 20 * day);
+		show('evt-soon', 'Soon Show', now + 5 * day);
+		show('evt-past', 'Old Show', now - 5 * day);
+		show('evt-epk', 'Press Show', now + 6 * day);
+		show('evt-off', 'Called Off', now + 7 * day);
+		for (const eventId of ['evt-late', 'evt-soon', 'evt-past', 'evt-off']) {
+			await requestArtifact({ eventId, entryId: ENTRY, artifact: 'tech_rider' });
+		}
+		await requestArtifact({ eventId: 'evt-epk', entryId: ENTRY, artifact: 'epk' });
+		const [off] = await listRequests('evt-off');
+		await cancelArtifactRequest(off.id);
+
+		const asks = await liveRiderRequests(ENTRY);
+		expect(asks.map((a) => a.eventId)).toEqual(['evt-soon', 'evt-late']);
+	});
+
+	it('leaves out asks made of another listing', async () => {
+		show('evt-soon', 'Soon Show', now + 5 * day);
+		sqlite.exec(
+			`insert into directory_entry (id, name, visibility) values ('entry-2', 'Other', 'public')`
+		);
+		await requestArtifact({ eventId: 'evt-soon', entryId: 'entry-2', artifact: 'tech_rider' });
+		expect(await liveRiderRequests(ENTRY)).toEqual([]);
 	});
 });
 
