@@ -6,6 +6,7 @@ export { default as NoShowReservationAction } from './NoShowReservationAction.sv
 export { default as CashReceivedAction } from './CashReceivedAction.svelte';
 export { default as CompReservationAction } from './CompReservationAction.svelte';
 export { default as RefundReservationAction } from './RefundReservationAction.svelte';
+export { default as RefundGiftAction } from './RefundGiftAction.svelte';
 export { default as PayReservationAction } from './PayReservationAction.svelte';
 
 // Series

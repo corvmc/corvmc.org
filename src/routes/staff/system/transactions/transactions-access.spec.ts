@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getStaffCredits, getStaffPayments } from '#lib/remote/users.remote.js';
+import { getStaffGifts } from '#lib/remote/membership-gift.remote.js';
 import { filterNavItems, systemNavItems } from '../../nav-items';
 import { visibleViews } from '../../views';
 import { transactionViews } from './views';
@@ -37,9 +38,9 @@ describe('tabs', () => {
 	it.each([
 		[
 			[FINANCE, CREDIT],
-			['payments', 'credits']
+			['payments', 'credits', 'gifts']
 		],
-		[[FINANCE], ['payments']],
+		[[FINANCE], ['payments', 'gifts']],
 		[[CREDIT], ['credits']],
 		[[], []]
 	])('holding %j shows %j', (held, keys) => {
@@ -63,6 +64,13 @@ describe('remotes', () => {
 	it('refuses credits to someone holding only finance.read', async () => {
 		auth.held = [FINANCE];
 		await expect((getStaffCredits as never as (f: object) => unknown)({})).rejects.toMatchObject({
+			status: 403
+		});
+	});
+
+	it('refuses gifts to someone holding only credit.read', async () => {
+		auth.held = [CREDIT];
+		await expect((getStaffGifts as never as (f: object) => unknown)({})).rejects.toMatchObject({
 			status: 403
 		});
 	});

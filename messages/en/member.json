@@ -1129,5 +1129,8 @@
 	"member_membership_gifts_amount_label": "Amount",
 	"member_membership_gifts_months_label": "Months",
 	"member_membership_gifts_date_label": "Date",
-	"member_membership_gifts_refunded_label": "Refunded"
+	"member_membership_gifts_refunded_label": "Refunded",
+	"member_membership_gift_credit_text": "{amount} of gift credit left.",
+	"member_membership_gift_credit_until_text": "{amount} of gift credit left, enough to cover your contribution until {date}.",
+	"member_membership_gift_credit_card_text": "After that, add a card to keep your membership going."
 }

@@ -137,6 +137,7 @@ const ACTIONS: Record<AuditAction, [Area, string]> = {
 	'event.tickets_comped': ['Events and shows', 'Tickets comped'],
 	'event.door_cash_sale': ['Events and shows', 'Door cash sale'],
 	'music_purchase.refunded': ['Programs and access', 'Music purchase refunded'],
+	'membership_gift.refunded': ['Programs and access', 'Membership gift refunded'],
 	'production.expense_removed': ['Events and shows', 'Show expense removed'],
 	'classified.visibility_changed': ['Records and settings', 'Classified visibility changed'],
 	'suggestion.visibility_changed': ['Projects', 'Suggestion visibility changed'],
@@ -671,6 +672,8 @@ export function summarizeAuditEntry(entry: AuditEntry): string {
 			return `Took ${formatCents(entry.details.amountCents)} cash for ${plural(entry.details.quantity, 'ticket')}`;
 		case 'music_purchase.refunded':
 			return `Refunded a ${formatCents(entry.details.amountCents)} purchase of “${entry.details.releaseTitle}”`;
+		case 'membership_gift.refunded':
+			return `Refunded a ${formatCents(entry.details.amountCents)} membership gift from ${entry.details.gifterName}`;
 		case 'production.expense_removed':
 			return `Removed the ${formatCents(entry.details.amountCents)} expense “${entry.details.label}”`;
 		case 'classified.visibility_changed':

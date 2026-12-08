@@ -705,12 +705,13 @@ each request twice.
 
 Failure signatures by symptom:
 
-| Symptom                                     | First place to look                                                                                                                                                |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Paid but not confirmed (reservation/ticket) | Stripe → webhook deliveries; Sentry `stage: 'handler'`. See [workflows §1/§5](../development/business-workflows.md).                                               |
-| Credits missing after renewal               | Stripe `invoice.paid` delivery; `creditTransaction` ledger. [Workflows §3](../development/business-workflows.md#3-membership-signup-subscription-monthly-credits). |
-| Reservations stuck / reminders silent       | Sentry → Insights → Crons (missed/failed monitors), then Cloudflare cron events and the endpoint's JSON result (§5).                                               |
-| Sign-in failures for old accounts           | Sentry `auth.bcrypt_migration` events; is the legacy Laravel server up? (see §6)                                                                                   |
-| Emails not arriving                         | Postmark activity stream (transactional vs broadcast), then Sentry.                                                                                                |
-| Site-wide 500s right after a deploy         | `wrangler tail`; consider `wrangler rollback`; check whether a migration ran.                                                                                      |
-| Feature "missing" in production             | Its switch in `surfaces` (`src/lib/config.ts`) is off. Turning it on is a code change and a deploy.                                                                |
+| Symptom                                     | First place to look                                                                                                                                                                                             |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Paid but not confirmed (reservation/ticket) | Stripe → webhook deliveries; Sentry `stage: 'handler'`. See [workflows §1/§5](../development/business-workflows.md).                                                                                            |
+| Refund a membership gift                    | `/staff/system/transactions/gifts`, Refund on the row (`finance.refund`). Running it again does nothing. [Workflows §3](../development/business-workflows.md#3-membership-signup-subscription-monthly-credits). |
+| Credits missing after renewal               | Stripe `invoice.paid` delivery; `creditTransaction` ledger. [Workflows §3](../development/business-workflows.md#3-membership-signup-subscription-monthly-credits).                                              |
+| Reservations stuck / reminders silent       | Sentry → Insights → Crons (missed/failed monitors), then Cloudflare cron events and the endpoint's JSON result (§5).                                                                                            |
+| Sign-in failures for old accounts           | Sentry `auth.bcrypt_migration` events; is the legacy Laravel server up? (see §6)                                                                                                                                |
+| Emails not arriving                         | Postmark activity stream (transactional vs broadcast), then Sentry.                                                                                                                                             |
+| Site-wide 500s right after a deploy         | `wrangler tail`; consider `wrangler rollback`; check whether a migration ran.                                                                                                                                   |
+| Feature "missing" in production             | Its switch in `surfaces` (`src/lib/config.ts`) is off. Turning it on is a code change and a deploy.                                                                                                             |

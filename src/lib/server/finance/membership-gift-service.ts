@@ -1,18 +1,20 @@
 import type Stripe from 'stripe';
-import { and, desc, eq, ne } from 'drizzle-orm';
+import { and, count, desc, eq, ne } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { user } from '#lib/server/db/schema/authentication.js';
 import { membershipGift, membershipGiftLink } from '#lib/server/db/schema/membership-gift.js';
 import { stripe } from '#lib/server/stripe.js';
 import { DomainError } from '#lib/server/domain-error.js';
 import { captureException } from '#lib/server/sentry.js';
+import { paginate, type PaginationInput } from '#lib/server/db/paginate.js';
+import { recordAuditEntry, memberSubject } from '#lib/server/audit/audit-service.js';
 import { domainEvents } from '#lib/server/event-bus/event-bus.js';
 import { calculateProcessingFee } from '#lib/finance/fees.js';
 import { checkout } from './payment-service';
 import { ensureStripeCustomer } from './stripe-customer-service';
 import { getProductConfig, getStripeProductId } from './product-config-service';
 import { getMemberSubscription, isSustainingMember } from './subscription-service';
-import { listForSubject, recordEntries } from './financial-entry-service';
+import { listForSubject, recordEntries, reverseEntriesForSubject } from './financial-entry-service';
 
 /**
  * Membership gifts (#3464). One person pays once, with no account, and the
@@ -429,4 +431,178 @@ async function createGiftSubscription(
 		},
 		{ idempotencyKey: `gift-sub:${gift.id}` }
 	);
+}
+
+// ---------------------------------------------------------------------------
+// What is left
+// ---------------------------------------------------------------------------
+
+/** Stripe keeps credit as a negative balance; this is the credit as a positive amount. */
+async function creditCents(customerId: string): Promise<number> {
+	const customer = await stripe.customers.retrieve(customerId);
+	if ('deleted' in customer && customer.deleted) return 0;
+	return Math.max(0, -(customer.balance ?? 0));
+}
+
+/**
+ * The credit on the member's customer balance and the date it stops covering
+ * their contribution. Null when there is no Stripe customer or Stripe cannot
+ * be read, so the page can leave it out instead of failing.
+ */
+export async function getGiftCredit(
+	userId: string
+): Promise<{ creditCents: number; coversUntil: string | null } | null> {
+	const [row] = await db
+		.select({ stripeId: user.stripeId })
+		.from(user)
+		.where(eq(user.id, userId))
+		.limit(1);
+	if (!row?.stripeId) return null;
+	let credit: number;
+	try {
+		credit = await creditCents(row.stripeId);
+	} catch (err) {
+		captureException(err, { event: 'membership-gift.credit-read', userId });
+		return null;
+	}
+	if (credit <= 0) return { creditCents: 0, coversUntil: null };
+
+	const subscription = await getMemberSubscription(userId);
+	if (!subscription) return { creditCents: credit, coversUntil: null };
+	// Each invoice draws one month's contribution, the next at the period's end.
+	const unitCents = (await getProductConfig('contribution')).unitAmountCents;
+	const monthlyCents = (subscription.hoursPerReset / 2) * unitCents;
+	if (monthlyCents <= 0) return { creditCents: credit, coversUntil: null };
+	const months = Math.floor(credit / monthlyCents);
+	return {
+		creditCents: credit,
+		coversUntil: addMonths(new Date(subscription.creditsResetAt), months).toISOString()
+	};
+}
+
+// ---------------------------------------------------------------------------
+// Staff
+// ---------------------------------------------------------------------------
+
+/**
+ * Every gift that reached payment, newest first. The balance left is the
+ * recipient's, shared by all their gifts, so a row shows at most its own
+ * amount; a Stripe read that fails leaves it null.
+ */
+export async function listGiftsForStaff(input: PaginationInput) {
+	const paid = ne(membershipGift.status, 'pending');
+	const page = await paginate(
+		db
+			.select({
+				id: membershipGift.id,
+				gifterName: membershipGift.gifterName,
+				gifterEmail: membershipGift.gifterEmail,
+				recipientUserId: membershipGift.recipientUserId,
+				recipientName: user.name,
+				recipientStripeId: user.stripeId,
+				amountCents: membershipGift.amountCents,
+				monthsCovered: membershipGift.monthsCovered,
+				status: membershipGift.status,
+				paidAt: membershipGift.paidAt,
+				refundedAt: membershipGift.refundedAt
+			})
+			.from(membershipGift)
+			.innerJoin(user, eq(user.id, membershipGift.recipientUserId))
+			.where(paid)
+			.orderBy(desc(membershipGift.paidAt))
+			.$dynamic(),
+		db.select({ count: count() }).from(membershipGift).where(paid),
+		input
+	);
+
+	const credits = new Map<string, number | null>();
+	for (const g of page.rows) {
+		const id = g.recipientStripeId;
+		if (id && !credits.has(id)) credits.set(id, await creditCents(id).catch(() => null));
+	}
+	return {
+		...page,
+		rows: page.rows.map(({ recipientStripeId, ...g }) => {
+			const credit = recipientStripeId ? (credits.get(recipientStripeId) ?? null) : null;
+			const balanceLeftCents =
+				g.status === 'paid' && credit != null ? Math.min(g.amountCents, credit) : null;
+			return { ...g, balanceLeftCents };
+		})
+	};
+}
+
+/**
+ * Staff correction for a gift that should not have happened. Money already
+ * moved, so only a gift that is not paid refuses. Every step repeats safely
+ * and the status flips last, so a run that failed part-way is finished by
+ * the next: the charge once (it says what is outstanding, and the Stripe key
+ * repeats), the unspent credit taken back, a subscription the gift made
+ * ended. Only the call that wins the status claim writes ledger and audit.
+ */
+export async function refundGift(giftId: string): Promise<void> {
+	const [gift] = await db
+		.select()
+		.from(membershipGift)
+		.where(eq(membershipGift.id, giftId))
+		.limit(1);
+	if (!gift) throw new MembershipGiftError('That gift does not exist', 404);
+	if (gift.status === 'refunded') return;
+	if (gift.status !== 'paid')
+		throw new MembershipGiftError('Only a paid gift can be refunded', 409);
+	if (!gift.paymentIntentId?.startsWith('pi_')) {
+		throw new MembershipGiftError('This gift has no Stripe payment on file to refund', 409);
+	}
+
+	const intent = await stripe.paymentIntents.retrieve(gift.paymentIntentId, {
+		expand: ['latest_charge']
+	});
+	const charge = typeof intent.latest_charge === 'object' ? intent.latest_charge : null;
+	const outstanding = (charge?.amount_captured ?? intent.amount) - (charge?.amount_refunded ?? 0);
+	if (intent.status === 'succeeded' && outstanding > 0) {
+		await stripe.refunds.create(
+			{ payment_intent: gift.paymentIntentId },
+			{ idempotencyKey: `gift-refund:${gift.id}` }
+		);
+	}
+
+	const [recipient] = await db
+		.select({ stripeId: user.stripeId })
+		.from(user)
+		.where(eq(user.id, gift.recipientUserId))
+		.limit(1);
+	if (recipient?.stripeId) {
+		// Credit that already paid an invoice stays spent: take back what is left, at most the gift.
+		const reverseCents = Math.min(gift.amountCents, await creditCents(recipient.stripeId));
+		if (reverseCents > 0) {
+			await stripe.customers.createBalanceTransaction(
+				recipient.stripeId,
+				{
+					amount: reverseCents,
+					currency: 'usd',
+					description: `Refund of membership gift from ${gift.gifterName}`,
+					metadata: { gift_id: gift.id }
+				},
+				{ idempotencyKey: `gift-refund-credit:${gift.id}` }
+			);
+		}
+	}
+
+	if (gift.subscriptionId) {
+		const subscription = await stripe.subscriptions.retrieve(gift.subscriptionId);
+		if (subscription.status !== 'canceled') await stripe.subscriptions.cancel(gift.subscriptionId);
+	}
+
+	const claimed = await db
+		.update(membershipGift)
+		.set({ status: 'refunded', refundedAt: new Date() })
+		.where(and(eq(membershipGift.id, gift.id), eq(membershipGift.status, 'paid')))
+		.returning({ id: membershipGift.id });
+	if (claimed.length === 0) return;
+
+	await reverseEntriesForSubject('membership', gift.id);
+	await recordAuditEntry({
+		action: 'membership_gift.refunded',
+		subject: await memberSubject(gift.recipientUserId),
+		details: { giftId: gift.id, gifterName: gift.gifterName, amountCents: gift.amountCents }
+	});
 }

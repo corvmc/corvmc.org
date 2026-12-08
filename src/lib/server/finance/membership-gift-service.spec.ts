@@ -25,6 +25,12 @@ vi.mock('./product-config-service', () => ({
 	getStripeProductId: async () => 'prod_contribution'
 }));
 
+const recordAuditEntry = vi.fn(async () => undefined);
+vi.mock('#lib/server/audit/audit-service.js', () => ({
+	recordAuditEntry: (...a: unknown[]) => (recordAuditEntry as (...x: unknown[]) => unknown)(...a),
+	memberSubject: async (id: string) => ({ type: 'user', id, label: null })
+}));
+
 const emit = vi.fn(async () => undefined);
 vi.mock('#lib/server/event-bus/event-bus.js', () => ({
 	domainEvents: { emit: (...a: unknown[]) => (emit as (...x: unknown[]) => unknown)(...a) }
@@ -53,6 +59,9 @@ const {
 	startGiftCheckout,
 	fulfillMembershipGift,
 	listGiftsForRecipient,
+	listGiftsForStaff,
+	getGiftCredit,
+	refundGift,
 	addMonths,
 	MembershipGiftError
 } = await import('./membership-gift-service');
@@ -349,6 +358,153 @@ describe('fulfilling a paid gift', () => {
 		await fulfillMembershipGift({ ...session, id: 'cs_unknown' });
 		expect(captureException).toHaveBeenCalledOnce();
 		expect(emit).not.toHaveBeenCalled();
+	});
+});
+
+/** A paid gift to `rec`, delivered once. */
+async function paidGift(recipient = 'rec', amountCents = 6000, sustaining = true) {
+	member(recipient, { sustaining });
+	const link = await createOrRotateLink(recipient, 1000);
+	const made = await gift(link.token, amountCents);
+	await fulfillMembershipGift(made.session);
+	return made;
+}
+
+const balanceOf = async (userId: string) => {
+	const customer = await stripe.customers.retrieve(customerFor(userId));
+	return 'balance' in customer ? customer.balance : null;
+};
+
+describe('refunding a gift', () => {
+	it('refunds the charge once and takes back the credit once, however often it is run', async () => {
+		const { giftId } = await paidGift();
+		const refunds = vi.spyOn(stripe.refunds, 'create');
+		const credits = vi.spyOn(stripe.customers, 'createBalanceTransaction');
+
+		await refundGift(giftId);
+		await refundGift(giftId);
+
+		expect(refunds).toHaveBeenCalledOnce();
+		expect(credits).toHaveBeenCalledOnce();
+		expect(credits).toHaveBeenCalledWith(
+			customerFor('rec'),
+			expect.objectContaining({ amount: 6000 }),
+			expect.objectContaining({ idempotencyKey: `gift-refund-credit:${giftId}` })
+		);
+		expect(await balanceOf('rec')).toBe(0);
+		expect(row(giftId)).toMatchObject({ status: 'refunded' });
+		expect(row(giftId).refunded_at).toBeTruthy();
+		expect(recordAuditEntry).toHaveBeenCalledOnce();
+		expect(recordAuditEntry).toHaveBeenCalledWith(
+			expect.objectContaining({
+				action: 'membership_gift.refunded',
+				details: { giftId, gifterName: 'Pat Parent', amountCents: 6000 }
+			})
+		);
+	});
+
+	it('reverses every ledger row exactly once, so the gift nets to nothing', async () => {
+		const { giftId } = await paidGift();
+
+		await refundGift(giftId);
+		await refundGift(giftId);
+
+		const rows = ledger(giftId);
+		expect(rows).toHaveLength(4);
+		expect(rows.reduce((sum, r) => sum + (r.amount_cents as number), 0)).toBe(0);
+	});
+
+	it('takes back only what is unspent when an invoice has already drawn on the credit', async () => {
+		const { giftId } = await paidGift();
+		// An invoice for $20 paid from the balance.
+		await stripe.customers.createBalanceTransaction(customerFor('rec'), {
+			amount: 2000,
+			currency: 'usd'
+		});
+
+		await refundGift(giftId);
+
+		expect(await balanceOf('rec')).toBe(0);
+	});
+
+	it('does not refund the charge again when a failed run had already refunded it', async () => {
+		const { giftId, session } = await paidGift();
+		await stripe.refunds.create({ payment_intent: session.payment_intent as string });
+		const refunds = vi.spyOn(stripe.refunds, 'create');
+
+		await refundGift(giftId);
+
+		expect(refunds).not.toHaveBeenCalled();
+		expect(row(giftId)).toMatchObject({ status: 'refunded' });
+		expect(await balanceOf('rec')).toBe(0);
+	});
+
+	it('ends the subscription the gift started, and leaves a member own subscription alone', async () => {
+		const { giftId } = await paidGift('new', 3000, false);
+		const subscriptionId = row(giftId).subscription_id as string;
+		expect(subscriptionId).toBeTruthy();
+
+		await refundGift(giftId);
+
+		expect((await stripe.subscriptions.retrieve(subscriptionId)).status).toBe('canceled');
+		const cancel = vi.spyOn(stripe.subscriptions, 'cancel');
+		const own = await paidGift('sus');
+		await refundGift(own.giftId);
+		expect(cancel).not.toHaveBeenCalled();
+	});
+
+	it('refuses a gift nobody paid for, and one that does not exist', async () => {
+		member('rec');
+		const link = await createOrRotateLink('rec', 1000);
+		const { giftId } = await gift(link.token);
+
+		await expect(refundGift(giftId)).rejects.toMatchObject({ httpStatus: 409 });
+		await expect(refundGift('nope')).rejects.toMatchObject({ httpStatus: 404 });
+		expect(row(giftId).status).toBe('pending');
+		expect(recordAuditEntry).not.toHaveBeenCalled();
+	});
+});
+
+describe('the credit a member has left', () => {
+	it('is the balance, and runs out the months it covers after the next invoice', async () => {
+		await paidGift('rec', 6000);
+
+		// $25 a month: two invoices fit in $60, the first one due at the period end.
+		expect(await getGiftCredit('rec')).toEqual({
+			creditCents: 6000,
+			coversUntil: '2027-02-08T12:00:00.000Z'
+		});
+	});
+
+	it('is null for a member with no Stripe customer', async () => {
+		member('plain');
+
+		expect(await getGiftCredit('plain')).toBeNull();
+	});
+});
+
+describe('the staff list', () => {
+	it('shows paid and refunded gifts, not abandoned checkouts, with the balance left per gift', async () => {
+		const a = await paidGift('rec', 6000);
+		member('other');
+		const link = await createOrRotateLink('other', 1000);
+		await gift(link.token);
+		await refundGift(a.giftId);
+		const b = await paidGift('rec2', 3000);
+
+		const { rows, pagination } = await listGiftsForStaff({});
+
+		expect(pagination.total).toBe(2);
+		expect(rows.find((r) => r.id === a.giftId)).toMatchObject({
+			status: 'refunded',
+			balanceLeftCents: null,
+			gifterName: 'Pat Parent',
+			recipientName: 'Member rec'
+		});
+		expect(rows.find((r) => r.id === b.giftId)).toMatchObject({
+			status: 'paid',
+			balanceLeftCents: 3000
+		});
 	});
 });
 

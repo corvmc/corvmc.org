@@ -740,6 +740,10 @@
 		"panel": "staff"
 	},
 	{
+		"route": "/staff/system/transactions/gifts",
+		"panel": "staff"
+	},
+	{
 		"route": "/staff/system/transactions/payments",
 		"panel": "staff"
 	},

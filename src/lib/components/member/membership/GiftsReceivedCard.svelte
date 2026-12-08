@@ -4,6 +4,7 @@
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { formatCents, formatMonthDayYear } from '#lib/utils/format.js';
+	import GiftCredit from './GiftCredit.svelte';
 	import { listMyGifts } from '#lib/remote/membership-gift.remote.js';
 
 	const gifts = $derived(await listMyGifts());
@@ -16,6 +17,11 @@
 			description={m.member_membership_gifts_empty_body()}
 		/>
 	{:else}
+		<!-- Its own boundary: a Stripe read must not hold the gifts back. -->
+		<svelte:boundary pending={null}>
+			<GiftCredit />
+			{#snippet failed()}{/snippet}
+		</svelte:boundary>
 		<div class="overflow-x-auto">
 			<table class="table">
 				<thead>

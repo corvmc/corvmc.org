@@ -534,6 +534,36 @@ Subscription/Invoice objects.
 - **Wrong credit amount when member covers fees** → the fee line was mistaken for the
   contribution line; that's exactly what `findContributionLine()` guards against.
 
+### Membership gifts (#3464)
+
+A member's gift link (`membership_gift_link`) takes a payment from someone with no account. The
+gifter pays once through guest Checkout; the webhook claims the `pending` `membership_gift` row
+(`fulfillMembershipGift`, `finance/membership-gift-service.ts`) and credits the recipient's Stripe
+customer balance. Each contribution invoice draws the balance down before a card is charged, so
+`invoice.paid` allocates full hours for a $0.00 card charge. A recipient with no subscription gets
+one that ends where the balance runs out (`cancel_at`). The gift is booked as membership revenue
+when paid, with its card fee; later invoices paid from balance book only what the card paid.
+A gift cannot be declined.
+
+**Refund (staff, `finance.refund`).** `refundGift` refunds the gifter's charge, takes back the
+unspent credit (at most the gift; credit an invoice already drew stays spent), ends a subscription
+the gift made, flips the gift to `refunded` and reverses its ledger rows, then writes
+`membership_gift.refunded`. Each Stripe call is safe to repeat and the status flips last, so a
+run that failed part-way is finished by running it again; only the call that wins the status
+claim writes the ledger and audit rows. The gifts list is the `gifts` tab of Transactions.
+The Membership page reads credit left and the date it covers until through `getMyGiftCredit`, a
+query of its own, so a Stripe outage leaves the page up.
+
+- Not a decline, because the money is paid for a service and booked as membership revenue
+  when paid (owner, #3464).
+- Not a part refund, because a gift is a mistake corrected whole; credit an invoice has spent is
+  the member's.
+- Credit left on the page counts months by the current contribution: a gift to a sustaining member
+  covers `floor(credit / monthly)` invoices after the next one is due.
+- **Gift paid but no credit** → `membership_gift` row still `pending` or no
+  `balance_transaction_id`: re-send `checkout.session.completed`; every step resumes where it
+  stopped.
+
 ---
 
 ## 4. Bands: creation, invitations, premium pages
