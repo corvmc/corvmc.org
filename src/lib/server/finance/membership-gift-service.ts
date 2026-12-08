@@ -296,15 +296,11 @@ async function loadGift(checkoutSessionId: string) {
 }
 
 /**
- * `checkout.session.completed` for a gift.
- *
- * The webhook route does not dedupe by event id, so every write has its own
- * guard and a redelivery, or a retry after a partial failure, resumes at
- * whichever step is still empty: the conditional claim (`pending` to `paid`),
- * the balance credit (a stored id, and Stripe key `gift-credit:<id>`), the
- * subscription (a stored id, and key `gift-sub:<id>`), and the ledger rows
- * (read by subject). The recipient is told by the call that writes the ledger,
- * the last step, so a redelivery after success sends nothing.
+ * `checkout.session.completed` for a gift. The webhook route does not dedupe by
+ * event id, so every write has its own guard and a redelivery resumes at the
+ * first empty step: the `pending` to `paid` claim, the balance credit and the
+ * subscription (stored ids, Stripe keys `gift-credit:<id>`, `gift-sub:<id>`),
+ * then the ledger rows. The call that writes the ledger tells the recipient.
  */
 export async function fulfillMembershipGift(session: Stripe.Checkout.Session): Promise<void> {
 	if (session.metadata?.type !== GIFT_CHECKOUT_TYPE) return;
