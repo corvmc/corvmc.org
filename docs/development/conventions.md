@@ -846,7 +846,9 @@ because there is no backlog left to grandfather — so any warning is one the ch
 `Lint (changed)` catches it on the PR rather than after the merge. A change to a formatter input
 (`package.json`, `pnpm-lock.yaml`, `.prettierrc`, `.prettierignore`, `scripts/lint-changed.sh`)
 makes `Lint (changed)` run prettier across the whole tree, because a formatter bump reformats files
-no PR touched (#3407). ESLint stays per file. A change to a `messages/**/*.json` catalog runs
+no PR touched (#3407). ESLint stays per file, except when the diff touches `eslint.config.js`, an
+`eslint-rules/*.js` file, or an `eslint`, `typescript-eslint` or `eslint-plugin-*` line in
+`package.json` or `pnpm-lock.yaml`: then it runs `eslint .` (#3467). A change to a `messages/**/*.json` catalog runs
 `message-copy.spec.ts` and `message-key-roles.spec.ts` (about 15 seconds), the two specs that fail
 the unit shard on a key without its role suffix or an unused key (#3435). A change under `docs/`, `src/content/help/`, `scripts/docs/` or
 `scripts/seed-dev.ts`, or to a source file its symbol check reads, runs
