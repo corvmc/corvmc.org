@@ -76,7 +76,7 @@ export async function getLinkByToken(token: string) {
  * The amount a new link measures gifts in: the member's current contribution,
  * else one unit of the contribution product (the sliding scale's minimum).
  */
-async function defaultMonthlyCents(userId: string): Promise<number> {
+export async function defaultMonthlyCents(userId: string): Promise<number> {
 	const subscription = await getMemberSubscription(userId);
 	const unit = (await getProductConfig('contribution')).unitAmountCents;
 	const hours = subscription?.hoursPerReset;

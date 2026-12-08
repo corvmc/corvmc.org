@@ -1,9 +1,1 @@
-[
-	"src/lib/server/site-config/site-config-service.ts → clearSiteConfigMemo",
-	"src/lib/server/finance/membership-gift-service.ts → getLinkForMember",
-	"src/lib/server/finance/membership-gift-service.ts → createOrRotateLink",
-	"src/lib/server/finance/membership-gift-service.ts → setLinkMonthlyCents",
-	"src/lib/server/finance/membership-gift-service.ts → revokeLink",
-	"src/lib/server/finance/membership-gift-service.ts → listGiftsForRecipient",
-	"src/lib/server/finance/membership-gift-service.ts → startGiftCheckout"
-]
+["src/lib/server/site-config/site-config-service.ts → clearSiteConfigMemo"]

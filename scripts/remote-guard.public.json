@@ -47,6 +47,8 @@
 	"src/lib/remote/market.remote.ts#getVendorFeePage": "The vendor id is the bearer (#1502).",
 	"src/lib/remote/market.remote.ts#payVendorFeeForm": "The vendor id is the bearer (#1502).",
 	"src/lib/remote/market.remote.ts#submitVendorApplicationForm": "Public vendor application form; Turnstile-checked.",
+	"src/lib/remote/membership-gift.remote.ts#getGiftPage": "The gift link token is the bearer; an unknown or turned-off token is a 404 and only the recipient's display name returns.",
+	"src/lib/remote/membership-gift.remote.ts#startGift": "The gift link token is the bearer; the gifter has no account. Turnstile-checked and rate-limited.",
 	"src/lib/remote/marketing.remote.ts#confirmUnsubscribe": "The signed unsubscribe token is the bearer.",
 	"src/lib/remote/marketing.remote.ts#confirmUnsubscribeAll": "The signed unsubscribe token is the bearer.",
 	"src/lib/remote/marketing.remote.ts#getPublicAudienceBySlug": "Public opt-in audience page.",
