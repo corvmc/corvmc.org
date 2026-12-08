@@ -26,6 +26,8 @@
 		saveVolunteerInterests
 	} from '#lib/remote/volunteer.remote.js';
 
+	const interestsForm = saveVolunteerInterests.for('interests');
+
 	// One query rather than three. Not `{#await}`: a refresh would re-pend it and
 	// remount the form mid-edit.
 	const pageData = new Latest(() => getVolunteerInterestsPage());
@@ -72,12 +74,12 @@
 						has not asked to leave.
 					-->
 						<Form
-							remote={saveVolunteerInterests}
+							remote={interestsForm}
 							onsuccess={onboarding ? () => goto(resolve('member/volunteer')) : undefined}
 							successToast={m.member_volunteer_interests_success_toast()}
 						>
 							<InterestFields
-								fields={saveVolunteerInterests.fields}
+								fields={interestsForm.fields}
 								{roleOptions}
 								selected={myInterests}
 								availability={me.availability}

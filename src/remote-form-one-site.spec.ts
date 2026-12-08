@@ -9,24 +9,6 @@ import { readFileSync, globSync } from 'node:fs';
  * site takes its own instance with `.for(key)`. Props are not followed.
  */
 
-/** Existing shared sites, each with the issue that keys them. */
-const KNOWN: Record<string, string> = {
-	'projects#setProjectStatusForm': '#3340',
-	'marketing#updateAudience': '#3340',
-	'inventory#checkoutLoanForm': '#3340',
-	'sponsors#createSponsorship': '#3340',
-	'event-photos#uploadEventPhotos': '#3340',
-	'market#openMarketDayForm': '#3340',
-	'productions#askForArtifact': '#3340',
-	'volunteer#saveVolunteerInterests': '#3340',
-	'reservations#confirmWaitlisted': '#3340',
-	'productions#createShow': '#3340',
-	'events#claimFreeTicket': '#3340',
-	'events#purchaseTickets': '#3340',
-	'marketing#subscribeToAudience': '#3340',
-	'bands#setBandTier': '#3340'
-};
-
 const IMPORT = /import\s*{([^}]+)}\s*from\s*['"][^'"]*?([\w-]+)\.remote(?:\.js)?['"]/g;
 const ATTACH = /\b(?:remote|action)=\{([^}]*)\}/g;
 
@@ -62,14 +44,10 @@ describe('a remote form is attached bare at one site at most', () => {
 
 	it('keys every other site with .for(key)', () => {
 		const shared = [...sites].filter(([, files]) => files.length > 1);
-		const unlisted = shared.filter(([key]) => !(key in KNOWN));
 		expect(
-			unlisted.map(([key, files]) => `${key}: ${files.join(', ')}`),
+			shared.map(([key, files]) => `${key}: ${files.join(', ')}`),
 			'These remote forms are attached bare at more than one site. Give each extra site ' +
 				'its own instance with `.for(key)`, reading its fields from that instance too.'
 		).toEqual([]);
-
-		const stale = Object.keys(KNOWN).filter((key) => (sites.get(key)?.length ?? 0) < 2);
-		expect(stale, 'Keyed now; delete these from KNOWN.').toEqual([]);
 	});
 });

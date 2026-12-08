@@ -30,6 +30,8 @@
 		as: (_type: 'hidden', value: string) => ({ type: 'hidden', name: 'entryId', value })
 	};
 
+	const commissionForm = askForArtifact.for('commission');
+
 	let {
 		eventId,
 		eventTitle,
@@ -92,7 +94,7 @@
 			{/if}
 			<!-- An artist is never on the bill, so this searches every listing. -->
 			<Action
-				action={askForArtifact}
+				action={commissionForm}
 				label={m.staff_events_id_production_artifact_requests_panel_commissio_label()}
 				variant="ghost"
 				size="sm"
@@ -104,8 +106,8 @@
 				onsuccess={onchange}
 			>
 				{#snippet form()}
-					<input {...askForArtifact.fields.eventId.as('hidden', eventId)} />
-					<input {...askForArtifact.fields.artifact.as('hidden', 'poster_art')} />
+					<input {...commissionForm.fields.eventId.as('hidden', eventId)} />
+					<input {...commissionForm.fields.artifact.as('hidden', 'poster_art')} />
 					<MemberPicker
 						field={artistField}
 						label={m.staff_events_id_production_artifact_requests_panel_artist_label()}
@@ -113,7 +115,7 @@
 						search={(q) => searchAskableListings(q)}
 					/>
 					<FormField
-						field={askForArtifact.fields.dueDate}
+						field={commissionForm.fields.dueDate}
 						label={m.staff_due_label()}
 						type="date"
 						description={m.staff_events_id_production_artifact_requests_panel_when_art_body()}

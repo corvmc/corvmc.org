@@ -36,8 +36,10 @@
 
 	const params = routeParams('id');
 
-	const { fields } = purchaseTickets;
-	const rsvpFields = claimFreeTicket.fields;
+	const purchaseForm = purchaseTickets.for('member');
+	const claimForm = claimFreeTicket.for('member');
+	const { fields } = purchaseForm;
+	const rsvpFields = claimForm.fields;
 	const rsvpToEventFields = rsvpToEvent.fields;
 	const cancelRsvpFields = cancelRsvp.fields;
 
@@ -246,7 +248,7 @@
 					{:else if !data.myTicket}
 						{#if isFreeEvent}
 							<Action
-								action={claimFreeTicket}
+								action={claimForm}
 								label={m.member_events_id_get_free_ticket_label()}
 								modalTitle={m.member_events_id_get_free_ticket_title()}
 								submitLabel={m.member_events_id_get_label({
@@ -262,20 +264,20 @@
 
 									<Field
 										label={m.member_events_id_number_spots_label()}
-										field={claimFreeTicket.fields.quantity}
+										field={claimForm.fields.quantity}
 										type="select"
 										options={quantityOptions}
 										bind:value={quantity}
 									/>
 
 									<Field
-										field={claimFreeTicket.fields.attendeeName}
+										field={claimForm.fields.attendeeName}
 										type="text"
 										label={m.member_name_label()}
 										bind:value={attendeeName}
 									/>
 									<Field
-										field={claimFreeTicket.fields.attendeeEmail}
+										field={claimForm.fields.attendeeEmail}
 										type="email"
 										label={m.member_email_label()}
 										bind:value={attendeeEmail}
@@ -284,7 +286,7 @@
 							</Action>
 						{:else}
 							<Action
-								action={purchaseTickets}
+								action={purchaseForm}
 								label={m.member_events_id_get_tickets_label()}
 								modalTitle={m.member_events_id_get_tickets_title()}
 								submitLabel={chargeCents === 0
@@ -307,20 +309,20 @@
 
 									<Field
 										label={m.member_events_id_number_tickets_label()}
-										field={purchaseTickets.fields.quantity}
+										field={purchaseForm.fields.quantity}
 										type="select"
 										options={quantityOptions}
 										bind:value={quantity}
 									/>
 
 									<Field
-										field={purchaseTickets.fields.attendeeName}
+										field={purchaseForm.fields.attendeeName}
 										type="text"
 										label={m.member_name_label()}
 										bind:value={attendeeName}
 									/>
 									<Field
-										field={purchaseTickets.fields.attendeeEmail}
+										field={purchaseForm.fields.attendeeEmail}
 										type="email"
 										label={m.member_email_label()}
 										bind:value={attendeeEmail}

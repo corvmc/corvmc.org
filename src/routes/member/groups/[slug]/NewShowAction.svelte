@@ -10,11 +10,12 @@
 	 * Open a show, then land on its console. Creating it attaches this committee
 	 * to the show's project, so the console is theirs to work on from there.
 	 */
-	const fields = createShow.fields;
+	const showForm = createShow.for('group-page');
+	const fields = showForm.fields;
 </script>
 
 <Action
-	action={createShow}
+	action={showForm}
 	label={m.member_groups_slug_new_show_new_show_label()}
 	modalTitle={m.member_groups_slug_new_show_modal_title()}
 	submitLabel={m.member_open_label()}

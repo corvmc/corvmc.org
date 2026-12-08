@@ -40,6 +40,9 @@
 		getProgramGroups().then((rows) => (programs = rows));
 	});
 
+	const showForm = createShow.for('create-event-modal');
+	const eventForm = $derived(production ? showForm : createEvent);
+
 	async function handleSuccess(result?: { eventId?: string }) {
 		open = false;
 		resetForm();
@@ -62,7 +65,7 @@
 <Modal bind:open title={modalTitle} maxWidth="max-w-md" onclose={resetForm}>
 	<svelte:boundary>
 		<Form
-			remote={production ? createShow : createEvent}
+			remote={eventForm}
 			successToast={production
 				? m.events_create_event_modal_production_opened_toast()
 				: m.events_create_event_modal_event_created_toast()}
@@ -70,7 +73,7 @@
 			class="space-y-4"
 		>
 			<Field
-				field={(production ? createShow : createEvent).fields.title}
+				field={eventForm.fields.title}
 				type="text"
 				label={m.events_title_label()}
 				bind:value={title}
@@ -105,7 +108,7 @@
 				{/if}
 			{/if}
 			<Field
-				field={(production ? createShow : createEvent).fields.eventDate}
+				field={eventForm.fields.eventDate}
 				type="date"
 				label={m.events_date_label()}
 				bind:value={eventDate}
@@ -113,13 +116,13 @@
 
 			<div class="grid grid-cols-2 gap-4">
 				<Field
-					field={(production ? createShow : createEvent).fields.eventStartTime}
+					field={eventForm.fields.eventStartTime}
 					type="time"
 					label={m.events_start_time_label()}
 					bind:value={eventStartTime}
 				/>
 				<Field
-					field={(production ? createShow : createEvent).fields.eventEndTime}
+					field={eventForm.fields.eventEndTime}
 					type="time"
 					label={m.events_end_time_label()}
 					bind:value={eventEndTime}

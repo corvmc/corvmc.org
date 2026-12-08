@@ -26,6 +26,7 @@
 	const params = routeParams('id');
 
 	const { fields } = updateAudience;
+	const optInForm = updateAudience.for('opt-in');
 
 	let id = $derived(params.id);
 	const data = $derived(await getStaffAudienceDetail(id));
@@ -131,11 +132,11 @@
 					<BulkAddMembersAction audienceId={id} />
 
 					<Form
-						remote={updateAudience}
+						remote={optInForm}
 						successToast={m.staff_marketing_audiences_id_opt_setting_updated_toast()}
 					>
-						<input {...fields.id.as('hidden', id)} />
-						<input {...fields.allowOptIn.as('hidden', allowOptIn)} />
+						<input {...optInForm.fields.id.as('hidden', id)} />
+						<input {...optInForm.fields.allowOptIn.as('hidden', allowOptIn)} />
 						<label class="label cursor-pointer justify-start gap-3">
 							<input
 								type="checkbox"
