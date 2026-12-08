@@ -32,8 +32,10 @@
 					{:else}
 						<span
 							class="cursor-default truncate {last ? 'text-base-content/80' : ''}"
-							aria-current={last ? 'page' : undefined}>{crumb.label}</span
+							aria-current={last ? 'page' : undefined}
 						>
+							{crumb.label}
+						</span>
 					{/if}
 				</li>
 			{/each}

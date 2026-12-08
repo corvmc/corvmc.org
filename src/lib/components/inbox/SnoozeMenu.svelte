@@ -73,9 +73,9 @@
 				closeOnSelect={false}
 				onSelect={(e) => e.preventDefault()}
 			>
-				<span class="flex items-center gap-2"
-					><IconCalendar size={15} />{m.inbox_snooze_menu_pick_date_text()}</span
-				>
+				<span class="flex items-center gap-2">
+					<IconCalendar size={15} />{m.inbox_snooze_menu_pick_date_text()}
+				</span>
 				<input
 					type="date"
 					class="input w-32 input-xs"
@@ -88,9 +88,9 @@
 			<div class="my-1 border-t border-base-300"></div>
 
 			<DropdownMenu.Item class={itemClass} onSelect={onwait} data-testid="snooze-until-reply">
-				<span class="flex items-center gap-2"
-					><IconSend size={15} />{m.inbox_snooze_menu_when_they_reply_text()}</span
-				>
+				<span class="flex items-center gap-2">
+					<IconSend size={15} />{m.inbox_snooze_menu_when_they_reply_text()}
+				</span>
 			</DropdownMenu.Item>
 			<p class="px-3 pt-1 pb-1 text-subtle text-xs">
 				{m.inbox_snooze_menu_leaves_queue_now_comes_back_text()}

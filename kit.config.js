@@ -84,7 +84,10 @@ const config = {
 				'wasm-unsafe-eval',
 				'https://challenges.cloudflare.com',
 				'https://js.stripe.com',
-				'https://*.js.stripe.com'
+				'https://*.js.stripe.com',
+				// The userinfo-stripping script in app.html (Kit quotes the hash itself).
+				// src/app-html.spec.ts fails when the script changes and this does not.
+				'sha256-RZiNv5ZRxPIQEFuvr2hVWZrRGgbfRps1bWD1D/aXFzo='
 			],
 			// SSR still emits onload/onerror="this.__e=event" on an img, link,
 			// iframe, script or style that has a spread, a `use:` or an inline
@@ -93,11 +96,10 @@ const config = {
 			// inline handlers, because its nonce makes the browser ignore
 			// 'unsafe-inline' — this keeps that true if script-src ever allows it.
 			'script-src-attr': ['none'],
-			'style-src': ['self', 'unsafe-inline', 'https://fonts.googleapis.com'],
+			'style-src': ['self', 'unsafe-inline'],
 			'style-src-attr': ['unsafe-inline'],
-			'style-src-elem': ['self', 'unsafe-inline', 'https://fonts.googleapis.com'],
-			// gstatic serves the band-site theme fonts (BandSiteFonts.svelte).
-			'font-src': ['self', 'https://fonts.gstatic.com'],
+			'style-src-elem': ['self', 'unsafe-inline'],
+			'font-src': ['self'],
 			// Knowingly narrower than reality: js-xss's default whitelist lets
 			// user-authored content reference an <img> on any origin. Enforcing this
 			// breaks such an image rather than reporting it; no violation in the

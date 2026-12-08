@@ -38,34 +38,34 @@
 <div class="overflow-hidden rounded-lg border-[2.5px] border-base-300 bg-base-200">
 	<div class="grid grid-cols-2 divide-x divide-base-300 sm:grid-cols-4">
 		<div class="px-4 py-3 text-center">
-			<span class="block text-[.6rem] font-bold tracking-wide uppercase opacity-60"
-				>{msg.reservations_booking_policy_rate_text()}</span
-			>
+			<span class="block text-[.6rem] font-bold tracking-wide uppercase opacity-60">
+				{msg.reservations_booking_policy_rate_text()}
+			</span>
 			<span class="block text-lg font-bold">{fmtRate(policy.hourlyRateCents)}</span>
 		</div>
 		<div class="px-4 py-3 text-center">
-			<span class="block text-[.6rem] font-bold tracking-wide uppercase opacity-60"
-				>{msg.reservations_booking_policy_hours_text()}</span
-			>
-			<span class="block text-lg font-bold"
-				>{fmtHour(policy.operatingHoursStart)} – {fmtHour(policy.operatingHoursEnd)}</span
-			>
+			<span class="block text-[.6rem] font-bold tracking-wide uppercase opacity-60">
+				{msg.reservations_booking_policy_hours_text()}
+			</span>
+			<span class="block text-lg font-bold">
+				{fmtHour(policy.operatingHoursStart)} – {fmtHour(policy.operatingHoursEnd)}
+			</span>
 		</div>
 		<div class="px-4 py-3 text-center">
-			<span class="block text-[.6rem] font-bold tracking-wide uppercase opacity-60"
-				>{msg.reservations_booking_policy_length_text()}</span
-			>
-			<span class="block text-lg font-bold"
-				>{msg.reservations_booking_policy_hrs_text({
+			<span class="block text-[.6rem] font-bold tracking-wide uppercase opacity-60">
+				{msg.reservations_booking_policy_length_text()}
+			</span>
+			<span class="block text-lg font-bold">
+				{msg.reservations_booking_policy_hrs_text({
 					minDurationHours: policy.minDurationHours,
 					maxDurationHours: policy.maxDurationHours
-				})}</span
-			>
+				})}
+			</span>
 		</div>
 		<div class="px-4 py-3 text-center">
-			<span class="block text-[.6rem] font-bold tracking-wide uppercase opacity-60"
-				>{msg.reservations_booking_policy_notice_text()}</span
-			>
+			<span class="block text-[.6rem] font-bold tracking-wide uppercase opacity-60">
+				{msg.reservations_booking_policy_notice_text()}
+			</span>
 			<span class="block text-lg font-bold">{fmtNotice(policy.minAdvanceMinutes)}</span>
 		</div>
 	</div>

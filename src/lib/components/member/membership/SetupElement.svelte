@@ -6,6 +6,7 @@
 		loadStripeOrReport,
 		PAYMENTS_UNAVAILABLE,
 		STRIPE_CONFIRM_TIMED_OUT,
+		watchElementLoad,
 		withStripeDeadline
 	} from '#lib/stripe.js';
 	import { reportError } from '#lib/report-error.js';
@@ -55,6 +56,7 @@
 
 	onMount(() => {
 		let element: StripePaymentElement | undefined;
+		let stopWatching: (() => void) | undefined;
 
 		(async () => {
 			stripe = (await loadStripeOrReport('add-card')) ?? undefined;
@@ -65,6 +67,9 @@
 
 			elements = stripe.elements({ clientSecret, appearance: daisyAppearance() });
 			element = elements.create('payment');
+			stopWatching = watchElementLoad(element, 'add-card', () => {
+				errorMessage = m.member_membership_setup_element_load_failed_body();
+			});
 			element.mount(mountNode);
 			ready = true;
 		})().catch((err) => {
@@ -72,7 +77,10 @@
 			errorMessage = PAYMENTS_UNAVAILABLE;
 		});
 
-		return () => element?.unmount();
+		return () => {
+			stopWatching?.();
+			element?.unmount();
+		};
 	});
 
 	async function save() {

@@ -61,9 +61,9 @@
 					<div class="flex items-center gap-2">
 						<span class="font-medium">{u.label}</span>
 						{#if !u.synced}
-							<Badge variant="warning"
-								>{m.staff_settings_unmanaged_lock_codes_not_lock_yet_label()}</Badge
-							>
+							<Badge variant="warning">
+								{m.staff_settings_unmanaged_lock_codes_not_lock_yet_label()}
+							</Badge>
 						{/if}
 					</div>
 					<div class="flex shrink-0 gap-2">

@@ -54,10 +54,9 @@
 				{m.actions_delete_event_removes_event_outright_use_something_text()}
 			</p>
 			<p class="pb-2">
-				<ParaglideMessage message={m.actions_delete_event_if_show_was_real_isn_text} inputs={{}}
-					>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-						>{/snippet}</ParaglideMessage
-				>
+				<ParaglideMessage message={m.actions_delete_event_if_show_was_real_isn_text} inputs={{}}>
+					{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+				</ParaglideMessage>
 			</p>
 
 			{#if impact.rsvpCount > 0 || impact.lineupCount > 0 || impact.hasReservation}

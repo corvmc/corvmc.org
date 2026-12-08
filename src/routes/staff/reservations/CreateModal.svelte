@@ -204,9 +204,9 @@
 			/>
 
 			<fieldset class="fieldset">
-				<legend class="fieldset-legend"
-					>{m.staff_reservations_create_modal_start_time_title()}</legend
-				>
+				<legend class="fieldset-legend">
+					{m.staff_reservations_create_modal_start_time_title()}
+				</legend>
 				<Select bind:value={startTime} class="w-full" disabled={!(await startOptions)?.length}>
 					<option value="">{m.staff_reservations_create_modal_select_start_time_label()}</option>
 					{#each await startOptions as opt (opt.value)}
@@ -218,8 +218,9 @@
 			</fieldset>
 
 			<fieldset class="fieldset">
-				<legend class="fieldset-legend">{m.staff_reservations_create_modal_end_time_title()}</legend
-				>
+				<legend class="fieldset-legend">
+					{m.staff_reservations_create_modal_end_time_title()}
+				</legend>
 				<Select bind:value={endTime} class="w-full" disabled={!startTime}>
 					<option value="">{m.staff_reservations_create_modal_select_end_time_label()}</option>
 					{#each await endOptions as opt (opt.value)}

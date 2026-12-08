@@ -184,9 +184,9 @@
 						{#if atLimit}{msg.band_slug_press_kit_press_photos_band_site_lifts_limit_text()}{/if}
 					</span>
 				{:else}
-					<span class="text-muted text-sm"
-						>{msg.band_slug_press_kit_press_photos_unlimited_plan_text()}</span
-					>
+					<span class="text-muted text-sm">
+						{msg.band_slug_press_kit_press_photos_unlimited_plan_text()}
+					</span>
 				{/if}
 			</div>
 		{/if}

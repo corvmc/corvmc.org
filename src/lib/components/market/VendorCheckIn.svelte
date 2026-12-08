@@ -70,9 +70,9 @@
 					<div>
 						<p class="font-medium">
 							{vendor.businessName}
-							{#if vendor.tableLabel}<span class="text-muted"
-									>{m.market_vendor_check_in_table_text({ tableLabel: vendor.tableLabel })}</span
-								>{/if}
+							{#if vendor.tableLabel}<span class="text-muted">
+									{m.market_vendor_check_in_table_text({ tableLabel: vendor.tableLabel })}
+								</span>{/if}
 						</p>
 						<p class="text-muted text-sm">
 							{vendor.tablesRequested}
@@ -92,8 +92,10 @@
 										class="ml-2 link"
 										href={resolve(`market/pay/${vendor.id}`)}
 										target="_blank"
-										rel="noopener">{m.market_vendor_check_in_take_payment_text()}</a
+										rel="noopener"
 									>
+										{m.market_vendor_check_in_take_payment_text()}
+									</a>
 								{/if}
 							</p>
 						{/if}

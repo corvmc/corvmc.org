@@ -129,9 +129,9 @@
 					<td class="whitespace-nowrap">{every(s.intervalDays)}</td>
 					<td class="whitespace-nowrap">
 						{#if s.openDueAt}
-							<span class:text-error={s.openDueAt.getTime() < now}
-								>{formatDateShort(s.openDueAt)}</span
-							>
+							<span class:text-error={s.openDueAt.getTime() < now}>
+								{formatDateShort(s.openDueAt)}
+							</span>
 						{:else}
 							<span class="text-subtle">—</span>
 						{/if}
@@ -159,9 +159,11 @@
 											<ParaglideMessage
 												message={m.member_groups_slug_committee_recurring_work_stop_writing_new_text}
 												inputs={{ name: s.name }}
-												>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-													>{/snippet}</ParaglideMessage
 											>
+												{#snippet strong({ children })}<strong>
+														{@render children?.()}
+													</strong>{/snippet}
+											</ParaglideMessage>
 										</p>
 									{/snippet}
 								</Action>

@@ -75,9 +75,10 @@
 							<span class="font-medium" class:line-through={item.packed}>{item.label}</span>
 							{#if item.quantity > 1}<Badge size="sm">×{item.quantity}</Badge>{/if}
 							{#if item.packed}
-								<Badge variant="success" size="sm"
-									><IconCheck size={12} /> {msg.band_van_label()}</Badge
-								>
+								<Badge variant="success" size="sm">
+									<IconCheck size={12} />
+									{msg.band_van_label()}
+								</Badge>
 							{/if}
 						</div>
 						<p class="mt-0.5 text-xs text-base-content/60">
@@ -132,9 +133,9 @@
 								/>
 							</Form>
 						{:else}
-							<Badge variant="warning" size="sm"
-								>{msg.band_slug_packing_load_in_list_nobody_has_label()}</Badge
-							>
+							<Badge variant="warning" size="sm">
+								{msg.band_slug_packing_load_in_list_nobody_has_label()}
+							</Badge>
 						{/if}
 
 						{#if isOnRoster}

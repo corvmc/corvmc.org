@@ -82,8 +82,10 @@
 									href={section.anchor
 										? withHash(resolve(section.route, { slug }), section.anchor)
 										: resolve(section.route, { slug })}
-									class="link">{section.label}</a
+									class="link"
 								>
+									{section.label}
+								</a>
 								<span class="block text-muted text-xs">{section.hint}</span>
 							</span>
 						{/if}

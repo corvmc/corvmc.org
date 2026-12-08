@@ -85,10 +85,11 @@
 				<ParaglideMessage
 					message={m.member_matches_card_add_closer_matches_text}
 					inputs={{ missingSentence }}
-					>{#snippet a({ children })}<a href={resolve('member/profile')} class="link link-primary"
-							>{@render children?.()}</a
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet a({ children })}<a href={resolve('member/profile')} class="link link-primary">
+							{@render children?.()}
+						</a>{/snippet}
+				</ParaglideMessage>
 			</p>
 		{/if}
 	{/if}

@@ -50,13 +50,13 @@
 			<!-- Actions -->
 			<div class="flex items-center gap-2" style="grid-row: 1 / 3; grid-column: 3">
 				{#if user}
-					<Button href="/member" variant="default" size="sm"
-						>{m.public_site_header_my_account_label()}</Button
-					>
+					<Button href="/member" variant="default" size="sm">
+						{m.public_site_header_my_account_label()}
+					</Button>
 				{:else}
-					<Button href={signInLink} variant="default" size="sm"
-						>{m.public_site_header_sign_label()}</Button
-					>
+					<Button href={signInLink} variant="default" size="sm">
+						{m.public_site_header_sign_label()}
+					</Button>
 				{/if}
 				<Button
 					variant="ghost"

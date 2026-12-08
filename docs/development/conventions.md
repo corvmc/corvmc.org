@@ -30,6 +30,12 @@ When building a new feature, work through these phases in order:
    shapes, enums). If the migration rebuilds a table, read
    [table rebuilds on D1](#table-rebuilds-on-d1) below.
 
+   **Drops ship last (expand/contract).** Removing a table or column takes two PRs: the first
+   stops every read and write and deploys; the second removes it from the schema and generates
+   the drop, and changes nothing else under `src/`. `ci-migrate --check-pr` fails a PR that
+   does both. Not a grep for remaining references, because table names collide with ordinary
+   words and it cannot see the release already serving (#3411).
+
    **Extend the seed in the same change.** A feature owns one file in `scripts/seed/`,
    one call in `main()` (`scripts/seed-dev.ts`) placed where its inputs already exist, and
    one line in the summary block. Every surface built between the
@@ -671,6 +677,7 @@ spec body across them, and across viewer zones (`.claude/rules/testing.md`).
 | A reservation's status and payment state read differently per surface (#2861)     | two definitions of one derived state         | real SQLite + invariant spec |
 | Two overlapping get-or-creates inserted twice, or the second threw (#2621, #2681) | select-then-insert without conflict handling | lint rule                    |
 | A card became a sidebar and a spec asserting the task inside it failed (#3332)    | a test scoped to a layout container          | rule, reviewed (#3332)       |
+| A repeated tag or achievement stopped its list rendering (#3275, #3284)           | a free-text list keyed by its own value      | lint rule (types)            |
 
 ## Forms: no raw elements
 
@@ -793,6 +800,7 @@ more than one config object crashes eslint with "Cannot redefine plugin custom")
 | `custom/no-interactive-await`              | **error** on all `*.svelte`                                                                                               | A form, input, dialog or `*Action` inside an `{#await}` block. The block re-pends on every new promise, and a remote query hands one out on each `refresh()`/`refreshAll()`, so the subtree is destroyed and rebuilt, along with any open dialog and typed input (#2352). Render from `new Latest(() => promise).current ?? (await promise)` (`#lib/latest.svelte.js`), as `DataList` does, so the server still sends the first result. The 21 sites left over carry an inline disable naming a sub-issue of #2355.                                                                                                                                                                                                                                                                                 |
 | `custom/require-await-catch`               | **error** on all `*.svelte`                                                                                               | An `{#await}` block with no `{:catch}`. A rejection renders nothing and Svelte rethrows it as an unhandled rejection no `<svelte:boundary>` sees, so a failed query reads as an empty section (#2453, #2459). Use a top-level `await` to reach the panel boundary when nothing else on the page is worth keeping; a `{:catch}` with an alert when the rest still works; a `{:catch}` holding only a comment saying why when blank is the right failure, as for a count or a badge.                                                                                                                                                                                                                                                                                                                  |
 | `custom/club-time-dates`                   | **error** on `*.svelte` and `src/**/*.ts` (excluding specs)                                                               | A `toLocaleDateString`/`toLocaleTimeString` or `Intl.DateTimeFormat` with no `timeZone`, a date `toLocaleString` (on `new Date(…)`, a `Date`-typed receiver, or with date options) with none, `toISOString().slice(0, 10)`/`.split('T')`, ``new Date(`${date}T${time}`)`` with no `Z` or offset, or `z.coerce.date()`, which stores a date input as UTC midnight (#2538). Each renders in the runtime's zone — UTC during SSR, the viewer's after hydration — or gives the UTC day (#2000). Use `#lib/utils/format.js` for an instant, `clubToday()` for today, `addIsoDays()` for date arithmetic, `utcCalendarDate()` for a stored UTC-midnight date, `clubInstant()` to build an instant from a club date and time, and `clubInstant(date, '12:00')` to store a date input.                      |
+| `custom/each-key-unique`                   | **error** on `*.svelte`                                                                                                   | `{#each list as x (x)}` where `x` is typed `string`: a repeat throws `each_key_duplicate` and the block stops rendering (#3275, #3284). Pass the list through `uniqueTags()` (type `UniqueTags`, kept by `sliceTags()`) when a repeat means nothing, or key by index or id when it is the user's data. Uses type information; literal unions and object rows pass.                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `custom/prefer-term-messages`              | **off**; `pnpm lint:terms` runs it on `*.svelte`                                                                          | A template text node, user-facing attribute or `label`/`title` property whose whole string is a form of a `term_*` message. Read it from `#lib/terms.js` instead. See [Terminology](#terminology).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `custom/no-wording-locators`               | **error** in `*.spec.ts` and `e2e/`; `pnpm test-wording-census` reports by file                                           | A literal `name:` in `getByRole`, a literal `getByText`, or a literal `toHaveTextContent`/`toContainText`/`toHaveText`. See [Locate and assert by structure](#locate-and-assert-by-structure).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `custom/no-literal-ui-text`                | **error** on `src/**/*.svelte` (not `*.test.svelte` or harnesses)                                                         | A template text node with a letter in it, a copy attribute (`label`, `title`, `note`, `confirm`, `*Label`, `*Toast`, …) or property, a literal branch of a `{…}` tag, a `toast.*()` message, or the literal a script variable rendered by any of those was declared with. Add it to `messages/en/<area>.json` and read `m.<key>()`. See [Interface copy](#interface-copy).                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -835,7 +843,12 @@ prefixed with `_`.
 **The tree is at zero warnings, and both lint gates enforce it.** `pnpm lint` and
 `pnpm lint:changed` both run `eslint --max-warnings 0`. There is no grandfathered allowance,
 because there is no backlog left to grandfather — so any warning is one the change introduced, and
-`Lint (changed)` catches it on the PR rather than after the merge.
+`Lint (changed)` catches it on the PR rather than after the merge. A change to a formatter input
+(`package.json`, `pnpm-lock.yaml`, `.prettierrc`, `.prettierignore`, `scripts/lint-changed.sh`)
+makes `Lint (changed)` run prettier across the whole tree, because a formatter bump reformats files
+no PR touched (#3407). ESLint stays per file. A change to a `messages/**/*.json` catalog runs
+`message-copy.spec.ts` and `message-key-roles.spec.ts` (about 15 seconds), the two specs that fail
+the unit shard on a key without its role suffix or an unused key (#3435).
 
 Two consequences worth knowing before you add a rule or a disable:
 
@@ -885,6 +898,8 @@ are not blocked at all; run them yourself when you want them.
 - Interfaces/UI: **no gradients**.
 - Match the surrounding code's naming and idioms.
 - Prettier (with the svelte + tailwind plugins) is the formatter; don't hand-format.
+  Not pinning a formatter plugin to keep the old output, because the files lefthook already
+  reformatted go red under the old version (#3407).
 
 ### Comments
 
@@ -939,7 +954,7 @@ Every script in `package.json`:
 | `test`                      | Full suite: unit one-shot + e2e (what CI runs)                                                                                                             |
 | `test:report`               | Vitest with JSON output → `test-results.json`                                                                                                              |
 | `lint`                      | prettier `--check` + eslint over everything                                                                                                                |
-| `lint:changed`              | Lint only files changed vs `BASE_REF` (default `origin/main`; PR CI passes the PR's base)                                                                  |
+| `lint:changed`              | Lint only files changed vs `BASE_REF` (default `origin/main`; PR CI passes the PR's base); prettier checks the whole tree if a formatter input changed     |
 | `lint:terms`                | Report catalogued terms typed out as labels (`custom/prefer-term-messages`)                                                                                |
 | `test-wording-census`       | Count tests that locate or assert by UI copy (`custom/no-wording-locators`), by directory                                                                  |
 | `form-reachability`         | Print the service keys no `form()`/`command()` passes (#2049); gated by its `.spec.ts`                                                                     |
@@ -955,7 +970,7 @@ Every script in `package.json`:
 | `volunteer:seed-roles`      | Seed the volunteer role catalogue (`scripts/seed-volunteer-roles.ts`)                                                                                      |
 | `db:reset`                  | Wipe local D1 + migrate + seed                                                                                                                             |
 | `db:studio`                 | drizzle-kit studio GUI (**remote** D1 — needs `CLOUDFLARE_*` vars)                                                                                         |
-| `ci:migrate`                | Remote migrate on `main` only; drop-only batches wait for `--after-publish` (ops manual §1)                                                                |
+| `ci:migrate`                | Remote migrate on `main` only; drop-only batches wait for `--after-publish`; `--before-publish`, `--check-pr` (ops manual §1)                              |
 | `stripe:sync-webhooks`      | Sync the Stripe webhook endpoint's event list to the code registry                                                                                         |
 | `help:sync`                 | Upsert `src/content/help/**` articles into local D1; `--remote` writes production (deploys run it)                                                         |
 | `docs:routes`               | Regenerate the route snapshot `docs/manual/route-inventory.json`                                                                                           |
@@ -999,52 +1014,33 @@ if it's broadly useful.
 `pnpm.patchedDependencies` in `package.json`, sources in `patches/`. Three of them:
 
 - **`yargs@17.7.2`** — drops `"type": "module"` so its CJS entry resolves.
-- **`@sveltejs/kit@3.2.0`** — `flushSync` around the first `apply_navigation_result` in
-  `initialize` (`src/runtime/client/client.js`). Kit writes the render tree into `$state` and mounts
-  in the same tick, so under `experimental.async` the write's batch is still open when Root first
-  renders. A boundary's contents rendered in a later batch then read the tree's `child` as
-  undefined, and the page dies with "Cannot read properties of undefined (reading 'child')". A page
-  that starts a non-awaited remote query on hydration hits it every time (`/staff/reservations`,
-  `/staff/reports/volunteering`). Drop the patch once upstream commits the tree before mounting.
-
-  The same patch stops a redirected query from counting as loaded. When a remote `query` (or
-  `query.batch`) answers with `redirect()` — an access gate, `requireUser` — kit follows the
+- **`@sveltejs/kit@3.5.1`** — a redirected query must not count as loaded. When a remote `query`
+  (or `query.batch`) answers with `redirect()` — an access gate, `requireUser` — kit follows the
   redirect and the fetch resolves with no value; unpatched, `Query#run` then marks the entry ready
   with `undefined`. Entries are evicted only on garbage collection, so the next page to await the
   same query read `undefined` without refetching: `/member/volunteer` after its onboarding redirect
   (#3276). The fetch now returns `QUERY_REDIRECTED` and the entry fetches again on the next await.
   `src/remote-query-redirect.svelte.spec.ts` runs kit's `Query` directly. Still unfixed upstream in
-  3.3.1.
+  3.5.1.
 
-- **`svelte@5.57.3`** — a two-line fix in `Boundary#resolve`
-  (`src/internal/client/dom/blocks/boundary.js`). Under `experimental.async`, a
-  `<svelte:boundary>` with a `pending` snippet parks `$effect`s created while it is pending, then
-  hands them back to the `Batch` that `increment_pending()` captured when the awaited work
-  started. If that batch was merged into another and discarded in the meantime, the effects land
-  in an unlinked batch — and `Batch#decrement` refuses to flush one, so they never run again. The
-  patch transfers them to a live batch instead.
+  Not a `flushSync` around the first `apply_navigation_result`, because svelte 5.58.1 commits the
+  state hydration ran with (svelte#19347, from kit#17383 and svelte#18993). We carried that patch
+  on kit 3.1.1 to 3.2.0 (#2414); `e2e/hydrate-render-tree.e2e.ts` guards against it returning.
 
-  Observed as the create-band modal dying after a client-side navigation into `/member/bands`
-  during the turbulent post-login window: `bits-ui`'s `Dialog.Portal` mounts itself from a
-  `$effect`, so a stranded effect means no dialog in the DOM at all, permanently — the button is
-  dead for the life of the page, and a second click does nothing either. ~10% of runs, in CI and
-  locally. `e2e/create-band-modal.e2e.ts` is the regression test; it went from 2/20 failures to
-  40/40 clean with the patch. Nothing in page code triggers or avoids it, so the fix has to be
-  here.
+- **`svelte@5.60.2`** — `each()` (`src/internal/client/dom/blocks/each.js`) reads whether the server
+  rendered its `{:else}` from `node`. When the `{#each}` sits under `$.async` (it reads an awaited
+  declaration or an `await` expression), `node` is the async wrapper's `[` comment, not the
+  block's own `[!`, so an empty list always reads as a mismatch: hydration removes the server's
+  fallback and renders it again. On `/member/reservations` that replaced paragraph was the LCP
+  element, holding it at about 3.9 s with server rendering on (#3183). The patch reads the marker
+  from `hydrate_node`, as `if()` does. Unfixed upstream as of 5.60.2.
 
-  A `pnpm install` after a Svelte bump will fail loudly if the patch stops applying. When it does,
-  check whether upstream has fixed it before re-rolling the patch. As of 5.57.3 it has not:
-  `Boundary#resolve` still hands its parked reactions (now one `#dirty_reactions` map, moved by
-  `transfer_reactions`) to the captured batch unconditionally, and `Batch#merge` still unlinks
-  the batch it absorbs.
+  Not a `Boundary#resolve` patch, because svelte 5.60 moves a merged batch's pending work to the
+  batch it merges into (`Batch#merge`), so the premise of the patch no longer holds (#2414). It stranded `$effect`s, so the create-band modal never mounted after a
+  client-side navigation into `/member/bands`; `e2e/create-band-modal.e2e.ts` is the guard.
 
-- **`svelte@5.57.3`, second hunk** — `each()` (`src/internal/client/dom/blocks/each.js`) reads
-  whether the server rendered its `{:else}` from `node`. When the `{#each}` sits under `$.async`
-  (it reads an awaited declaration or an `await` expression), `node` is the async wrapper's `[`
-  comment, not the block's own `[!`, so an empty list always reads as a mismatch: hydration
-  removes the server's fallback and renders it again. On `/member/reservations` that replaced
-  paragraph was the LCP element, holding it at about 3.9 s with server rendering on (#3183). The
-  patch reads the marker from `hydrate_node`, as `if()` does. Unfixed upstream as of 5.57.3.
+  A `pnpm install` after a bump fails loudly if a patch stops applying. When it does, check
+  whether upstream has fixed it before re-rolling the patch.
 
 ### Analytics and reporting tools
 
@@ -1131,6 +1127,10 @@ Only four things refuse outright:
    reason and is audited. This is what keeps flexibility from rewriting history by accident.
 
 Between the first state and a terminal one, anything else that blocks is a bug against this rule.
+
+A room booked or moved over another booking or a closure writes `reservation.conflict_overridden`
+through `recordConflictOverride`. `scripts/conflict-override-audited.spec.ts` fails a module that
+honours `overrideConflicts` without calling it (#3405).
 
 **Named owner exceptions.** Refusals outside the four, each an owner decision recorded on its issue:
 

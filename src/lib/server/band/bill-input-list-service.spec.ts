@@ -31,12 +31,13 @@ const { buildBillChannels, countDistinctSources, getBillInputList } =
 
 type Act = Parameters<typeof buildBillChannels>[0][number];
 
-function input(label: string, source = 'mic', phantom = false) {
+function input(label: string, source = 'mic', phantom = false, providedBy = 'venue') {
 	return {
 		id: `in-${label}-${Math.random().toString(36).slice(2, 7)}`,
 		channel: 0,
 		label,
 		source,
+		providedBy,
 		micPref: null,
 		phantom,
 		stand: 'none',
@@ -110,6 +111,16 @@ describe('buildBillChannels', () => {
 			act('eb-1', 'Openers', [element('drums', 'Kit', ['Tom', 'Tom'])])
 		]);
 		expect(channels.map((c) => c.sharedWith)).toEqual([[], []]);
+	});
+
+	it('carries who brings each channel through to the sheet', () => {
+		const kit = element('drums', 'Kit', []);
+		kit.inputs = [input('Kick', 'mic', false, 'band'), input('Snare', 'mic', false, 'venue')];
+		const channels = buildBillChannels([act('eb-1', 'Openers', [kit])]);
+		expect(channels.map((c) => [c.label, c.providedBy])).toEqual([
+			['Kick', 'band'],
+			['Snare', 'venue']
+		]);
 	});
 
 	it('gives an act with no rider no channels at all', () => {

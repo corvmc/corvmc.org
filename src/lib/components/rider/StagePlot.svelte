@@ -181,9 +181,9 @@
 	</div>
 
 	<details class="mt-3">
-		<summary class="cursor-pointer text-xs text-base-content/60"
-			>{m.rider_stage_plot_place_exactly_label()}</summary
-		>
+		<summary class="cursor-pointer text-xs text-base-content/60">
+			{m.rider_stage_plot_place_exactly_label()}
+		</summary>
 		<p class="mt-2 text-xs text-base-content/60">
 			{m.rider_stage_plot_percentages_across_back_same_two_text()}
 		</p>

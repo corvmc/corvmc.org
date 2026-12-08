@@ -69,8 +69,10 @@
 			onclick={() => {
 				value = '';
 				name = '';
-			}}>{m.ui_change_label()}</Button
+			}}
 		>
+			{m.ui_change_label()}
+		</Button>
 	</div>
 {:else}
 	<label class="fieldset w-full">

@@ -3,11 +3,17 @@
 @import '@fontsource-variable/caveat/wght.css';
 @import '@fontsource/permanent-marker/latin-400.css';
 @plugin '@tailwindcss/forms';
-@plugin '@tailwindcss/typography';
+/* daisyUI emits every component it ships, used or not, into the render-blocking
+   stylesheet. `exclude` lists the ones no class under src/ names; using one means
+   deleting it from the list. scripts/bundle-budget.mjs caps the CSS size. */
 @plugin 'daisyui' {
 	themes:
 		corvmc --default,
 		corvmc-dark;
+	exclude:
+		aura, calendar, carousel, countdown, diff, dock, fab, filter, footer, glass, hero, hover3d,
+		hovergallery, list, mask, megamenu, mockup, otp, rating, stack, steps, swap, tab, textrotate,
+		timeline, toast, validator;
 }
 
 /* ---------------------------------------------------------------------------
@@ -255,16 +261,6 @@ p {
 	letter-spacing: -0.01em;
 	text-wrap: balance;
 	font-feature-settings: var(--font-features-display);
-}
-
-/* Retro rainbow stack text-shadow (wordmark / hero only) */
-.retro-rainbow-shadow {
-	color: #fff;
-	text-shadow:
-		2px 2px 0 var(--cmc-goldenrod),
-		4px 4px 0 var(--cmc-red-orange),
-		6px 6px 0 var(--cmc-teal),
-		8px 8px 0 var(--cmc-navy);
 }
 
 /* Tabular figures — tables, stat cards, anywhere numbers should align */
@@ -736,57 +732,6 @@ p {
 }
 
 /* ---------------------------------------------------------------------------
-   Washi-tape badges — semi-transparent stripe texture + slight rotation.
-   --------------------------------------------------------------------------- */
-.washi-badge {
-	display: inline-block;
-	padding: 5px 11px;
-	font-weight: 700;
-	font-size: 11px;
-	line-height: 1.4;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	border-radius: 2px;
-	color: var(--cmc-ink);
-	background:
-		linear-gradient(
-			180deg,
-			rgba(0, 0, 0, 0.06) 0%,
-			transparent 14%,
-			transparent 86%,
-			rgba(0, 0, 0, 0.06) 100%
-		),
-		repeating-linear-gradient(90deg, transparent 0 6px, rgba(255, 255, 255, 0.18) 6px 7px),
-		var(--badge-color, rgba(255, 181, 0, 0.92));
-	box-shadow:
-		0 0.5px 0 rgba(0, 0, 0, 0.06),
-		0 1px 1px rgba(40, 25, 10, 0.08);
-	transform: rotate(var(--badge-tilt, -1deg));
-}
-
-/* ---------------------------------------------------------------------------
-   Corkboard — warm peg-board texture for skeuo backdrops.
-   --------------------------------------------------------------------------- */
-.corkboard {
-	background-color: #c89866;
-	background-image:
-		radial-gradient(circle at 30% 20%, rgba(120, 70, 30, 0.18) 0 2px, transparent 3px),
-		radial-gradient(circle at 70% 60%, rgba(120, 70, 30, 0.22) 0 1.5px, transparent 2.5px),
-		radial-gradient(circle at 12% 78%, rgba(120, 70, 30, 0.16) 0 1.5px, transparent 2.5px),
-		radial-gradient(circle at 88% 12%, rgba(120, 70, 30, 0.2) 0 1.8px, transparent 2.5px),
-		radial-gradient(circle at 50% 90%, rgba(120, 70, 30, 0.14) 0 2px, transparent 3px),
-		radial-gradient(ellipse at center, #d09e6e 0%, #b2814f 70%, #9c6c3b 100%);
-	background-size:
-		26px 26px,
-		22px 22px,
-		30px 30px,
-		18px 18px,
-		24px 24px,
-		100% 100%;
-	box-shadow: inset 0 0 80px rgba(70, 40, 15, 0.25);
-}
-
-/* ---------------------------------------------------------------------------
    Sticker Badge — rectangular allcaps label with rotation + shadow
    --------------------------------------------------------------------------- */
 .sticker-badge {
@@ -833,207 +778,6 @@ p {
 .sticker-badge--sm {
 	padding: 3px 8px;
 	font-size: 10px;
-}
-
-/* ---------------------------------------------------------------------------
-   Paper Tape — washi-tape strip across a corner of a card
-   --------------------------------------------------------------------------- */
-.paper-tape {
-	position: relative;
-	--tape-color: rgba(255, 181, 0, 0.78);
-	--tape-w: 110px;
-	--tape-h: 22px;
-	--tape-x: 18%;
-	--tape-y: -10px;
-	--tape-rotate: -3deg;
-}
-.paper-tape::before {
-	content: '';
-	position: absolute;
-	left: var(--tape-x);
-	top: var(--tape-y);
-	width: var(--tape-w);
-	height: var(--tape-h);
-	background:
-		linear-gradient(
-			180deg,
-			rgba(0, 0, 0, 0.06) 0%,
-			transparent 12%,
-			transparent 88%,
-			rgba(0, 0, 0, 0.06) 100%
-		),
-		repeating-linear-gradient(90deg, transparent 0 8px, rgba(255, 255, 255, 0.16) 8px 9px),
-		var(--tape-color);
-	transform: rotate(var(--tape-rotate));
-	transform-origin: center;
-	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-	z-index: 2;
-}
-
-/* ---------------------------------------------------------------------------
-   Amp Cabinet — tweed grille cloth card for gear/equipment features
-   --------------------------------------------------------------------------- */
-.amp {
-	position: relative;
-	width: 220px;
-	padding: 14px 12px 16px;
-	border-radius: 4px;
-	background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px), #0a0805;
-}
-.amp::before,
-.amp::after {
-	content: '';
-	position: absolute;
-	top: 5px;
-	width: 5px;
-	height: 5px;
-	border-radius: 50%;
-	background: #c08a1a;
-}
-.amp::before {
-	left: 5px;
-}
-.amp::after {
-	right: 5px;
-}
-.amp__grille {
-	position: relative;
-	min-height: 152px;
-	border-radius: 2px;
-	background:
-		radial-gradient(circle, rgba(0, 0, 0, 0.2) 0.6px, transparent 1.1px) 0 0,
-		radial-gradient(circle, rgba(255, 255, 255, 0.25) 0.5px, transparent 0.9px) 1.5px 1.5px,
-		#b8a47a;
-	background-size:
-		3.2px 3.2px,
-		3.2px 3.2px,
-		100% 100%;
-	box-shadow:
-		inset 0 1px 2px rgba(0, 0, 0, 0.55),
-		inset 0 -1px 0 rgba(0, 0, 0, 0.45);
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	justify-content: flex-end;
-	padding: 16px 14px 14px;
-}
-.amp__title {
-	font-weight: 700;
-	font-size: 15px;
-	line-height: 1.15;
-	color: var(--cmc-cream);
-	margin: 0 0 4px;
-	text-shadow:
-		0 1px 0 rgba(0, 0, 0, 0.85),
-		0 2px 4px rgba(0, 0, 0, 0.55);
-}
-.amp__copy {
-	font-size: 11px;
-	color: rgba(255, 255, 255, 0.92);
-	line-height: 1.5;
-	margin: 0;
-}
-
-/* ---------------------------------------------------------------------------
-   Cassette Tape — retro demo tape with rainbow stripes
-   --------------------------------------------------------------------------- */
-.cassette {
-	position: relative;
-	width: 220px;
-	height: 138px;
-	padding: 7px;
-	border-radius: 4px;
-	background: #3a4150;
-	transform: rotate(-3deg);
-	display: flex;
-	flex-direction: column;
-	gap: 5px;
-}
-.cassette__label {
-	flex: 1;
-	position: relative;
-	padding: 8px 12px 26px;
-	background:
-		linear-gradient(
-			180deg,
-			transparent 0 70%,
-			var(--cmc-red-orange) 70% 76%,
-			var(--cmc-orange) 76% 82%,
-			var(--cmc-goldenrod) 82% 88%,
-			var(--cmc-teal) 88% 94%,
-			var(--cmc-navy) 94% 100%
-		),
-		repeating-linear-gradient(180deg, transparent 0 12px, rgba(0, 0, 90, 0.06) 12px 13px), #f4ead8;
-	border-radius: 2px;
-}
-.cassette__side {
-	position: absolute;
-	top: 3px;
-	right: 7px;
-	font-family: ui-monospace, Menlo, monospace;
-	font-size: 8px;
-	font-weight: 700;
-	letter-spacing: 0.18em;
-	color: rgba(26, 20, 16, 0.55);
-}
-.cassette__band {
-	font-family: var(--font-script);
-	font-size: 19px;
-	font-weight: 700;
-	color: #1a1410;
-	line-height: 1;
-	margin: 4px 0 0;
-	transform: rotate(-0.8deg);
-}
-.cassette__title {
-	font-family: var(--font-script);
-	font-size: 12px;
-	font-weight: 600;
-	color: rgba(26, 20, 16, 0.72);
-	line-height: 1.1;
-	margin: 2px 0 0;
-}
-.cassette__stamp {
-	position: absolute;
-	bottom: 32px;
-	right: 8px;
-	font-family: var(--font-chalk);
-	font-size: 10px;
-	color: #c63015;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	transform: rotate(-5deg);
-	border: 1.5px solid #c63015;
-	padding: 1px 4px;
-	border-radius: 2px;
-	background: rgba(244, 234, 216, 0.92);
-	z-index: 2;
-}
-.cassette__deck {
-	display: flex;
-	justify-content: space-around;
-	align-items: center;
-	height: 26px;
-	padding: 0 26px;
-	position: relative;
-}
-.cassette__spool {
-	width: 22px;
-	height: 22px;
-	border-radius: 50%;
-	background: #1a1d24;
-	border: 1.5px solid #5a6273;
-}
-.cassette__deck::before {
-	content: '';
-	position: absolute;
-	top: 50%;
-	left: 32%;
-	right: 32%;
-	height: 3px;
-	transform: translateY(-50%);
-	background: #1a1d24;
-	border-radius: 1px;
 }
 
 /* ---------------------------------------------------------------------------
@@ -1588,9 +1332,6 @@ p {
 }
 
 /* ---------------------------------------------------------------------------
-   Latch Button — filter toggle that stays depressed when active
-   --------------------------------------------------------------------------- */
-/* ---------------------------------------------------------------------------
    Brand button skins
    ---------------------------------------------------------------------------
    Reached through `<Button variant="cmc-navy">`, not by hand. daisyUI's colour
@@ -1619,51 +1360,6 @@ p {
 	background: transparent;
 	border-color: var(--cmc-navy);
 	color: var(--cmc-navy);
-}
-
-.btn--latch {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: 6px;
-	font-weight: 700;
-	font-size: 12.5px;
-	padding: 7px 14px;
-	border: 2px solid var(--cmc-brown);
-	border-radius: 999px;
-	background: var(--bg-card, var(--cmc-cream));
-	color: var(--cmc-brown);
-	box-shadow: 0 3px 0 var(--cmc-brown);
-	cursor: pointer;
-	line-height: 1.2;
-	transition:
-		transform 100ms ease,
-		box-shadow 100ms ease,
-		background 100ms ease;
-}
-.btn--latch:hover:not(.is-latched) {
-	transform: translateY(-1px);
-	box-shadow: 0 4px 0 var(--cmc-brown);
-}
-.btn--latch:active:not(.is-latched) {
-	transform: translateY(3px);
-	box-shadow: 0 0 0 var(--cmc-brown);
-}
-.btn--latch.is-latched {
-	background: var(--cmc-ink);
-	color: var(--cmc-cream);
-	transform: translateY(3px);
-	box-shadow: 0 0 0 var(--cmc-brown);
-	cursor: default;
-}
-.btn--latch__count {
-	opacity: 0.65;
-	font-weight: 600;
-	margin-left: 2px;
-}
-.btn--latch.is-latched .btn--latch__count {
-	opacity: 0.8;
-	color: var(--cmc-cream);
 }
 
 /* ---------------------------------------------------------------------------

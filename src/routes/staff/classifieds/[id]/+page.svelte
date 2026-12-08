@@ -75,11 +75,11 @@
 
 <PageContent width="3xl">
 	{#if post.visibilityNote}
-		<Alert type="info"
-			><p>
+		<Alert type="info">
+			<p>
 				{m.staff_classifieds_id_note_author_text({ visibilityNote: post.visibilityNote })}
-			</p></Alert
-		>
+			</p>
+		</Alert>
 	{/if}
 	<PostDetail {post} />
 </PageContent>

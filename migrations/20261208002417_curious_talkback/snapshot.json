@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "5651bdd9-46fb-4574-9470-dc534bd3c15c",
+  "id": "660fbc29-d049-4f59-a1fe-373371812694",
   "prevIds": [
-    "bc087360-76dd-44b7-8ce9-0b156dbcea84"
+    "2024be3a-ebb4-477a-980b-021ce5bb7425"
   ],
   "ddl": [
     {
@@ -612,6 +612,14 @@
     },
     {
       "name": "outbox_message",
+      "entityType": "tables"
+    },
+    {
+      "name": "membership_gift",
+      "entityType": "tables"
+    },
+    {
+      "name": "membership_gift_link",
       "entityType": "tables"
     },
     {
@@ -2785,16 +2793,6 @@
       "table": "production"
     },
     {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "producer_user_id",
-      "entityType": "columns",
-      "table": "production"
-    },
-    {
       "type": "integer",
       "notNull": false,
       "autoincrement": false,
@@ -2920,66 +2918,6 @@
       "autoincrement": false,
       "default": null,
       "generated": null,
-      "name": "door_cash_cents",
-      "entityType": "columns",
-      "table": "production"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "door_cash_counted_by_user_id",
-      "entityType": "columns",
-      "table": "production"
-    },
-    {
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "door_cash_counted_at",
-      "entityType": "columns",
-      "table": "production"
-    },
-    {
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "door_cash_recount_cents",
-      "entityType": "columns",
-      "table": "production"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "door_cash_recounted_by_user_id",
-      "entityType": "columns",
-      "table": "production"
-    },
-    {
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "door_cash_recounted_at",
-      "entityType": "columns",
-      "table": "production"
-    },
-    {
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
       "name": "door_split_acts_percent",
       "entityType": "columns",
       "table": "production"
@@ -2991,26 +2929,6 @@
       "default": null,
       "generated": null,
       "name": "acts_wanted",
-      "entityType": "columns",
-      "table": "production"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "billing_notes",
-      "entityType": "columns",
-      "table": "production"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "hospitality_notes",
       "entityType": "columns",
       "table": "production"
     },
@@ -16745,6 +16663,226 @@
       "table": "outbox_message"
     },
     {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "id",
+      "entityType": "columns",
+      "table": "membership_gift"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "recipient_user_id",
+      "entityType": "columns",
+      "table": "membership_gift"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "link_id",
+      "entityType": "columns",
+      "table": "membership_gift"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "gifter_name",
+      "entityType": "columns",
+      "table": "membership_gift"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "gifter_email",
+      "entityType": "columns",
+      "table": "membership_gift"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "amount_cents",
+      "entityType": "columns",
+      "table": "membership_gift"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "monthly_cents",
+      "entityType": "columns",
+      "table": "membership_gift"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "months_covered",
+      "entityType": "columns",
+      "table": "membership_gift"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "'pending'",
+      "generated": null,
+      "name": "status",
+      "entityType": "columns",
+      "table": "membership_gift"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "checkout_session_id",
+      "entityType": "columns",
+      "table": "membership_gift"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "payment_intent_id",
+      "entityType": "columns",
+      "table": "membership_gift"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "balance_transaction_id",
+      "entityType": "columns",
+      "table": "membership_gift"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "subscription_id",
+      "entityType": "columns",
+      "table": "membership_gift"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "paid_at",
+      "entityType": "columns",
+      "table": "membership_gift"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "refunded_at",
+      "entityType": "columns",
+      "table": "membership_gift"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "(unixepoch())",
+      "generated": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "table": "membership_gift"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "id",
+      "entityType": "columns",
+      "table": "membership_gift_link"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "user_id",
+      "entityType": "columns",
+      "table": "membership_gift_link"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "token",
+      "entityType": "columns",
+      "table": "membership_gift_link"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "monthly_cents",
+      "entityType": "columns",
+      "table": "membership_gift_link"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "revoked_at",
+      "entityType": "columns",
+      "table": "membership_gift_link"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "(unixepoch())",
+      "generated": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "table": "membership_gift_link"
+    },
+    {
       "columns": [
         "user_id"
       ],
@@ -17206,51 +17344,6 @@
       "onDelete": "RESTRICT",
       "nameExplicit": false,
       "name": "fk_production_project_id_project_id_fk",
-      "entityType": "fks",
-      "table": "production"
-    },
-    {
-      "columns": [
-        "producer_user_id"
-      ],
-      "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "SET NULL",
-      "nameExplicit": false,
-      "name": "fk_production_producer_user_id_user_id_fk",
-      "entityType": "fks",
-      "table": "production"
-    },
-    {
-      "columns": [
-        "door_cash_counted_by_user_id"
-      ],
-      "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "SET NULL",
-      "nameExplicit": false,
-      "name": "fk_production_door_cash_counted_by_user_id_user_id_fk",
-      "entityType": "fks",
-      "table": "production"
-    },
-    {
-      "columns": [
-        "door_cash_recounted_by_user_id"
-      ],
-      "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "SET NULL",
-      "nameExplicit": false,
-      "name": "fk_production_door_cash_recounted_by_user_id_user_id_fk",
       "entityType": "fks",
       "table": "production"
     },
@@ -21861,6 +21954,51 @@
     },
     {
       "columns": [
+        "recipient_user_id"
+      ],
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "name": "fk_membership_gift_recipient_user_id_user_id_fk",
+      "entityType": "fks",
+      "table": "membership_gift"
+    },
+    {
+      "columns": [
+        "link_id"
+      ],
+      "tableTo": "membership_gift_link",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "nameExplicit": false,
+      "name": "fk_membership_gift_link_id_membership_gift_link_id_fk",
+      "entityType": "fks",
+      "table": "membership_gift"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "name": "fk_membership_gift_link_user_id_user_id_fk",
+      "entityType": "fks",
+      "table": "membership_gift_link"
+    },
+    {
+      "columns": [
         "role_id",
         "user_id"
       ],
@@ -23226,6 +23364,24 @@
     },
     {
       "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "membership_gift_pk",
+      "table": "membership_gift",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "membership_gift_link_pk",
+      "table": "membership_gift_link",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
         {
           "value": "member_number",
           "isExpression": false
@@ -23857,20 +24013,6 @@
       "where": null,
       "origin": "manual",
       "name": "idx_production_status",
-      "entityType": "indexes",
-      "table": "production"
-    },
-    {
-      "columns": [
-        {
-          "value": "producer_user_id",
-          "isExpression": false
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "origin": "manual",
-      "name": "idx_production_producer",
       "entityType": "indexes",
       "table": "production"
     },
@@ -28410,6 +28552,34 @@
     },
     {
       "columns": [
+        {
+          "value": "checkout_session_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "origin": "manual",
+      "name": "uq_membership_gift_checkout_session",
+      "entityType": "indexes",
+      "table": "membership_gift"
+    },
+    {
+      "columns": [
+        {
+          "value": "recipient_user_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "name": "idx_membership_gift_recipient",
+      "entityType": "indexes",
+      "table": "membership_gift"
+    },
+    {
+      "columns": [
         "name",
         "guard_name"
       ],
@@ -28707,6 +28877,24 @@
       "name": "local_resource_category_name_unique",
       "entityType": "uniques",
       "table": "local_resource_category"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
+      "nameExplicit": false,
+      "name": "membership_gift_link_user_id_unique",
+      "entityType": "uniques",
+      "table": "membership_gift_link"
+    },
+    {
+      "columns": [
+        "token"
+      ],
+      "nameExplicit": false,
+      "name": "membership_gift_link_token_unique",
+      "entityType": "uniques",
+      "table": "membership_gift_link"
     },
     {
       "value": "ends_at > starts_at",

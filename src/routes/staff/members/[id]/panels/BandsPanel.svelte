@@ -12,6 +12,7 @@
 	import { rowLink } from '#lib/actions/row-link.js';
 	import { resolve } from '$app/paths';
 	import { formatDateShortYear } from '#lib/utils/format.js';
+	import { uniqueTags } from '#lib/utils/unique-tags.js';
 
 	let { id }: { id: string } = $props();
 </script>
@@ -36,13 +37,13 @@
 						<EntityIdentity ref={b.ref} size="md">
 							{#snippet meta()}
 								<StatusBadge status={b.role} label />
-								{#each b.positions as name (name)}
+								{#each uniqueTags(b.positions) as name (name)}
 									<Badge variant="ghost" size="sm">{name}</Badge>
 								{/each}
 								{#if b.status !== 'active'}
-									<Badge variant="warning" size="sm"
-										>{m.staff_members_id_panels_bands_panel_invite_pending_label()}</Badge
-									>
+									<Badge variant="warning" size="sm">
+										{m.staff_members_id_panels_bands_panel_invite_pending_label()}
+									</Badge>
 								{/if}
 							{/snippet}
 						</EntityIdentity>

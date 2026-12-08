@@ -209,7 +209,11 @@ only stamps `refundedAt`, which `reservationTrack` reads ahead of `paidAt`.
   into `confirmed` called `announceConfirmed()`; the settle paths must not (#2502).
 - **Booked inside the lead days but no door code** → the confirm-time mint failed; look for
   `Failed to provision lock access on confirm` in the logs. The next daily lock job (or Run now
-  in Staff Settings, or re-issue on the staff reservation page) mints it.
+  in Staff Settings, or re-issue on the staff reservation page) mints it. The reservation's lock
+  columns are blanked once a booking ends or is cancelled, so whether a code was ever issued is
+  read from the audit log: `reservation.door_code_assigned`, `_cleared` and `_failed`, written by
+  `lock/lock-audit.ts` on the member who booked. A row names the lock access id, never the code
+  (#3425). Not a column on the reservation, because the clear is what erased the history.
 - **Double-deducted credits** → shouldn't happen: `commitReservationCredits` is idempotent
   (keyed on the reservation). If suspected, read the `creditTransaction` ledger for the
   reservation id.
@@ -750,10 +754,10 @@ events use RSVP instead.
   event does not have opens Listing. The old `/production` and `/vendors` addresses redirect to
   their tabs. The two-hour window of what else is on (`listEventsNear`) is now a "Possible
   duplicate" warning in a community listing's Approve dialog; approval is still allowed.
-- **Staff lineup edits carry a consent rule.** `setStaffEventLineup` passes
-  `asStaff: source === 'cmc'`. Staff booked a production, so acts they name there are already
-  agreed; on a member's listing a newly linked act stays `pending` and the band is invited,
-  because staff cannot agree on a band's behalf. Either way `setEventLineup`'s prior-row branch
+- **Staff lineup edits carry a consent rule.** Staff booked a production, so acts they name on
+  its Production tab are already agreed. On a member's listing the Listing form's Performers go
+  through `updateEvent` with `asStaff: false`: a newly linked act stays `pending` and the band is
+  invited, because staff cannot agree on a band's behalf (#3271). Either way `setEventLineup`'s prior-row branch
   runs first, so a `declined` credit stays declined.
 - **Create/publish:** `staff/events` UI → `createEvent` / `publishEvent` / `updateEvent`
   forms in `src/lib/remote/events.remote.ts` → `create()` / `publish()` / `update()` in
@@ -2487,7 +2491,7 @@ restore crew shifts or retract a cancellation notice.
    `project_committee`, or one owning a live deliverable on the show's project. Staff and the
    event lead hold it too, the lead through the Event lead role (item 4). The committees granted it are Booking, Production, Art and
    Merchandise, and Communications. `production.book` is what binds CMC outside it: the deal terms
-   (`setRunOfShowTerms`), the bill (`setStaffEventLineup`), moving to `draft`, `offered`,
+   (`setRunOfShowTerms`), the bill of a show (the Production tab), moving to `draft`, `offered`,
    `confirmed` or `cancelled`, and cancelling a series. It is org-wide.
    `advanceProduction` asks for `run` to move to `completed`, `settled` or `closed`.
 3. The event page's Production tab (`/staff/events/[id]?tab=production`) reads it through `getStaffEventProduction`, which
@@ -2502,10 +2506,11 @@ restore crew shifts or retract a cancellation notice.
    `roleGrantAllows`: `roleGrantAllowsOnProject` lets project-scoped `production.run` checks
    (`can`, `requireProjectCommittee`) see it. It starts when the lead is named and ends
    `graceDays` (7) after the show, with no lead time and so no 90-day cap. It also opens the
-   staff panel while the show is open (`holdsLeadOnOpenShow`). The old
-   `production.producer_user_id` grant (`leadsProject`; the `setShowLead` form is gone, so nothing sets it) still works beside it
-   until a later change retires it. Not `production.producer_user_id`, because a lead is a
-   volunteer task with no shift, and hours, claiming and the task's page already exist for one
+   staff panel while the show is open (`holdsLeadOnOpenShow`). The `production.producer_user_id`
+   column and its project grant are gone: a migration made each production's producer
+   the assignee of its lead task (and created the role, with both capabilities, where staff had
+   not), skipping a producer with no live account and a show whose lead task already had an
+   assignee. Not `production.producer_user_id`, because a lead is a volunteer task with no shift, and hours, claiming and the task's page already exist for one
    (#3274). Naming the lead moved from `production.book` to `volunteer.manageRoster`, so bookers
    lose the Assign button.
 5. `ProductionStatusAction` → `advanceProduction` →
@@ -2621,7 +2626,7 @@ restore crew shifts or retract a cancellation notice.
 
 - `production` — the record. It specialises one `project` (`project_id`, restrict, required
   by the `production_project_required` triggers); the listing reaches it through
-  `event_listing.project_id`. `producerUserId` and `createdByUserId` are both set-null,
+  `event_listing.project_id`. `createdByUserId` is set-null,
   because purging a staff account must not delete the collective's production records.
 - `project` (`kind = 'production'`) and `project_committee` — the show's budget, dates and
   committees.
@@ -2632,7 +2637,8 @@ restore crew shifts or retract a cancellation notice.
 - `financial_entry` — ticket rows read through the show's tickets, payout and expense rows by
   settlement group. The headcount and
   the door split stay on `production` (`doorCount`, `doorSplitActsPercent`). The six
-  `doorCash*` columns there are unused since #3273.
+  `doorCash*` columns that held the old counts were dropped (#3372) after #3273 copied them
+  into the table.
 - `event_listing.venueId` — where the show is, and therefore whether it holds the
   practice room. Deliberately **not** duplicated onto `production`.
 - `event_band` — the bill, which the index summarises and the production never

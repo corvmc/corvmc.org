@@ -104,8 +104,10 @@
 					message={m.band_slug_music_payouts_not_fixed_buyers_see_split_text}
 					inputs={{
 						suggested
-					}}>{#snippet em({ children })}<em>{@render children?.()}</em>{/snippet}</ParaglideMessage
+					}}
 				>
+					{#snippet em({ children })}<em>{@render children?.()}</em>{/snippet}
+				</ParaglideMessage>
 			</p>
 			<p class="text-muted">
 				{m.band_slug_music_payouts_free_releases_skip_all_record_text()}

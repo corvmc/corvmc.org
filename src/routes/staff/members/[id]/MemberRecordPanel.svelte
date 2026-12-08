@@ -33,9 +33,9 @@
 	<svelte:boundary>
 		<MemberRecord {id} bind:tab variant="panel">
 			{#snippet actions()}
-				<Button {href} variant="ghost" size="sm"
-					>{m.staff_members_id_member_record_panel_open_record_label()}</Button
-				>
+				<Button {href} variant="ghost" size="sm">
+					{m.staff_members_id_member_record_panel_open_record_label()}
+				</Button>
 			{/snippet}
 		</MemberRecord>
 

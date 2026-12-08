@@ -81,6 +81,7 @@
 	"public_checkout_id_payment_element_pay_label": "Pay {total}",
 	"public_checkout_id_payment_element_pay_with_title": "Payment method",
 	"public_checkout_id_payment_element_paying_label": "Paying…",
+	"public_checkout_id_payment_element_load_failed_body": "The card form did not load. Try again in another browser, such as Chrome or Safari.",
 	"public_checkout_id_payment_element_timed_out_body": "The payment did not finish. Check for a charge before trying again.",
 	"public_checkout_id_payment_element_title": "Loading payment form",
 	"public_checkout_id_payment_element_use_different_payment_met_label": "Use a different payment method",
@@ -286,20 +287,12 @@
 	"public_events_id_tickets_rsvps_closed_text": "Tickets and RSVPs are closed.",
 	"public_events_id_tickets_sold_out_text": "Sold out",
 	"public_events_id_tickets_spots_remaining_text": "{remaining} spots remaining",
+	"public_events_id_tickets_success_account_offer_text": "Tickets bought with {email} appear in the account once that address is verified.",
+	"public_events_id_tickets_success_account_offer_title": "Ticket account",
 	"public_events_id_tickets_success_back_events_label": "Back to events",
 	"public_events_id_tickets_success_confirmation_email_receipt_text": "A confirmation email and receipt will be sent to {value}.",
 	"public_events_id_tickets_success_confirming_payment_body": "Confirming your payment…",
 	"public_events_id_tickets_success_email_text": "your email",
-	"public_events_id_tickets_success_save_codes_below_s_confirma_text": [
-		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
-			"match": {
-				"countPlural=one": "Save the code below — that's your confirmation. No email is sent for free tickets.",
-				"countPlural=*": "Save the codes below — that's your confirmation. No email is sent for free tickets."
-			}
-		}
-	],
 	"public_events_id_tickets_success_ticket_code_text": "Ticket code",
 	"public_events_id_tickets_success_tickets_title": "Tickets",
 	"public_events_id_tickets_success_title": "Tickets confirmed",

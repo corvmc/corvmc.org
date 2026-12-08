@@ -188,9 +188,9 @@
 				/>
 
 				<fieldset class="mt-2 rounded-box border border-base-300 p-4">
-					<legend class="px-2 text-sm font-medium"
-						>{m.staff_volunteer_roles_id_shift_defaults_title()}</legend
-					>
+					<legend class="px-2 text-sm font-medium">
+						{m.staff_volunteer_roles_id_shift_defaults_title()}
+					</legend>
 					<p class="mb-2 text-subtle">
 						{m.staff_volunteer_roles_id_what_new_shift_form_starts_text()}
 					</p>
@@ -224,9 +224,9 @@
 				</fieldset>
 
 				<fieldset class="mt-2 rounded-box border border-base-300 p-4">
-					<legend class="px-2 text-sm font-medium"
-						>{m.staff_volunteer_roles_id_accounting_title()}</legend
-					>
+					<legend class="px-2 text-sm font-medium">
+						{m.staff_volunteer_roles_id_accounting_title()}
+					</legend>
 					<p class="mb-2 text-subtle">
 						<ParaglideMessage
 							message={m.staff_volunteer_roles_id_every_approved_hour_counts_toward_text}
@@ -234,9 +234,9 @@
 								staff_volunteer_roles_id_specialized_skill:
 									m.staff_volunteer_roles_id_specialized_skill_text()
 							}}
-							>{#snippet em({ children })}<em>{@render children?.()}</em
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet em({ children })}<em>{@render children?.()}</em>{/snippet}
+						</ParaglideMessage>
 					</p>
 					<div class="grid gap-3 sm:grid-cols-2">
 						<!--
@@ -324,9 +324,11 @@
 					<ParaglideMessage
 						message={m.staff_volunteer_roles_id_set_up_arrival_text}
 						inputs={{ round: Math.round(summary.setUpShare * 100) }}
-						>{#snippet span({ children })}<span class="font-medium">{@render children?.()}</span
-							>{/snippet}</ParaglideMessage
 					>
+						{#snippet span({ children })}<span class="font-medium">
+								{@render children?.()}
+							</span>{/snippet}
+					</ParaglideMessage>
 				</span>
 				<span class="opacity-60">
 					{summary.responses}

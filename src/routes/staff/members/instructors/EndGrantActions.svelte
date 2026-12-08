@@ -41,8 +41,9 @@
 				<a
 					class="link"
 					href={withQuery(resolve('staff/reservations'), new URLSearchParams({ q: email }))}
-					>{m.staff_members_instructors_end_grant_actions_bookings_text({ count: bookings })}</a
 				>
+					{m.staff_members_instructors_end_grant_actions_bookings_text({ count: bookings })}
+				</a>
 			{:else}
 				{m.staff_members_instructors_end_grant_actions_bookings_text({ count: bookings })}
 			{/if}

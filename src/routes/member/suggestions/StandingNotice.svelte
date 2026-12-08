@@ -26,9 +26,9 @@
 				<ParaglideMessage
 					message={m.member_suggestions_standing_notice_staff_s_note_text}
 					inputs={{ reason: standing.reason }}
-					>{#snippet span({ children })}<span class="italic">{@render children?.()}</span
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet span({ children })}<span class="italic">{@render children?.()}</span>{/snippet}
+				</ParaglideMessage>
 			{/if}
 		</p>
 		<AppealPanel target={{ kind: 'standing', scope: 'suggestion' }} />

@@ -124,23 +124,23 @@
 		{:else}
 			<div class="space-y-2">
 				<div class="flex justify-between">
-					<span
-						>{m.reservations_booking_payment_step_room_rental_hr_hr_text({
+					<span>
+						{m.reservations_booking_payment_step_room_rental_hr_hr_text({
 							durationHours: pricing.durationHours,
 							formatDollars: formatDollars(pricing.hourlyRateCents)
-						})}</span
-					>
+						})}
+					</span>
 					<span>${formatDollars(pricing.totalCents)}</span>
 				</div>
 
 				{#if pricing.creditsApplicable > 0}
 					<div class="flex justify-between text-success">
-						<span
-							>{m.reservations_booking_payment_step_free_hours_available_text({
+						<span>
+							{m.reservations_booking_payment_step_free_hours_available_text({
 								creditsToHours: creditsToHours(pricing.creditsApplicable),
 								creditsToHours2: creditsToHours(pricing.freeHoursBalance)
-							})}</span
-						>
+							})}
+						</span>
 						<span>-${formatDollars(pricing.creditDiscountCents)}</span>
 					</div>
 				{/if}
@@ -184,12 +184,15 @@
 					<ParaglideMessage
 						message={m.reservations_booking_payment_step_sustaining_members_get_fre_text}
 						inputs={{}}
-						>{#snippet a({ children })}<a
+					>
+						{#snippet a({ children })}<a
 								href={resolve('member/membership')}
 								target="_blank"
-								class="link link-primary">{@render children?.()}</a
-							>{/snippet}</ParaglideMessage
-					>
+								class="link link-primary"
+							>
+								{@render children?.()}
+							</a>{/snippet}
+					</ParaglideMessage>
 				</div>
 			{/if}
 		{/if}

@@ -37,9 +37,9 @@
 							{#each group.organizations as org (org.id)}
 								{@const others = group.organizations.filter((o) => o.id !== org.id)}
 								<li class="flex flex-wrap items-center gap-2">
-									<a class="link font-medium" href={resolve(`staff/contacts/${org.id}`)}
-										>{org.name}</a
-									>
+									<a class="link font-medium" href={resolve(`staff/contacts/${org.id}`)}>
+										{org.name}
+									</a>
 									{#each others as other (other.id)}
 										{@const merge = mergeOrganizations.for(`${org.id}:${other.id}`)}
 										<Action
@@ -92,8 +92,9 @@
 										<a
 											class="link text-muted"
 											href={resolve(`staff/contacts/${person.organizationId}`)}
-											>{person.organization}</a
 										>
+											{person.organization}
+										</a>
 									{/if}
 									{#if person.email}<span class="text-muted">{person.email}</span>{/if}
 									{#each others as other (other.id)}

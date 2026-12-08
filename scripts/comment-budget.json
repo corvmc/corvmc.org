@@ -513,7 +513,6 @@
 	"src/routes/(public)/directory/instructors/+page.svelte",
 	"src/routes/(public)/groups/+page.svelte",
 	"src/routes/(public)/groups/[slug]/+page.svelte",
-	"src/routes/(public)/login/+page.svelte",
 	"src/routes/(public)/music/[bandSlug]/[releaseSlug]/BuyPanel.svelte",
 	"src/routes/a/[tag]/+page.server.ts",
 	"src/routes/act/[token]/+page.svelte",

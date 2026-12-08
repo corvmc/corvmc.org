@@ -106,9 +106,9 @@
 <div class="profile-page">
 	<div class="profile-page__bar no-print">
 		<a href={resolve('directory')} class="link text-muted">{msg.public_back_directory_text()}</a>
-		<Button variant="ghost" size="sm" onclick={() => window.print()}
-			>{msg.public_directory_bands_slug_print_save_as_pdf_label()}</Button
-		>
+		<Button variant="ghost" size="sm" onclick={() => window.print()}>
+			{msg.public_directory_bands_slug_print_save_as_pdf_label()}
+		</Button>
 	</div>
 
 	<ProfileHeader

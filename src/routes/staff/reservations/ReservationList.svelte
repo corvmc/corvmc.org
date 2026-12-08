@@ -276,10 +276,9 @@
 						{/if}
 						{#if r.kind === 'closure'}
 							<tr>
-								<td class="w-px"
-									><Badge size="sm" variant="error">{m.staff_reservations_closed_label()}</Badge
-									></td
-								>
+								<td class="w-px">
+									<Badge size="sm" variant="error">{m.staff_reservations_closed_label()}</Badge>
+								</td>
 								<td class="min-w-0 font-medium">{r.reason}</td>
 								<td class="cell-primary whitespace-nowrap">{formatSpan(r.startsAt, r.endsAt)}</td>
 								<td class="col-support cell-num"><span class="opacity-40">—</span></td>

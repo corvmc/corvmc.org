@@ -83,11 +83,11 @@
 					{:else}
 						<span class:text-warning={(row.daysRemaining ?? 99) < 30}>
 							{row.dueBy ? formatDateShort(row.dueBy) : '—'}
-							<span class="text-subtle"
-								>{m.staff_inventory_compliance_d_text({
+							<span class="text-subtle">
+								{m.staff_inventory_compliance_d_text({
 									daysRemaining: row.daysRemaining ?? ''
-								})}</span
-							>
+								})}
+							</span>
 						</span>
 					{/if}
 				</td>

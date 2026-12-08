@@ -63,10 +63,10 @@
 
 <Dialog.Root bind:open onOpenChange={handleOpenChange}>
 	<Dialog.Portal>
-		<Dialog.Overlay class="modal modal-open bg-black/40" />
+		<Dialog.Overlay class="modal-open modal bg-black/40" />
 		<Dialog.Content
 			bind:ref={contentEl}
-			class="modal modal-open {placementClass}"
+			class="modal-open modal {placementClass}"
 			tabindex={-1}
 			onOpenAutoFocus={focusDialog}
 		>

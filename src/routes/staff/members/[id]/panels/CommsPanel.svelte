@@ -50,8 +50,9 @@
 						{#snippet head()}
 							<th class="w-px"><span class="sr-only">{m.staff_status_label()}</span></th>
 							<th>{m.staff_members_id_panels_comms_panel_subject_label()}</th>
-							<th class="col-extra">{m.staff_members_id_panels_comms_panel_last_message_label()}</th
-							>
+							<th class="col-extra">
+								{m.staff_members_id_panels_comms_panel_last_message_label()}
+							</th>
 						{/snippet}
 						{#each group.rows as t (t.id)}
 							<tr class="hover" use:rowLink={resolve(`staff/inbox/${t.id}`)}>
@@ -117,9 +118,9 @@
 						<span class="font-medium">{n.title}</span>
 						<span class="opacity-60"> · {relativeDay(n.createdAt)}</span>
 						{#if !n.readAt}
-							<Badge size="sm" variant="info"
-								>{m.staff_members_id_panels_comms_panel_unread_label()}</Badge
-							>
+							<Badge size="sm" variant="info">
+								{m.staff_members_id_panels_comms_panel_unread_label()}
+							</Badge>
 						{/if}
 					</li>
 				{/each}
@@ -155,8 +156,9 @@
 						<Badge size="sm">{a.audienceName}</Badge>
 					</a>
 				{:else}
-					<span class="text-muted">{m.staff_members_id_panels_comms_panel_not_any_list_text()}</span
-					>
+					<span class="text-muted">
+						{m.staff_members_id_panels_comms_panel_not_any_list_text()}
+					</span>
 				{/each}
 			</div>
 		{/if}

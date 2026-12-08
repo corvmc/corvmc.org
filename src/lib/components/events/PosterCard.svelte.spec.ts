@@ -41,6 +41,28 @@ describe('PosterCard poster sizing', () => {
 	});
 });
 
+describe('PosterCard LCP hints', () => {
+	const posterUrl = 'https://media.corvmc.org/events/posters/e1.jpg';
+
+	it('sets fetchpriority only when the page marks the card as priority', async () => {
+		await render(PosterCard, { ...base, posterUrl, priority: true });
+		expect(img()?.getAttribute('fetchpriority')).toBe('high');
+	});
+
+	it('leaves fetchpriority off by default and always reserves dimensions', async () => {
+		await render(PosterCard, { ...base, posterUrl });
+		expect(img()?.hasAttribute('fetchpriority')).toBe(false);
+		expect(img()?.getAttribute('width')).toBe('425');
+		expect(img()?.getAttribute('height')).toBe('550');
+	});
+
+	it('lets the page override sizes', async () => {
+		const transformed = `https://media.corvmc.org${CDN_MARKER}${transformOptions(1200)}/events/posters/e1.jpg`;
+		await render(PosterCard, { ...base, posterUrl: transformed, sizes: '90vw' });
+		expect(img()?.getAttribute('sizes')).toBe('90vw');
+	});
+});
+
 /**
  * The tape carries the event's first tag. Suppressing the whole badge row
  * whenever a tape was set meant the same event showed one tag on

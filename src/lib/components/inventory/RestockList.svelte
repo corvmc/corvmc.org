@@ -106,13 +106,13 @@
 					</td>
 					<td class="col-support cell-num">
 						{#if row.onOrder > 0}
-							<Badge variant="info" size="xs"
-								>{m.staff_inventory_restock_list_coming_label({ onOrder: row.onOrder })}</Badge
-							>
+							<Badge variant="info" size="xs">
+								{m.staff_inventory_restock_list_coming_label({ onOrder: row.onOrder })}
+							</Badge>
 						{:else if row.taskId}
-							<a class="link" href={resolve(`staff/tasks/${row.taskId}`)}
-								>{m.staff_inventory_restock_list_task_text()}</a
-							>
+							<a class="link" href={resolve(`staff/tasks/${row.taskId}`)}>
+								{m.staff_inventory_restock_list_task_text()}
+							</a>
 						{:else}
 							<span class="text-subtle">—</span>
 						{/if}

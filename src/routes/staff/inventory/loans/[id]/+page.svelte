@@ -82,8 +82,9 @@
 		<Badge variant="error" size="md">{m.staff_overdue_label()}</Badge>
 	{/if}
 	{#if loan.missingClearanceName}
-		<Badge variant="warning" size="md">{m.staff_inventory_loans_id_missing_clearance_label()}</Badge
-		>
+		<Badge variant="warning" size="md">
+			{m.staff_inventory_loans_id_missing_clearance_label()}
+		</Badge>
 	{/if}
 </PageHeader>
 <PageContent width="3xl">
@@ -99,47 +100,50 @@
 
 				<Fact label={m.staff_equipment_label()}>
 					{#if loan.equipmentName}
-						<a href={resolve(`staff/inventory/${loan.itemId}`)} class="link">{loan.equipmentName}</a
-						>
+						<a href={resolve(`staff/inventory/${loan.itemId}`)} class="link">
+							{loan.equipmentName}
+						</a>
 						{#if loan.categoryName}
 							<Badge variant="outline" size="xs" class="ml-1">{loan.categoryName}</Badge>
 						{/if}
 					{:else}
-						<span class="italic opacity-60"
-							>{m.staff_inventory_loans_id_not_yet_assigned_text()}</span
-						>
+						<span class="italic opacity-60">
+							{m.staff_inventory_loans_id_not_yet_assigned_text()}
+						</span>
 					{/if}
 				</Fact>
 
 				<Fact label={m.staff_quantity_label()}>{loan.quantity}</Fact>
 
 				{#if loan.missingClearanceName}
-					<Fact label={m.staff_inventory_loans_id_missing_clearance_label()} class="text-warning"
-						>{loan.missingClearanceName}</Fact
-					>
+					<Fact label={m.staff_inventory_loans_id_missing_clearance_label()} class="text-warning">
+						{loan.missingClearanceName}
+					</Fact>
 				{/if}
 
-				<Fact label={m.staff_inventory_loans_id_requested_pickup_label()}
-					>{formatDate(loan.requestedPickupDate)}</Fact
-				>
+				<Fact label={m.staff_inventory_loans_id_requested_pickup_label()}>
+					{formatDate(loan.requestedPickupDate)}
+				</Fact>
 
 				{#if loan.scheduledPickupDate}
-					<Fact label={m.staff_inventory_loans_id_scheduled_pickup_label()}
-						>{formatDate(loan.scheduledPickupDate)}</Fact
-					>
+					<Fact label={m.staff_inventory_loans_id_scheduled_pickup_label()}>
+						{formatDate(loan.scheduledPickupDate)}
+					</Fact>
 				{/if}
 
 				{#if loan.dueDate}
 					<Fact
 						label={m.staff_inventory_loans_id_due_date_label()}
-						class={loan.isOverdue ? 'text-error' : ''}>{formatDate(loan.dueDate)}</Fact
+						class={loan.isOverdue ? 'text-error' : ''}
 					>
+						{formatDate(loan.dueDate)}
+					</Fact>
 				{/if}
 
 				{#if loan.checkedOutAt}
-					<Fact label={m.staff_inventory_loans_id_checked_out_label()}
-						>{formatDate(loan.checkedOutAt)}</Fact
-					>
+					<Fact label={m.staff_inventory_loans_id_checked_out_label()}>
+						{formatDate(loan.checkedOutAt)}
+					</Fact>
 				{/if}
 
 				{#if loan.returnedAt}
@@ -147,29 +151,29 @@
 				{/if}
 
 				{#if loan.dailyRateCents != null}
-					<Fact label={m.staff_inventory_loans_id_daily_rate_label()}
-						>{m.staff_inventory_loans_id_day_text({
+					<Fact label={m.staff_inventory_loans_id_daily_rate_label()}>
+						{m.staff_inventory_loans_id_day_text({
 							formatCents: formatCents(loan.dailyRateCents)
-						})}</Fact
-					>
+						})}
+					</Fact>
 				{/if}
 
 				{#if loan.totalChargeCents != null}
-					<Fact label={m.staff_inventory_loans_id_total_charge_label()}
-						>{formatCents(loan.totalChargeCents)}</Fact
-					>
+					<Fact label={m.staff_inventory_loans_id_total_charge_label()}>
+						{formatCents(loan.totalChargeCents)}
+					</Fact>
 				{/if}
 
 				{#if loan.creditsCents != null && loan.creditsCents > 0}
-					<Fact label={m.staff_inventory_loans_id_paid_via_credits_label()}
-						>{formatCents(loan.creditsCents)}</Fact
-					>
+					<Fact label={m.staff_inventory_loans_id_paid_via_credits_label()}>
+						{formatCents(loan.creditsCents)}
+					</Fact>
 				{/if}
 
 				{#if loan.cashCents != null && loan.cashCents > 0}
-					<Fact label={m.staff_inventory_loans_id_paid_via_cash_card_label()}
-						>{formatCents(loan.cashCents)}</Fact
-					>
+					<Fact label={m.staff_inventory_loans_id_paid_via_cash_card_label()}>
+						{formatCents(loan.cashCents)}
+					</Fact>
 				{/if}
 			</DefinitionList>
 
@@ -200,9 +204,9 @@
 				<ParaglideMessage
 					message={m.staff_inventory_loans_id_loan_no_actions_available_text}
 					inputs={{ status: loan.status }}
-					>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+				</ParaglideMessage>
 			</p>
 		{:else}
 			<InfoCard title={m.staff_actions_title()}>
@@ -222,17 +226,17 @@
 								label={m.staff_inventory_loans_id_assign_equipment_label()}
 							>
 								<Select class="w-full" {...schedule.fields.itemId.as('select')} required>
-									<option value="" disabled selected
-										>{m.staff_inventory_loans_id_select_equipment_label()}</option
-									>
+									<option value="" disabled selected>
+										{m.staff_inventory_loans_id_select_equipment_label()}
+									</option>
 									{#each availableItems as eq (eq.id)}
 										{#if eq.availableQuantity > 0}
-											<option value={eq.id}
-												>{m.staff_inventory_loans_id_available_label({
+											<option value={eq.id}>
+												{m.staff_inventory_loans_id_available_label({
 													name: eq.name,
 													availableQuantity: eq.availableQuantity
-												})}</option
-											>
+												})}
+											</option>
 										{/if}
 									{/each}
 								</Select>
@@ -279,9 +283,9 @@
 										label={m.staff_inventory_loans_id_unit_handed_over_label()}
 									>
 										<Select class="w-full" {...checkoutFields.assetId.as('select')} required>
-											<option value="" disabled
-												>{m.staff_inventory_loans_id_select_tag_label()}</option
-											>
+											<option value="" disabled>
+												{m.staff_inventory_loans_id_select_tag_label()}
+											</option>
 											{#each availableAssets as unit (unit.id)}
 												<option value={unit.id}>
 													{unit.assetTag ??
@@ -324,9 +328,9 @@
 								label={m.staff_inventory_loans_id_unit_handed_over_label()}
 							>
 								<Select class="w-full" {...checkoutFields.assetId.as('select')} required>
-									<option value="" disabled
-										>{m.staff_inventory_loans_id_scan_select_tag_label()}</option
-									>
+									<option value="" disabled>
+										{m.staff_inventory_loans_id_scan_select_tag_label()}
+									</option>
 									{#each availableAssets as unit (unit.id)}
 										<option value={unit.id}>
 											{unit.assetTag ??
@@ -373,9 +377,9 @@
 										formatCents: formatCents(loan.dailyRateCents ?? 0),
 										formatCents2: formatCents(chargePreview.total)
 									}}
-									>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-										>{/snippet}</ParaglideMessage
 								>
+									{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+								</ParaglideMessage>
 							</p>
 						</div>
 					{/if}

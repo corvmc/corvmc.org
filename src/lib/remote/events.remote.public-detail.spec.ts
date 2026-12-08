@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mockUser } from '#lib/server/db/test-factory.js';
 
@@ -127,6 +128,17 @@ vi.mock('$app/server', () => ({
 
 const { getPublicEventDetail } = (await import('#lib/remote/events.remote.js')) as any;
 
+const hostile =
+	'<p onclick="x()">Hi <strong>there</strong></p><script>alert(1)</script>' +
+	'<img src=x onerror="alert(2)"><a href="javascript:alert(3)">go</a>' +
+	'<a href="https://example.com/a">ok</a>';
+
+function expectClean(html: string) {
+	expect(html).not.toMatch(/<script|alert\(1\)|onerror|onclick|javascript:/i);
+	expect(html).toContain('<strong>there</strong>');
+	expect(html).toContain('href="https://example.com/a"');
+}
+
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
@@ -160,5 +172,25 @@ describe('getPublicEventDetail', () => {
 		current = { ...event, status: 'draft' };
 		await expect(getPublicEventDetail('evt-1')).rejects.toMatchObject({ status: 404 });
 		expect(reads.getEventLineup).not.toHaveBeenCalled();
+	});
+
+	it('returns the description with script, on* handlers and javascript: URLs stripped', async () => {
+		current = { ...event, description: hostile };
+		release();
+		const out = await getPublicEventDetail('evt-1');
+		expectClean(out.event.descriptionHtml);
+	});
+
+	it('returns an empty descriptionHtml when there is no description', async () => {
+		release();
+		const out = await getPublicEventDetail('evt-1');
+		expect(out.event.descriptionHtml).toBe('');
+	});
+
+	it.each([
+		'src/routes/(public)/events/[id]/+page.svelte',
+		'src/routes/member/events/[id]/+page.svelte'
+	])('%s ships no client sanitiser', (file) => {
+		expect(readFileSync(file, 'utf8')).not.toMatch(/utils\/markdown/);
 	});
 });

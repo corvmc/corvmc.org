@@ -215,13 +215,14 @@
 					{#if creditsCommitNow}
 						<dd>
 							<span class="line-through opacity-60">
-								<span class="sr-only"
-									>{m.reservations_booking_confirm_step_before_free_hours_text()}</span
-								>${formatDollars(pricing.totalCents)}
+								<span class="sr-only">
+									{m.reservations_booking_confirm_step_before_free_hours_text()}
+								</span>${formatDollars(pricing.totalCents)}
 							</span>
 							<span class="ml-1 font-medium text-success">
-								<span class="sr-only">{m.reservations_booking_confirm_step_pay_text()}</span
-								>${formatDollars(pricing.remainingCents)}
+								<span class="sr-only">
+									{m.reservations_booking_confirm_step_pay_text()}
+								</span>${formatDollars(pricing.remainingCents)}
 							</span>
 						</dd>
 					{:else}
@@ -264,7 +265,7 @@
 						</p>
 					{:else}
 						<ul class="space-y-0.5 text-xs">
-							{#each recurringPreview.dates as iso (iso)}
+							{#each recurringPreview.dates as iso, i (i)}
 								<li class="opacity-70">{formatPreviewDate(iso)}</li>
 							{/each}
 						</ul>
@@ -299,9 +300,9 @@
 
 		<div class="flex justify-end gap-2 pt-2">
 			{#if formCtx.currentStep > 0}
-				<Button type="button" variant="ghost" onclick={() => formCtx.back()}
-					>{m.reservations_booking_confirm_step_back_label()}</Button
-				>
+				<Button type="button" variant="ghost" onclick={() => formCtx.back()}>
+					{m.reservations_booking_confirm_step_back_label()}
+				</Button>
 			{/if}
 			{#if band}
 				<Button type="submit" variant="primary" disabled={pending}>
@@ -309,9 +310,9 @@
 					{m.reservations_booking_confirm_step_book_session_label()}
 				</Button>
 				{#if showPayAhead}
-					<Button type="button" variant="ghost" onclick={() => formCtx.next()}
-						>{m.reservations_booking_confirm_step_pay_ahead_label()}</Button
-					>
+					<Button type="button" variant="ghost" onclick={() => formCtx.next()}>
+						{m.reservations_booking_confirm_step_pay_ahead_label()}
+					</Button>
 				{/if}
 			{:else}
 				<!-- Native submit: the button's name/value sets skipPayment only when
@@ -327,9 +328,9 @@
 					{submitLabel}
 				</Button>
 				{#if showPayAhead}
-					<Button type="button" variant="ghost" onclick={() => formCtx.next()}
-						>{m.reservations_booking_confirm_step_pay_ahead_label()}</Button
-					>
+					<Button type="button" variant="ghost" onclick={() => formCtx.next()}>
+						{m.reservations_booking_confirm_step_pay_ahead_label()}
+					</Button>
 				{/if}
 			{/if}
 		</div>

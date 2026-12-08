@@ -94,10 +94,11 @@
 				staff_venues_no_practice_room: m.staff_venues_no_practice_room_body(),
 				staff_make_room: m.staff_make_room_body()
 			}}
-			>{#snippet span({ children })}<span class="font-medium">{@render children?.()}</span
-				>{/snippet}{#snippet em({ children })}<em>{@render children?.()}</em
-				>{/snippet}</ParaglideMessage
 		>
+			{#snippet span({ children })}<span class="font-medium">
+					{@render children?.()}
+				</span>{/snippet}{#snippet em({ children })}<em>{@render children?.()}</em>{/snippet}
+		</ParaglideMessage>
 	</Alert>
 {/if}
 

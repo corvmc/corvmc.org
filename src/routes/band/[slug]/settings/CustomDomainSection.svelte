@@ -61,9 +61,9 @@
 				<ParaglideMessage
 					message={m.band_slug_settings_custom_domain_section_custom_domains_aren_text}
 					inputs={{ freeAddress }}
-					>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+				</ParaglideMessage>
 			</p>
 		</div>
 	{:else if domain.domain}
@@ -73,11 +73,13 @@
 					<ParaglideMessage
 						message={m.band_slug_settings_custom_domain_section_site_live_at_point_text}
 						inputs={{ domain: domain.domain, cnameTarget: domain.cnameTarget }}
-						>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-							>{/snippet}{#snippet code({ children })}<code class="text-xs"
-								>{@render children?.()}</code
-							>{/snippet}</ParaglideMessage
 					>
+						{#snippet strong({ children })}<strong>
+								{@render children?.()}
+							</strong>{/snippet}{#snippet code({ children })}<code class="text-xs">
+								{@render children?.()}
+							</code>{/snippet}
+					</ParaglideMessage>
 				</p>
 			{:else if domain.status === 'failed'}
 				<p class="text-sm">
@@ -93,11 +95,11 @@
 				<div class="mt-3 overflow-x-auto">
 					<table class="table table-sm">
 						<thead>
-							<tr
-								><th>{m.band_type_label()}</th><th>{m.band_name_label()}</th><th
-									>{m.band_slug_settings_custom_domain_section_value_label()}</th
-								></tr
-							>
+							<tr>
+								<th>{m.band_type_label()}</th><th>{m.band_name_label()}</th><th>
+									{m.band_slug_settings_custom_domain_section_value_label()}
+								</th>
+							</tr>
 						</thead>
 						<tbody>
 							{#if domain.verification.ownership}
@@ -167,9 +169,9 @@
 				<ParaglideMessage
 					message={m.band_slug_settings_custom_domain_section_serve_band_s_site_f_text}
 					inputs={{ freeAddress }}
-					>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+				</ParaglideMessage>
 			</p>
 			<Form
 				remote={setCustomDomain}

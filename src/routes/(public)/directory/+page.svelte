@@ -167,9 +167,9 @@
 	{:else}
 		<EmptyState>
 			<p>{m.public_directory_no_match_search_text({ plural })}</p>
-			<Button variant="ghost" size="sm" class="mt-2" onclick={clearFilters}
-				>{m.public_directory_clear_filters_label()}</Button
-			>
+			<Button variant="ghost" size="sm" class="mt-2" onclick={clearFilters}>
+				{m.public_directory_clear_filters_label()}
+			</Button>
 		</EmptyState>
 	{/if}
 {/snippet}
@@ -237,7 +237,7 @@
 
 			{#if chips.length > 0}
 				<div class="flex flex-wrap justify-center gap-1">
-					{#each chips as value (value)}
+					{#each chips as value, i (i)}
 						<Button
 							variant="default"
 							size="xs"
@@ -252,9 +252,9 @@
 			{/if}
 
 			{#if hasFilters}
-				<Button variant="ghost" size="xs" onclick={clearFilters}
-					>{m.public_directory_clear_filters_label()}</Button
-				>
+				<Button variant="ghost" size="xs" onclick={clearFilters}>
+					{m.public_directory_clear_filters_label()}
+				</Button>
 			{/if}
 		</div>
 
@@ -324,21 +324,27 @@
 						? m.public_directory_don_t_see_name_profile_2_text
 						: m.public_directory_don_t_see_name_profile_text}
 					inputs={{}}
-					>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-						>{/snippet}{#snippet a({ children })}<a
-							href={resolve('member/directory')}
-							class="text-cmc-teal underline">{@render children?.()}</a
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet strong({ children })}<strong>
+							{@render children?.()}
+						</strong>{/snippet}{#snippet a({ children })}<a
+							href={resolve('member/directory')}
+							class="text-cmc-teal underline"
+						>
+							{@render children?.()}
+						</a>{/snippet}
+				</ParaglideMessage>
 			</p>
 		{:else if profileIsIncomplete}
 			<p class="mt-10 text-center text-sm text-fg-3">
-				<ParaglideMessage message={m.public_directory_don_t_see_name_profiles_text} inputs={{}}
-					>{#snippet a({ children })}<a
+				<ParaglideMessage message={m.public_directory_don_t_see_name_profiles_text} inputs={{}}>
+					{#snippet a({ children })}<a
 							href={resolve('member/profile')}
-							class="text-cmc-teal underline">{@render children?.()}</a
-						>{/snippet}</ParaglideMessage
-				>
+							class="text-cmc-teal underline"
+						>
+							{@render children?.()}
+						</a>{/snippet}
+				</ParaglideMessage>
 			</p>
 		{/if}
 	{/if}

@@ -67,13 +67,13 @@
 		<div class="mt-4 flex items-center justify-between rounded-lg bg-base-200/50 p-4">
 			<div>
 				<div class="flex items-center gap-2">
-					<span class="text-3xl font-bold"
-						>{m.member_membership_contribution_card_month_text({ amountPerMonth })}</span
-					>
+					<span class="text-3xl font-bold">
+						{m.member_membership_contribution_card_month_text({ amountPerMonth })}
+					</span>
 					{#if subscription.coveringFees}
-						<Badge variant="secondary"
-							>{m.member_membership_contribution_card_fees_covered_label({ feeAmount })}</Badge
-						>
+						<Badge variant="secondary">
+							{m.member_membership_contribution_card_fees_covered_label({ feeAmount })}
+						</Badge>
 					{/if}
 				</div>
 				<p class="mt-1 text-muted">
@@ -83,9 +83,9 @@
 		</div>
 
 		<div class="mt-4 flex flex-wrap gap-2">
-			<Button variant="default" size="sm" outline onclick={() => (modalOpen = true)}
-				>{m.member_membership_contribution_card_modify_amount_label()}</Button
-			>
+			<Button variant="default" size="sm" outline onclick={() => (modalOpen = true)}>
+				{m.member_membership_contribution_card_modify_amount_label()}
+			</Button>
 			<Action
 				action={cancelAction}
 				label={m.member_membership_contribution_card_label()}
@@ -104,10 +104,13 @@
 								quantity: subscription.quantity,
 								nextBilling
 							}}
-							>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-								>{/snippet}{#snippet strong2({ children })}<strong>{@render children?.()}</strong
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet strong({ children })}<strong>
+									{@render children?.()}
+								</strong>{/snippet}{#snippet strong2({ children })}<strong>
+									{@render children?.()}
+								</strong>{/snippet}
+						</ParaglideMessage>
 					</p>
 				{/snippet}
 			</Action>

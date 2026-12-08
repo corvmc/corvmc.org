@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/prose.css';
 	import { m as msg } from '#lib/paraglide/messages.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import type { Block, BandEpk } from '#lib/server/db/schema/band-page.js';
@@ -188,7 +189,7 @@
 		{@const bioHtml = block.content.trim() || fallbackBio}
 		{#if bioHtml}
 			<div class="mx-auto max-w-3xl px-6 py-8">
-				<div class="prose prose-lg">
+				<div class="prose-lg prose">
 					<!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized server-side (prepareBlocksForRender) or by sanitizeBio -->
 					{@html bioHtml}
 				</div>
@@ -211,11 +212,11 @@
 							{#if platform}
 								<span class="opacity-70">{platform.name}</span>
 							{/if}
-							<span
-								>{link.label ||
+							<span>
+								{link.label ||
 									platform?.name ||
-									msg.band_site_band_site_band_site_renderer_link_label()}</span
-							>
+									msg.band_site_band_site_band_site_renderer_link_label()}
+							</span>
 						</Button>
 					{/each}
 				</div>
@@ -382,7 +383,7 @@
 					{msg.band_site_band_site_band_site_renderer_highlights_title()}
 				</h2>
 				<ul class="space-y-2">
-					{#each epk.achievements as achievement (achievement)}
+					{#each epk.achievements as achievement, i (i)}
 						<li class="flex items-start gap-2">
 							<span class="text-primary">&#9733;</span>
 							<span>{achievement}</span>
@@ -406,9 +407,9 @@
 									{msg.band_site_band_site_band_site_renderer_booking_title()}
 								</h3>
 								<p class="font-medium">{epk.bookingContact.name}</p>
-								<a href="mailto:{epk.bookingContact.email}" class="link text-sm"
-									>{epk.bookingContact.email}</a
-								>
+								<a href="mailto:{epk.bookingContact.email}" class="link text-sm">
+									{epk.bookingContact.email}
+								</a>
 								{#if epk.bookingContact.phone}
 									<p class="text-muted">{epk.bookingContact.phone}</p>
 								{/if}
@@ -420,9 +421,9 @@
 									{msg.band_site_band_site_band_site_renderer_management_title()}
 								</h3>
 								<p class="font-medium">{epk.managementContact.name}</p>
-								<a href="mailto:{epk.managementContact.email}" class="link text-sm"
-									>{epk.managementContact.email}</a
-								>
+								<a href="mailto:{epk.managementContact.email}" class="link text-sm">
+									{epk.managementContact.email}
+								</a>
 							</div>
 						{/if}
 						{#if epk.prContact}
@@ -431,8 +432,9 @@
 									{msg.band_site_band_site_band_site_renderer_press_title()}
 								</h3>
 								<p class="font-medium">{epk.prContact.name}</p>
-								<a href="mailto:{epk.prContact.email}" class="link text-sm">{epk.prContact.email}</a
-								>
+								<a href="mailto:{epk.prContact.email}" class="link text-sm">
+									{epk.prContact.email}
+								</a>
 							</div>
 						{/if}
 					</div>
@@ -600,7 +602,7 @@
 		</div>
 
 		{#if band.bio}
-			<div class="prose prose-sm mb-8 max-w-none text-center text-base-content/80">
+			<div class="prose-sm mb-8 prose max-w-none text-center text-base-content/80">
 				<!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted/sanitized HTML (markdown bio) -->
 				{@html sanitizeBio(band.bio)}
 			</div>
@@ -649,15 +651,17 @@
 		<a
 			href={bandSiteHref(params.slug, '/events', page.url)}
 			class="transition-opacity hover:opacity-100"
-			>{msg.band_site_band_site_band_site_renderer_all_events_text()}</a
 		>
+			{msg.band_site_band_site_band_site_renderer_all_events_text()}
+		</a>
 	{/if}
 	{#if epk}
 		<a
 			href={bandSiteHref(params.slug, '/epk', page.url)}
 			class="transition-opacity hover:opacity-100"
-			>{msg.band_site_band_site_band_site_renderer_press_kit_text()}</a
 		>
+			{msg.band_site_band_site_band_site_renderer_press_kit_text()}
+		</a>
 	{/if}
 </nav>
 

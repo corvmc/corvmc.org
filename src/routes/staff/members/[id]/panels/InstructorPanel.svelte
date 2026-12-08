@@ -28,18 +28,18 @@
 			<DefinitionList>
 				<Fact label={m.staff_status_label()}><StatusBadge status={instructor.status} /></Fact>
 				<InstructorListingFacts listing={instructor} />
-				<Fact label={m.staff_members_id_panels_instructor_panel_applied_label()}
-					>{formatDateShortYear(instructor.createdAt)}</Fact
-				>
+				<Fact label={m.staff_members_id_panels_instructor_panel_applied_label()}>
+					{formatDateShortYear(instructor.createdAt)}
+				</Fact>
 				{#if instructor.status === 'requested' && instructor.applicationNote}
 					<Fact label={m.staff_members_id_panels_instructor_panel_application_label()} wrap>
 						<span class="whitespace-pre-line">{instructor.applicationNote}</span>
 					</Fact>
 				{/if}
 				{#if instructor.grantedAt}
-					<Fact label={m.staff_members_id_panels_instructor_panel_granted_label()}
-						>{formatDateShortYear(instructor.grantedAt)}</Fact
-					>
+					<Fact label={m.staff_members_id_panels_instructor_panel_granted_label()}>
+						{formatDateShortYear(instructor.grantedAt)}
+					</Fact>
 				{/if}
 				{#if instructor.status === 'active'}
 					<Fact label={m.staff_students_label()}>
@@ -54,9 +54,9 @@
 					<Fact label={m.staff_return_reason_label()}>{instructor.reviewNotes}</Fact>
 				{/if}
 				{#if instructor.statusNote}
-					<Fact label={m.staff_members_id_panels_instructor_panel_staff_note_label()}
-						>{instructor.statusNote}</Fact
-					>
+					<Fact label={m.staff_members_id_panels_instructor_panel_staff_note_label()}>
+						{instructor.statusNote}
+					</Fact>
 				{/if}
 			</DefinitionList>
 

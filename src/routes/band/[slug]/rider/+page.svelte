@@ -157,9 +157,9 @@
 			<ParaglideMessage
 				message={msg.band_slug_rider_rider_asks_channels_room_s_body}
 				inputs={{ channelCount: rider.channelCount, consoleChannels: data.consoleChannels }}
-				>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+			</ParaglideMessage>
 		</Alert>
 	{/if}
 

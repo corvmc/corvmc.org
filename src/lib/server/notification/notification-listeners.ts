@@ -29,6 +29,8 @@ import { dispatch, dispatchBatch, dispatchEmailOnly, dispatchEmailOnlyBatch } fr
 import { membersAddedNotice } from '#lib/server/group/roster-import-service.js';
 import { quoteForPlainText } from './email/normalize-model';
 import { captureException } from '#lib/server/sentry.js';
+import { hasAccountForEmail } from '#lib/server/user/verified-email-claims.js';
+import { accountOfferPath } from '#lib/utils/account-offer.js';
 import { sendPaymentReminder } from '#lib/server/reservation/payment-reminder.js';
 import { listUsersWithCapability } from '#lib/server/authorization.js';
 import { taskNoticeRecipients } from '#lib/server/task/task-audience.js';
@@ -154,6 +156,14 @@ function formatShiftWhen(startsAt: string | null, endsAt: string | null): string
  */
 function clubDay(iso: ClubDate): string {
 	return formatDateLong(new Date(`${iso}T12:00:00Z`));
+}
+
+/**
+ * A shift's start as the `happensAt` of its notice. A work order can be
+ * unscheduled, and `null` is how a caller says there is no time to wait on.
+ */
+function instantOf(iso: string | null): Date | null {
+	return iso ? new Date(iso) : null;
 }
 
 /** A payload's club wall-clock time, `HH:MM`, as "3:00 PM". */
@@ -310,6 +320,17 @@ export function registerAllNotificationListeners(): void {
 
 	// --- Ticket purchase confirmation + receipt (dedicated template) ---
 	domainEvents.on('ticket.purchased', async ({ data: event }) => {
+		// The offer goes to the address that bought, so checking whether it
+		// holds an account reveals nothing to anyone else. A failed lookup
+		// sends the receipt without the offer.
+		let accountOffered = false;
+		if (event.guestPurchase) {
+			try {
+				accountOffered = !(await hasAccountForEmail(event.attendeeEmail));
+			} catch (err) {
+				captureException(err, { scope: 'ticket.purchased.account-offer' });
+			}
+		}
 		// Ticket buyers may not have accounts — use email-only dispatch
 		await dispatchEmailOnly({
 			type: 'ticket_confirmation',
@@ -344,7 +365,9 @@ export function registerAllNotificationListeners(): void {
 				splitShown: event.actsCents > 0 || event.collectiveCents > 0,
 				toActs: formatCents(event.actsCents),
 				toCollective: formatCents(event.collectiveCents),
-				ticketsUrl: `${siteUrl}/events/${event.eventId}/tickets/success?purchase_id=${event.purchaseId}`
+				ticketsUrl: `${siteUrl}/events/${event.eventId}/tickets/success?purchase_id=${event.purchaseId}`,
+				accountOffered,
+				signupUrl: accountOffered ? `${siteUrl}${accountOfferPath(event.attendeeEmail)}` : ''
 			}
 		});
 	});
@@ -376,6 +399,7 @@ export function registerAllNotificationListeners(): void {
 						type: 'event_cancellation',
 						userId: holder.userId,
 						userEmail: holder.attendeeEmail,
+						happensAt: new Date(event.startsAt),
 						title: `${event.eventTitle} has been cancelled`,
 						body: event.refundNote,
 						href: '/member/purchases',
@@ -635,6 +659,7 @@ export function registerAllNotificationListeners(): void {
 			type: 'recurring_skipped',
 			userId: event.userId,
 			userEmail: event.userEmail,
+			happensAt: clubInstant(event.skippedDate, event.startTime),
 			title: 'Recurring reservation skipped',
 			body: `${clubDay(event.skippedDate)}, ${clubTime(event.startTime)}–${clubTime(event.endTime)}: ${event.reason}`,
 			href: '/member/reservations',
@@ -661,6 +686,7 @@ export function registerAllNotificationListeners(): void {
 			type: 'event_recurring_reservation_skipped',
 			userId: event.userId,
 			userEmail: event.userEmail,
+			happensAt: clubInstant(event.date, event.startTime),
 			title: 'Recurring event could not reserve space',
 			body: `${event.eventTitle} on ${clubDay(event.date)}, ${clubTime(event.startTime)}–${clubTime(event.endTime)}: ${event.reason}`,
 			href: `/staff/events/${event.eventId}`,
@@ -690,6 +716,7 @@ export function registerAllNotificationListeners(): void {
 			type: 'equipment_loan_scheduled',
 			userId: event.userId,
 			userEmail: event.userEmail,
+			happensAt: new Date(event.scheduledPickupDate),
 			title: `Equipment pickup confirmed: ${event.equipmentName}`,
 			body: `Pickup on ${formatClubDay(event.scheduledPickupDate)}`,
 			href: '/member/equipment/loans',
@@ -1110,6 +1137,7 @@ export function registerAllNotificationListeners(): void {
 			type: 'reservation_confirmed',
 			userId: event.userId,
 			userEmail: event.userEmail,
+			happensAt: clubInstant(event.date, event.startTime),
 			title: 'Reservation confirmed',
 			body: `${clubDay(event.date)} from ${clubTime(event.startTime)} to ${clubTime(event.endTime)}`,
 			href: '/member/reservations',
@@ -1152,6 +1180,7 @@ export function registerAllNotificationListeners(): void {
 			type: 'reservation_cancelled',
 			userId: event.userId,
 			userEmail: event.userEmail,
+			happensAt: clubInstant(event.date, event.startTime),
 			title: 'Reservation cancelled',
 			body: `${clubDay(event.date)}, ${clubTime(event.startTime)}–${clubTime(event.endTime)}`,
 			href: '/member/reservations',
@@ -1172,6 +1201,7 @@ export function registerAllNotificationListeners(): void {
 			type: 'recurring_waitlisted',
 			userId: event.userId,
 			userEmail: event.userEmail,
+			happensAt: clubInstant(event.date, event.startTime),
 			title: 'Recurring reservation waitlisted',
 			body: `${clubDay(event.date)}, ${clubTime(event.startTime)}–${clubTime(event.endTime)}: waiting for slot`,
 			href: '/member/reservations',
@@ -1205,6 +1235,7 @@ export function registerAllNotificationListeners(): void {
 			type: 'recurring_rescheduled',
 			userId: event.userId,
 			userEmail: event.userEmail,
+			happensAt: clubInstant(event.date, event.startTime),
 			title: 'Recurring reservation changed',
 			body: `New schedule from ${clubDay(event.date)}, ${clubTime(event.startTime)}–${clubTime(event.endTime)}`,
 			href: '/member/reservations',
@@ -1250,6 +1281,7 @@ export function registerAllNotificationListeners(): void {
 			type: 'waitlist_expired',
 			userId: event.userId,
 			userEmail: event.userEmail,
+			happensAt: clubInstant(event.date, event.startTime),
 			title: 'Waitlisted reservation expired',
 			body: `${clubDay(event.date)}, ${clubTime(event.startTime)}–${clubTime(event.endTime)} was not confirmed in time`,
 			href: '/member/reservations',
@@ -1346,6 +1378,7 @@ export function registerAllNotificationListeners(): void {
 					type: 'band_lineup_invited',
 					userId: admin.userId,
 					userEmail: admin.userEmail,
+					happensAt: new Date(event.startsAt),
 					title: `${host} added ${event.invitedBandName} to a bill`,
 					body: `${host} listed ${event.invitedBandName} on the lineup for "${event.eventTitle}". Confirm to show it on your profile.`,
 					href,
@@ -1386,6 +1419,7 @@ export function registerAllNotificationListeners(): void {
 					type: 'production_cancelled',
 					userId: member.userId,
 					userEmail: member.userEmail,
+					happensAt: new Date(event.startsAt),
 					title: `${event.eventTitle} was cancelled`,
 					body: `${line} Called off: ${items}.`,
 					href: `/member/groups/${member.committeeSlug}`,
@@ -1413,45 +1447,6 @@ export function registerAllNotificationListeners(): void {
 					to: member.userEmail
 				});
 			}
-		}
-	});
-
-	// --- Named the event lead on a show (#2726) ---
-	domainEvents.on('production.lead_assigned', async ({ data: event }) => {
-		const day = formatClubDay(event.startsAt);
-		const by = event.assignedByName;
-		const line = by
-			? `${by} named you the event lead for "${event.eventTitle}" on ${day}.`
-			: `You are the event lead for "${event.eventTitle}" on ${day}.`;
-		try {
-			await dispatch({
-				type: 'show_lead_assigned',
-				userId: event.leadUserId,
-				userEmail: event.leadEmail,
-				title: `Event lead: ${event.eventTitle}`,
-				body: line,
-				href: `/staff/events/${event.eventId}?tab=production`,
-				email: {
-					recipientName: event.leadName,
-					subject: `Event lead: ${event.eventTitle}`,
-					heading: 'Event lead',
-					paragraphs: [
-						{ text: line },
-						{ text: 'The Production tab has the lineup, terms, crew and room for the show.' }
-					],
-					details: [
-						{ label: 'Event', value: event.eventTitle },
-						{ label: 'Date', value: day },
-						...(by ? [{ label: 'Named by', value: by }] : [])
-					],
-					cta: { label: 'Open the console' }
-				}
-			});
-		} catch (err) {
-			captureException(err, {
-				event: 'notification.show_lead_assigned',
-				to: event.leadEmail
-			});
 		}
 	});
 
@@ -1492,6 +1487,7 @@ export function registerAllNotificationListeners(): void {
 			type: 'deliverable_due',
 			userId: recipient.userId,
 			userEmail: recipient.userEmail,
+			happensAt: new Date(first.dueAt),
 			title,
 			body: single ? `${first.groupName} · ${line}` : line,
 			href: items.every((i) => i.forLead)
@@ -1605,6 +1601,7 @@ export function registerAllNotificationListeners(): void {
 					type: 'band_event_unpublished',
 					userId: admin.userId,
 					userEmail: admin.userEmail,
+					happensAt: null,
 					title: `"${event.eventTitle}" was unlisted`,
 					body: event.notes
 						? `CMC staff removed this event from the public gig guide: ${event.notes}`
@@ -1734,6 +1731,7 @@ export function registerAllNotificationListeners(): void {
 			type: 'volunteer_shift_invited',
 			userId: event.userId,
 			userEmail: event.userEmail,
+			happensAt: instantOf(event.startsAt),
 			title: `Can you take ${shiftLabel(event)}?`,
 			body: `${formatShiftWhen(event.startsAt, event.endsAt)} — say yes or no from your dashboard`,
 			href: '/member/volunteer',
@@ -1805,6 +1803,7 @@ export function registerAllNotificationListeners(): void {
 					type: 'volunteer_shift_declined',
 					userId: member.userId,
 					userEmail: member.userEmail,
+					happensAt: instantOf(event.startsAt),
 					title: `${event.userName} can't do ${shiftLabel(event)}`,
 					body: `${formatShiftWhen(event.startsAt, event.endsAt)} — still needs somebody`,
 					href: '/staff/volunteering'
@@ -1828,6 +1827,7 @@ export function registerAllNotificationListeners(): void {
 					type: 'volunteer_shift_claimed',
 					userId: member.id,
 					userEmail: member.email,
+					happensAt: instantOf(event.startsAt),
 					title: `${event.userName} claimed ${shiftLabel(event)}`,
 					body: `${formatShiftWhen(event.startsAt, event.endsAt)} — needs confirming`,
 					href: '/staff/volunteering?needs=claims'
@@ -1849,6 +1849,7 @@ export function registerAllNotificationListeners(): void {
 			type: 'volunteer_shift_confirmed',
 			userId: event.userId,
 			userEmail: event.userEmail,
+			happensAt: instantOf(event.startsAt),
 			title: `You're on for ${shiftLabel(event)}`,
 			body: formatShiftWhen(event.startsAt, event.endsAt),
 			href: '/member/volunteer',
@@ -1884,6 +1885,7 @@ export function registerAllNotificationListeners(): void {
 			type: 'orientation_confirmed',
 			userId: member.userId,
 			userEmail: member.email,
+			happensAt: instantOf(event.startsAt),
 			title: `${event.userName} is meeting you at the space`,
 			body: when,
 			href: '/member/reservations',
@@ -1913,6 +1915,7 @@ export function registerAllNotificationListeners(): void {
 					type: 'volunteer_shift_dropped',
 					userId: member.userId,
 					userEmail: member.userEmail,
+					happensAt: instantOf(event.startsAt),
 					title: `${event.userName} dropped ${shiftLabel(event)}`,
 					body: `${formatShiftWhen(event.startsAt, event.endsAt)} — a place is open again`,
 					href: '/staff/volunteering?needs=short'
@@ -1935,6 +1938,7 @@ export function registerAllNotificationListeners(): void {
 			type: 'volunteer_shift_cancelled',
 			userId: event.userId,
 			userEmail: event.userEmail,
+			happensAt: instantOf(event.startsAt),
 			title: `${shiftLabel(event)} is off`,
 			body: formatShiftWhen(event.startsAt, event.endsAt),
 			href: '/member/volunteer',
@@ -2198,6 +2202,7 @@ export function registerAllNotificationListeners(): void {
 			type: 'community_event_reviewed',
 			userId: event.submitterUserId,
 			userEmail: event.submitterEmail,
+			happensAt: null,
 			title: approved
 				? `"${event.eventTitle}" is on the calendar`
 				: `"${event.eventTitle}" wasn't published`,
@@ -2234,6 +2239,7 @@ export function registerAllNotificationListeners(): void {
 			type: 'community_event_unpublished',
 			userId: event.submitterUserId,
 			userEmail: event.submitterEmail,
+			happensAt: null,
 			title: `"${event.eventTitle}" was removed from the calendar`,
 			body: event.notes ?? undefined,
 			href: `/member/events/${event.eventId}/manage`,

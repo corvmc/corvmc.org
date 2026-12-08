@@ -53,7 +53,7 @@ vi.mock('#lib/server/event/event-service.js', () => ({
 		id,
 		source: id === 'evt-show' ? 'cmc' : 'band',
 		startsAt: new Date('2026-11-14T03:00:00Z'),
-		reservationId: id === 'evt-unheld' ? null : 'res-1'
+		reservationId: 'res-1'
 	})),
 	setEventLineup: (...a: unknown[]) => setEventLineup(...(a as [])),
 	listAll: vi.fn(),
@@ -106,7 +106,7 @@ vi.mock('$app/server', () => ({
 	}
 }));
 
-const { updateEvent, cancelEventSeries, startEventSeries, setStaffEventLineup, adjustListingHold } =
+const { updateEvent, cancelEventSeries, startEventSeries } =
 	(await import('#lib/remote/events.remote.js')) as any;
 
 const EDIT = { title: 'Retitled', rebookReservation: false, overrideConflicts: false };
@@ -223,61 +223,5 @@ describe('startEventSeries', () => {
 		persona = 'outsider';
 		await expect(startEventSeries(REPEAT)).rejects.toMatchObject({ status: 403 });
 		expect(createEventSeries).not.toHaveBeenCalled();
-	});
-});
-
-describe('setStaffEventLineup', () => {
-	const BILL = JSON.stringify([{ name: 'Paper Wolves', billingOrder: 0 }]);
-
-	it("lets the show's committee set the bill", async () => {
-		persona = 'booker';
-		await setStaffEventLineup({ eventId: 'evt-show', lineup: BILL });
-		expect(setEventLineup).toHaveBeenCalledTimes(1);
-	});
-
-	// Confirming the lineup is `production.book`, not show work (#2959).
-	it.each(['outsider', 'worker'] as const)('refuses %s', async (who) => {
-		persona = who;
-		await expect(setStaffEventLineup({ eventId: 'evt-show', lineup: BILL })).rejects.toMatchObject({
-			status: 403
-		});
-		expect(setEventLineup).not.toHaveBeenCalled();
-	});
-});
-
-// The hold's own window, apart from the show's: setup and teardown.
-describe('adjustListingHold', () => {
-	const HOLD = {
-		eventId: 'evt-show',
-		startTime: '17:00',
-		endTime: '23:30',
-		overrideConflicts: false
-	};
-
-	it("moves the hold in place, on the show's club date", async () => {
-		persona = 'booker';
-		await adjustListingHold(HOLD);
-		const params = (update.mock.calls[0] as unknown[])[1] as {
-			rebook?: { reservationStartsAt: Date; reservationEndsAt: Date; userId: string };
-			startsAt?: Date;
-		};
-		// 2026-11-14T03:00Z is the 13th in Pacific time; 17:00 PST is 01:00Z on the 14th.
-		expect(params.rebook?.reservationStartsAt.toISOString()).toBe('2026-11-14T01:00:00.000Z');
-		expect(params.rebook?.reservationEndsAt.toISOString()).toBe('2026-11-14T07:30:00.000Z');
-		expect(params.rebook?.userId).toBe('booker-1');
-		expect(params.startsAt).toBeUndefined();
-	});
-
-	it('refuses someone off the committee, moving nothing', async () => {
-		persona = 'outsider';
-		await expect(adjustListingHold(HOLD)).rejects.toMatchObject({ status: 403 });
-		expect(update).not.toHaveBeenCalled();
-	});
-
-	it('answers 404 for a listing with no hold', async () => {
-		await expect(adjustListingHold({ ...HOLD, eventId: 'evt-unheld' })).rejects.toMatchObject({
-			status: 404
-		});
-		expect(update).not.toHaveBeenCalled();
 	});
 });

@@ -136,19 +136,19 @@
 						{data.profile.directoryVisibility}
 					</Badge>
 					{#if !data.complete}
-						<span class="opacity-60"
-							>{m.staff_members_id_panels_account_panel_profile_incomplete_text()}</span
-						>
+						<span class="opacity-60">
+							{m.staff_members_id_panels_account_panel_profile_incomplete_text()}
+						</span>
 					{/if}
 				</Fact>
 
-				<Fact label={m.staff_members_id_panels_account_panel_tagline_label()}
-					>{data.profile.tagline || '—'}</Fact
-				>
+				<Fact label={m.staff_members_id_panels_account_panel_tagline_label()}>
+					{data.profile.tagline || '—'}
+				</Fact>
 
-				<Fact label={m.staff_members_id_panels_account_panel_hometown_label()}
-					>{data.profile.hometown || '—'}</Fact
-				>
+				<Fact label={m.staff_members_id_panels_account_panel_hometown_label()}>
+					{data.profile.hometown || '—'}
+				</Fact>
 
 				<Fact
 					label={m.staff_members_id_panels_account_panel_instruments_label()}
@@ -176,18 +176,18 @@
 					label={m.staff_members_id_panels_account_panel_open_label()}
 					class="flex flex-wrap gap-1"
 				>
-					{#if data.profile.lookingForBand}<Badge size="sm"
-							>{m.staff_members_id_panels_account_panel_looking_band_label()}</Badge
-						>{/if}
-					{#if data.profile.availableForHire}<Badge size="sm"
-							>{m.staff_members_id_panels_account_panel_hire_label()}</Badge
-						>{/if}
-					{#if data.profile.teachesLessons}<Badge size="sm"
-							>{m.staff_members_id_panels_account_panel_teaches_privately_label()}</Badge
-						>{/if}
-					{#if data.profile.openToCollaboration}<Badge size="sm"
-							>{m.staff_members_id_panels_account_panel_collaboration_label()}</Badge
-						>{/if}
+					{#if data.profile.lookingForBand}<Badge size="sm">
+							{m.staff_members_id_panels_account_panel_looking_band_label()}
+						</Badge>{/if}
+					{#if data.profile.availableForHire}<Badge size="sm">
+							{m.staff_members_id_panels_account_panel_hire_label()}
+						</Badge>{/if}
+					{#if data.profile.teachesLessons}<Badge size="sm">
+							{m.staff_members_id_panels_account_panel_teaches_privately_label()}
+						</Badge>{/if}
+					{#if data.profile.openToCollaboration}<Badge size="sm">
+							{m.staff_members_id_panels_account_panel_collaboration_label()}
+						</Badge>{/if}
 					{#if !data.profile.lookingForBand && !data.profile.availableForHire && !data.profile.teachesLessons && !data.profile.openToCollaboration}
 						—
 					{/if}
@@ -273,16 +273,17 @@
 				{#snippet head()}
 					<th class="cell-primary">{m.staff_reason_label()}</th>
 					<th class="col-support">{m.staff_status_label()}</th>
-					<th class="col-extra">{m.staff_members_id_panels_account_panel_removal_report_label()}</th
-					>
+					<th class="col-extra">
+						{m.staff_members_id_panels_account_panel_removal_report_label()}
+					</th>
 				{/snippet}
 				{#each rows as r (r.id)}
 					<tr>
 						<td class="cell-primary">
 							<div class="flex items-center gap-2 font-medium">
-								<Badge size="sm" variant={r.kind === 'ban' ? 'error' : 'warning'}
-									>{removalKindLabels[r.kind]}</Badge
-								>
+								<Badge size="sm" variant={r.kind === 'ban' ? 'error' : 'warning'}>
+									{removalKindLabels[r.kind]}
+								</Badge>
 								{m.staff_members_id_panels_account_panel_removal_by_text({
 									date: formatDateShortYear(r.createdAt),
 									name:
@@ -306,9 +307,9 @@
 							{/if}
 						</td>
 						<td class="col-extra">
-							<a class="link" href={resolve(`staff/flags/${r.flagId}`)}
-								>{m.staff_members_id_panels_account_panel_removal_report_text()}</a
-							>
+							<a class="link" href={resolve(`staff/flags/${r.flagId}`)}>
+								{m.staff_members_id_panels_account_panel_removal_report_text()}
+							</a>
 						</td>
 					</tr>
 				{/each}
@@ -321,9 +322,9 @@
 	<DefinitionList>
 		<Fact label={m.staff_members_id_panels_account_panel_user_id_label()} mono>{member.id}</Fact>
 
-		<Fact label={m.staff_members_id_panels_account_panel_member_no_label()}
-			>{member.memberNumber ?? '—'}</Fact
-		>
+		<Fact label={m.staff_members_id_panels_account_panel_member_no_label()}>
+			{member.memberNumber ?? '—'}
+		</Fact>
 
 		<!-- Nothing is gated on this, so "not confirmed" is not a restriction and
 		     should not read like one. Every account predating #757 shows it. -->
@@ -331,22 +332,22 @@
 			{#if member.emailVerified}
 				{m.staff_yes_text()}
 			{:else}
-				<span class="text-muted"
-					>{m.staff_members_id_panels_account_panel_not_yet_full_access_ei_text()}</span
-				>
+				<span class="text-muted">
+					{m.staff_members_id_panels_account_panel_not_yet_full_access_ei_text()}
+				</span>
 			{/if}
 		</Fact>
 
-		<Fact label={m.staff_members_id_panels_account_panel_stripe_id_label()} mono
-			>{member.stripeId ?? '—'}</Fact
-		>
+		<Fact label={m.staff_members_id_panels_account_panel_stripe_id_label()} mono>
+			{member.stripeId ?? '—'}
+		</Fact>
 
 		<Fact label={m.staff_joined_label()}>{formatHistoryTime(new Date(member.createdAt))}</Fact>
 
 		{#if member.deletedAt}
-			<Fact label={m.staff_deactivated_label()}
-				>{formatHistoryTime(new Date(member.deletedAt))}</Fact
-			>
+			<Fact label={m.staff_deactivated_label()}>
+				{formatHistoryTime(new Date(member.deletedAt))}
+			</Fact>
 		{/if}
 
 		{#if member.bannedAt}
@@ -359,8 +360,10 @@
 			</Fact>
 			<Fact
 				label={m.staff_members_id_panels_account_panel_ban_reason_label()}
-				class="whitespace-pre-line">{member.banReason}</Fact
+				class="whitespace-pre-line"
 			>
+				{member.banReason}
+			</Fact>
 		{/if}
 	</DefinitionList>
 </InfoCard>
@@ -488,9 +491,9 @@
 						<ParaglideMessage
 							message={m.staff_members_id_panels_account_panel_lift_ban_restore_their_text}
 							inputs={{ name: member.name }}
-							>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+						</ParaglideMessage>
 					</p>
 				{/snippet}
 			</Action>
@@ -528,9 +531,9 @@
 						<ParaglideMessage
 							message={m.staff_members_id_panels_account_panel_permanently_delete_can_text}
 							inputs={{ name: member.name }}
-							>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-								>{/snippet}</ParaglideMessage
 						>
+							{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+						</ParaglideMessage>
 					</p>
 				{/snippet}
 			</Action>
@@ -544,9 +547,9 @@
 					staff_members_id_panels_account_panel_cancelled_reservations:
 						m.staff_members_id_panels_account_panel_cancelled_reservations_text()
 				}}
-				>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+			</ParaglideMessage>
 		</p>
 		<div class="flex gap-2">
 			<Action

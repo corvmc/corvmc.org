@@ -22,9 +22,9 @@
 </script>
 
 <PageHeader title={m.member_equipment_loans_title()}>
-	<Button href="/member/equipment" variant="ghost" size="sm"
-		>{m.member_equipment_loans_browse_catalog_label()}</Button
-	>
+	<Button href="/member/equipment" variant="ghost" size="sm">
+		{m.member_equipment_loans_browse_catalog_label()}
+	</Button>
 </PageHeader>
 <PageContent>
 	<TabBar
@@ -65,9 +65,9 @@
 					<th class="cell-primary">{m.member_item_label()}</th>
 					<th class="col-support whitespace-nowrap">{m.member_equipment_loans_pickup_label()}</th>
 					<th class="whitespace-nowrap">{m.member_due_label()}</th>
-					<th class="col-extra cell-num whitespace-nowrap"
-						>{m.member_equipment_loans_cost_label()}</th
-					>
+					<th class="col-extra cell-num whitespace-nowrap">
+						{m.member_equipment_loans_cost_label()}
+					</th>
 					<th class="w-px"><span class="sr-only">{m.member_actions_label()}</span></th>
 				{/snippet}
 

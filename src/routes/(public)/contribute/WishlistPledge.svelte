@@ -32,9 +32,9 @@
 </script>
 
 {#if claim === 'someone'}
-	<span class="text-sm text-fg-3"
-		>{m.public_contribute_wishlist_pledge_someone_bringing_text()}</span
-	>
+	<span class="text-sm text-fg-3">
+		{m.public_contribute_wishlist_pledge_someone_bringing_text()}
+	</span>
 {:else if claim === 'you' && pledgeId}
 	<Form
 		remote={release}

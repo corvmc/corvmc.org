@@ -103,7 +103,7 @@
 {#snippet warningsFor(result: Result)}
 	{#if result?.conflict && result.warnings?.length}
 		<ul class="list-disc space-y-1 pl-5 text-sm text-warning">
-			{#each result.warnings as warning (warning)}
+			{#each result.warnings as warning, i (i)}
 				<li>{warning}</li>
 			{/each}
 		</ul>
@@ -139,9 +139,9 @@
 					<ParaglideMessage
 						message={m.staff_events_id_production_production_status_move_production_text}
 						inputs={{ to: move.to }}
-						>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-							>{/snippet}</ParaglideMessage
 					>
+						{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+					</ParaglideMessage>
 				</p>
 			{/if}
 		{/snippet}

@@ -63,19 +63,20 @@
 				</Alert>
 			{/if}
 			<DefinitionList>
-				<Fact label={m.staff_members_id_panels_volunteer_panel_name_file_label()}
-					>{data.profile.firstName} {data.profile.lastName}</Fact
-				>
+				<Fact label={m.staff_members_id_panels_volunteer_panel_name_file_label()}>
+					{data.profile.firstName}
+					{data.profile.lastName}
+				</Fact>
 
-				<Fact label={m.staff_status_label()}
-					><StatusBadge status={data.profile.status} label /></Fact
-				>
+				<Fact label={m.staff_status_label()}>
+					<StatusBadge status={data.profile.status} label />
+				</Fact>
 
-				<Fact label={m.staff_members_id_panels_volunteer_panel_age_label()}
-					>{data.profile.isAdult
+				<Fact label={m.staff_members_id_panels_volunteer_panel_age_label()}>
+					{data.profile.isAdult
 						? m.staff_members_id_panels_volunteer_panel_adult_text()
-						: m.staff_members_id_panels_volunteer_panel_under_18_text()}</Fact
-				>
+						: m.staff_members_id_panels_volunteer_panel_under_18_text()}
+				</Fact>
 
 				<Fact label={m.staff_hours_label()}>
 					{m.staff_members_id_panels_volunteer_panel_approved_year_text({
@@ -83,11 +84,11 @@
 						formatVolunteerHours2: formatVolunteerHours(data.summary.approvedMinutesThisYear)
 					})}
 					{#if data.summary.pendingMinutes > 0}
-						· <span class="text-warning"
-							>{m.staff_members_id_panels_volunteer_panel_pending_text({
+						· <span class="text-warning">
+							{m.staff_members_id_panels_volunteer_panel_pending_text({
 								formatVolunteerHours: formatVolunteerHours(data.summary.pendingMinutes)
-							})}</span
-						>
+							})}
+						</span>
 					{/if}
 				</Fact>
 
@@ -101,9 +102,9 @@
 					{#if data.profile.availability}
 						{data.profile.availability}
 					{:else}
-						<span class="text-muted"
-							>{m.staff_members_id_panels_volunteer_panel_not_given_text()}</span
-						>
+						<span class="text-muted">
+							{m.staff_members_id_panels_volunteer_panel_not_given_text()}
+						</span>
 					{/if}
 				</Fact>
 
@@ -116,9 +117,9 @@
 							<Badge size="sm">{i.roleName}</Badge>
 						</a>
 					{:else}
-						<span class="opacity-60"
-							>{m.staff_members_id_panels_volunteer_panel_no_roles_picked_text()}</span
-						>
+						<span class="opacity-60">
+							{m.staff_members_id_panels_volunteer_panel_no_roles_picked_text()}
+						</span>
 					{/each}
 				</Fact>
 			</DefinitionList>

@@ -217,17 +217,19 @@
 		</Fact>
 		<Fact label={msg.groups_staff_group_detail_public_page_label()}>
 			{#if group.visibility === 'public'}
-				<a class="link link-primary" href={resolve(`groups/${group.slug}`)}
-					>{msg.groups_staff_group_detail_groups_text({ slug: group.slug })}</a
-				>
+				<a class="link link-primary" href={resolve(`groups/${group.slug}`)}>
+					{msg.groups_staff_group_detail_groups_text({ slug: group.slug })}
+				</a>
 			{:else}
 				<span class="text-fg-2">
 					<ParaglideMessage
 						message={msg.groups_staff_group_detail_not_listed_publicly_set_visibility_text}
 						inputs={{ slug: group.slug }}
-						>{#snippet code({ children })}<code class="text-xs">{@render children?.()}</code
-							>{/snippet}</ParaglideMessage
 					>
+						{#snippet code({ children })}<code class="text-xs">
+								{@render children?.()}
+							</code>{/snippet}
+					</ParaglideMessage>
 				</span>
 			{/if}
 		</Fact>

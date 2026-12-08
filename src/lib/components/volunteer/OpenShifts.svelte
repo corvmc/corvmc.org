@@ -123,9 +123,9 @@
 					<div class="flex flex-wrap items-center gap-2">
 						<span class="font-medium">{shiftLabel(shift)}</span>
 						{#if shift.interested}
-							<Badge variant="info" size="xs" data-testid="your-role"
-								>{m.volunteer_open_shifts_your_role_label()}</Badge
-							>
+							<Badge variant="info" size="xs" data-testid="your-role">
+								{m.volunteer_open_shifts_your_role_label()}
+							</Badge>
 						{/if}
 					</div>
 

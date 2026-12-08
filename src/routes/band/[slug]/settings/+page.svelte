@@ -98,9 +98,9 @@
 				<ParaglideMessage
 					message={m.band_slug_settings_sure_want_permanently_delete_all_body}
 					inputs={{ name: band.name }}
-					>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+				</ParaglideMessage>
 			</Alert>
 			<div class="flex justify-end pt-2">
 				<SubmitButton

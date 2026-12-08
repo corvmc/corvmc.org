@@ -63,16 +63,6 @@ export const moneyColumns = {
 	},
 
 	// ------------------------------------------------------------ productions
-	// The drawer count at the end of the night. #929 added the column so a
-	// settlement including door cash is auditable; it deliberately does not
-	// write the ledger rows — the split is derived at read time, and who owes
-	// whom what once it is counted is #825's question.
-	'production.door_cash_cents': {
-		notAccounting: 'unused since #3273: the counts are `production_till_count.cash_cents`'
-	},
-	'production.door_cash_recount_cents': {
-		notAccounting: 'unused since #3273: the staff count is a `production_till_count` row'
-	},
 	'production_till_count.cash_cents': {
 		unaccounted: 'counted but never posted — the split is derived, not journalled',
 		issue: 825
@@ -204,6 +194,18 @@ export const moneyColumns = {
 	'donation.amount_cents': {
 		movement: 'door_donation',
 		writer: 'src/lib/server/finance/door-donation.ts'
+	},
+
+	// ------------------------------------------------------- membership gifts
+	'membership_gift.amount_cents': {
+		unaccounted: 'booked as membership revenue when paid, once the gift service exists',
+		issue: 3464
+	},
+	'membership_gift.monthly_cents': {
+		notAccounting: "the link's monthly amount when the gift was made; it sets months, not money"
+	},
+	'membership_gift_link.monthly_cents': {
+		notAccounting: "the recipient's chosen monthly amount; a gift is measured in it"
 	}
 } satisfies Record<string, MoneyColumn>;
 

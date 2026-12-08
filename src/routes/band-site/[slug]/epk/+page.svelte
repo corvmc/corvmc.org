@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/prose.css';
 	import { m as msg } from '#lib/paraglide/messages.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { getBandSiteData } from '#lib/remote/band-site.remote.js';
@@ -49,11 +50,13 @@
 		href={bandSiteHref(band.slug, '/epk/press-kit.zip', page.url)}
 		download
 		variant="primary"
-		size="sm">{msg.public_band_site_slug_epk_download_press_kit_label()}</Button
+		size="sm"
 	>
-	<Button variant="ghost" size="sm" onclick={() => window.print()}
-		>{msg.public_band_site_slug_epk_download_print_pdf_label()}</Button
-	>
+		{msg.public_band_site_slug_epk_download_press_kit_label()}
+	</Button>
+	<Button variant="ghost" size="sm" onclick={() => window.print()}>
+		{msg.public_band_site_slug_epk_download_print_pdf_label()}
+	</Button>
 	<Button href={bandSiteHref(band.slug, '', page.url)} variant="ghost" size="sm">
 		{msg.public_band_site_slug_epk_back_label()}
 	</Button>
@@ -89,7 +92,7 @@
 			<h2 class="mb-3 text-sm font-bold tracking-wider text-gray-400 uppercase">
 				{msg.public_about_title()}
 			</h2>
-			<div class="prose prose-sm max-w-none leading-relaxed text-gray-700">
+			<div class="prose-sm prose max-w-none leading-relaxed text-gray-700">
 				<!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted/sanitized HTML (markdown bio) -->
 				{@html sanitizeBio(band.bio)}
 			</div>
@@ -106,8 +109,8 @@
 				{#each members as member (member.id)}
 					<span class="text-gray-700">
 						{member.name}{#if member.position}<span class="text-gray-400">
-								— {member.position}</span
-							>{/if}
+								— {member.position}
+							</span>{/if}
 					</span>
 				{/each}
 			</div>
@@ -121,7 +124,7 @@
 				{msg.public_band_site_slug_epk_press_title()}
 			</h2>
 			<div class="space-y-3">
-				{#each epk.pressQuotes as quote (quote.quote)}
+				{#each epk.pressQuotes as quote, i (i)}
 					<blockquote class="border-l-2 border-gray-300 pl-4">
 						<p class="text-gray-700 italic">"{quote.quote}"</p>
 						<p class="mt-1 text-sm text-gray-500">
@@ -141,7 +144,7 @@
 				{msg.public_band_site_slug_epk_highlights_title()}
 			</h2>
 			<ul class="space-y-1">
-				{#each epk.achievements as achievement (achievement)}
+				{#each epk.achievements as achievement, i (i)}
 					<li class="flex items-start gap-2 text-gray-700">
 						<span class="text-gray-400">•</span>
 						{achievement}
@@ -208,7 +211,7 @@
 				{msg.public_band_site_slug_epk_links_title()}
 			</h2>
 			<div class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-				{#each band.links as link (link.url)}
+				{#each band.links as link, i (i)}
 					<a
 						href={link.url}
 						target="_blank"

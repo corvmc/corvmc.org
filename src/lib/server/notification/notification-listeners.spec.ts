@@ -24,6 +24,11 @@ vi.mock('./dispatcher', () => ({
 
 vi.mock('#lib/server/sentry.js', () => ({ captureException: vi.fn() }));
 
+const mockHasAccountForEmail = vi.fn(async (_email: string) => false);
+vi.mock('#lib/server/user/verified-email-claims.js', () => ({
+	hasAccountForEmail: (email: string) => mockHasAccountForEmail(email)
+}));
+
 const mockRoomBookedBefore = vi.fn(async (_rows: unknown) => new Map<string, Date>());
 vi.mock('#lib/server/reservation/room-booked-before.js', () => ({
 	roomBookedBefore: (rows: unknown) => mockRoomBookedBefore(rows)
@@ -422,6 +427,7 @@ describe('ticket.purchased handler (dedicated template)', () => {
 		eventTime: '8:00 PM',
 		ticketCodes: ['ABC123', 'DEF456'],
 		quantity: 2,
+		guestPurchase: false,
 		unitPriceCents: 2000,
 		subtotalCents: 4000,
 		feesCents: 120,
@@ -461,6 +467,46 @@ describe('ticket.purchased handler (dedicated template)', () => {
 			orderId: 'A1B2C3D4',
 			ticketsUrl:
 				'https://test.corvmc.com/events/event-1/tickets/success?purchase_id=a1b2c3d4-5678-90ab-cdef-000000000000'
+		});
+	});
+
+	describe('account offer', () => {
+		const guest = { ...purchase, guestPurchase: true };
+
+		beforeEach(() => mockHasAccountForEmail.mockReset().mockResolvedValue(false));
+
+		it('is offered to a guest purchase with no account under the address', async () => {
+			await emit('ticket.purchased', guest);
+
+			expect(mockHasAccountForEmail).toHaveBeenCalledWith('alice@test.com');
+			const model = ticketModel();
+			expect(model.accountOffered).toBe(true);
+			const url = new URL(model.signupUrl as string);
+			expect(url.origin).toBe('https://test.corvmc.com');
+			expect(url.pathname).toBe('/login');
+			expect(url.searchParams.get('email')).toBe('alice@test.com');
+		});
+
+		it('is withheld when an account holds the address', async () => {
+			mockHasAccountForEmail.mockResolvedValue(true);
+			await emit('ticket.purchased', guest);
+
+			expect(ticketModel()).toMatchObject({ accountOffered: false, signupUrl: '' });
+		});
+
+		it('is withheld, without a lookup, when the purchase belongs to a member', async () => {
+			await emit('ticket.purchased', { ...purchase, guestPurchase: false });
+
+			expect(mockHasAccountForEmail).not.toHaveBeenCalled();
+			expect(ticketModel().accountOffered).toBe(false);
+		});
+
+		it('still sends the receipt, without the offer, when the lookup throws', async () => {
+			mockHasAccountForEmail.mockRejectedValueOnce(new Error('d1 down'));
+			await emit('ticket.purchased', guest);
+
+			expect(mockDispatchEmailOnly).toHaveBeenCalledTimes(1);
+			expect(ticketModel().accountOffered).toBe(false);
 		});
 	});
 
@@ -1710,42 +1756,6 @@ describe('show cancelled, to each committee with open items (#1709)', () => {
 	});
 });
 
-describe('named the event lead on a show (#2726)', () => {
-	beforeEach(() => registerAllNotificationListeners());
-
-	const assigned = {
-		productionId: 'prod-1',
-		eventId: 'evt-1',
-		eventTitle: 'Friday Night Fuzz',
-		startsAt: '2026-10-09T03:00:00.000Z',
-		leadUserId: 'u-lead',
-		leadName: 'Sam',
-		leadEmail: 'sam@test.com',
-		assignedByName: 'Ada Booker'
-	};
-	const calls = () =>
-		mockDispatch.mock.calls.map(([p]) => p).filter((p) => p.type === 'show_lead_assigned');
-
-	it('tells the lead which show and who named them, linking the console', async () => {
-		await emit('production.lead_assigned', assigned);
-
-		const [sent] = calls();
-		expect(sent.userId).toBe('u-lead');
-		expect(sent.href).toBe('/staff/events/evt-1?tab=production');
-		expect(sent.title).toContain('Friday Night Fuzz');
-		expect(sent.body).toContain('Ada Booker');
-		expect(detailText(sent.email)).toContain('Ada Booker');
-	});
-
-	it('names nobody when the account that did it is gone', async () => {
-		await emit('production.lead_assigned', { ...assigned, assignedByName: null });
-
-		const [sent] = calls();
-		expect(sent.body).not.toContain('null');
-		expect(detailLabels(sent.email)).toHaveLength(2);
-	});
-});
-
 describe('assigned a task (#2986)', () => {
 	beforeEach(() => registerAllNotificationListeners());
 
@@ -2109,10 +2119,86 @@ describe('wall-clock payloads reach members formatted', () => {
 			mockDispatchEmailOnlyBatch
 		]
 			.flatMap((m) => m.mock.calls)
-			.map((call) => JSON.stringify(call));
+			// `happensAt` is the instant for the dispatcher, not text a member reads.
+			.map((call) =>
+				JSON.stringify(call, (key, value) => (key === 'happensAt' ? undefined : value))
+			);
 		expect(sent.length).toBeGreaterThan(0);
 		for (const raw of Object.values(wallClock)) {
 			expect(sent.join('\n')).not.toContain(raw);
 		}
+	});
+});
+
+// A digestIfLater notice is held only when its subject is a day or more away,
+// so each kind of subject has to hand the dispatcher its start (#3409).
+describe('happensAt on digestIfLater notices', () => {
+	beforeEach(() => registerAllNotificationListeners());
+
+	const happensAtOf = (type: string) =>
+		(
+			mockDispatch.mock.calls.find(([a]) => (a as { type: string }).type === type)?.[0] as {
+				happensAt: Date | null;
+			}
+		).happensAt;
+
+	it('gives a booking the instant its club date and time name', async () => {
+		await emit('reservation.confirmed', {
+			reservationId: 'r1',
+			userId: 'user-1',
+			userName: 'Bob',
+			userEmail: 'user@test.com',
+			date: '2026-11-14',
+			startTime: '15:00',
+			endTime: '16:30'
+		});
+
+		expect(happensAtOf('reservation_confirmed')).toEqual(clubInstant('2026-11-14', '15:00'));
+	});
+
+	it('gives a shift its start', async () => {
+		await emit('volunteer.signup_confirmed', {
+			signupId: 'sg-1',
+			shiftId: 'wo-1',
+			userId: 'vol-1',
+			userName: 'Sam',
+			userEmail: 'sam@test.com',
+			roleName: 'Door',
+			title: null,
+			eventTitle: null,
+			startsAt: '2026-09-06T00:45:00.000Z',
+			endsAt: '2026-09-06T01:30:00.000Z'
+		});
+
+		expect(happensAtOf('volunteer_shift_confirmed')).toEqual(new Date('2026-09-06T00:45:00.000Z'));
+	});
+
+	it('gives a cancelled show its start', async () => {
+		await emit('event.cancelled', {
+			eventTitle: 'Jazz Night',
+			eventDate: 'May 20',
+			startsAt: '2026-05-21T03:00:00.000Z',
+			refundNote: '',
+			ticketHolders: [{ attendeeName: 'Alice', attendeeEmail: 'alice@test.com', userId: 'user-1' }]
+		});
+
+		expect(happensAtOf('event_cancellation')).toEqual(new Date('2026-05-21T03:00:00.000Z'));
+	});
+
+	it('says null for a shift with no time booked', async () => {
+		await emit('volunteer.signup_confirmed', {
+			signupId: 'sg-1',
+			shiftId: 'wo-1',
+			userId: 'vol-1',
+			userName: 'Sam',
+			userEmail: 'sam@test.com',
+			roleName: 'Door',
+			title: null,
+			eventTitle: null,
+			startsAt: null,
+			endsAt: null
+		});
+
+		expect(happensAtOf('volunteer_shift_confirmed')).toBeNull();
 	});
 });

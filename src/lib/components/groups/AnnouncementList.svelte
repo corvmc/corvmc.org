@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/prose.css';
 	import { m } from '#lib/paraglide/messages.js';
 	import Action from '#lib/components/ui/Action.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
@@ -70,15 +71,15 @@
 							{#if draft}
 								<!-- The one thing an author must not misread. A draft looks
 							     exactly like a post until you notice nobody replied. -->
-								<Badge variant="warning" data-testid="announcement-draft"
-									>{m.groups_announcement_list_draft_label()}</Badge
-								>
+								<Badge variant="warning" data-testid="announcement-draft">
+									{m.groups_announcement_list_draft_label()}
+								</Badge>
 							{/if}
 						</div>
 
 						<!-- Sanitized server-side by `renderMarkdown`; the raw markdown is
 					     `post.body`, which is what the editor reads back. -->
-						<div class="prose prose-sm max-w-none">
+						<div class="prose-sm prose max-w-none">
 							<!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted/sanitized HTML (markdown render via renderMarkdown, asserted in announcement-service.spec.ts) -->
 							{@html post.bodyHtml}
 						</div>
@@ -99,11 +100,11 @@
 										})}
 							</span>
 							{#if post.recipientCount !== null}
-								<span
-									>{m.groups_announcement_list_notified_text({
+								<span>
+									{m.groups_announcement_list_notified_text({
 										recipientCount: post.recipientCount
-									})}</span
-								>
+									})}
+								</span>
 							{/if}
 						</div>
 

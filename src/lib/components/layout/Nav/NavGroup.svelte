@@ -81,9 +81,9 @@
 			>
 				<span>{title}</span>
 				{#if collapsed && badge}
-					<span class="badge badge-sm badge-primary" data-testid="nav-group-badge"
-						>{badge > 99 ? '99+' : badge}</span
-					>
+					<span class="badge badge-sm badge-primary" data-testid="nav-group-badge">
+						{badge > 99 ? '99+' : badge}
+					</span>
 				{/if}
 			</button>
 			{#if action}
@@ -95,7 +95,7 @@
 		     in `:where()`, so plain utilities outrank it without `!`. -->
 		<ul
 			id="nav-group-{uid}"
-			class="ms-0 menu-dropdown ps-0 before:content-none"
+			class="menu-dropdown ms-0 ps-0 before:content-none"
 			class:menu-dropdown-show={!collapsed}
 		>
 			{@render children()}

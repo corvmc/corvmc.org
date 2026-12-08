@@ -68,9 +68,9 @@
 		{#if open}
 			<div class="mt-3">
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- withQuery over resolve() -->
-				<a href={tillHref} class="link text-sm link-primary"
-					>{m.events_door_sales_card_open_till_text()}</a
-				>
+				<a href={tillHref} class="link text-sm link-primary">
+					{m.events_door_sales_card_open_till_text()}
+				</a>
 			</div>
 		{/if}
 	</InfoCard>

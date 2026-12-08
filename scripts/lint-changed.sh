@@ -28,6 +28,12 @@ fi
 
 BASE=$(git merge-base "$BASE_REF" HEAD)
 
+# A formatter bump changes the verdict on files no PR touched, and per-file checks
+# cannot see that (#3407). When the diff touches a formatter input, check the whole
+# tree with prettier. ESLint stays per file: whole-tree ESLint is a CI-minutes call.
+TOOLING=$(git diff --name-only "$BASE"...HEAD -- \
+	package.json pnpm-lock.yaml .prettierrc .prettierignore scripts/lint-changed.sh)
+
 # ESLint only understands the code globs. `.mjs`/`.cjs` are listed explicitly:
 # eslint lints them by default and the repo owns several (`scripts/**/*.mjs`), but
 # a glob of '*.js' does not match them, so every one of them was invisible here.
@@ -46,7 +52,11 @@ CODE=$(git diff --name-only --diff-filter=ACMR "$BASE"...HEAD -- \
 FORMATTABLE=$(git diff --name-only --diff-filter=ACMR "$BASE"...HEAD -- \
 	'*.ts' '*.js' '*.mjs' '*.cjs' '*.svelte' '*.md' '*.json' '*.css' '*.html' '*.yml' '*.yaml')
 
-if [ -z "$CODE" ] && [ -z "$FORMATTABLE" ]; then
+# Message catalogs. `custom/message-key-role` only sees `m.<key>` call sites in changed
+# code, so a catalog key ending in `_body` passed here and failed the unit shard (#3435).
+MESSAGES=$(git diff --name-only --diff-filter=ACMR "$BASE"...HEAD -- 'messages/*.json' 'messages/**/*.json')
+
+if [ -z "$CODE" ] && [ -z "$FORMATTABLE" ] && [ -z "$TOOLING" ] && [ -z "$MESSAGES" ]; then
 	echo "No changed files to lint"
 	exit 0
 fi
@@ -68,11 +78,22 @@ if [ -n "$CODE" ]; then
 	eslint --max-warnings 0 --no-warn-ignored $CODE
 fi
 
-if [ -n "$FORMATTABLE" ]; then
+if [ -n "$TOOLING" ]; then
+	echo "Formatter inputs changed, checking formatting across the whole tree:"
+	echo "$TOOLING" | sed 's/^/  /'
+	prettier --cache --check .
+elif [ -n "$FORMATTABLE" ]; then
 	echo "Checking formatting:"
 	echo "$FORMATTABLE" | sed 's/^/  /'
 	# Deleted-then-recreated paths and files ignored by .prettierignore are fine;
 	# --no-error-on-unmatched-pattern keeps those from failing the run.
 	# shellcheck disable=SC2086
 	prettier --check --no-error-on-unmatched-pattern $FORMATTABLE
+fi
+
+if [ -n "$MESSAGES" ]; then
+	echo "Message catalogs changed, checking key roles and copy:"
+	echo "$MESSAGES" | sed 's/^/  /'
+	# The two specs that fail CI on a catalog edit. Together ~15s, so only on a catalog change.
+	vitest --run --project=server scripts/message-copy.spec.ts scripts/message-key-roles.spec.ts
 fi

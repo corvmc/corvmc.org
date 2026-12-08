@@ -31,10 +31,13 @@
 					freeHours,
 					endDate
 				}}
-				>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-					>{/snippet}{#snippet strong2({ children })}<strong>{@render children?.()}</strong
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet strong({ children })}<strong>
+						{@render children?.()}
+					</strong>{/snippet}{#snippet strong2({ children })}<strong>
+						{@render children?.()}
+					</strong>{/snippet}
+			</ParaglideMessage>
 		</p>
 
 		<div class="mt-3 flex flex-wrap gap-2">

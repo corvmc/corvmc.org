@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
-	import { parseTagList } from '#lib/utils/unique-tags.js';
+	import { parseTagList, uniqueTags } from '#lib/utils/unique-tags.js';
 	import type { ResolvedPathname } from '$app/types';
 	import { formatDate, formatTime } from '#lib/utils/format.js';
 	import { priceDisplay } from '#lib/utils/event-ticketing.js';
@@ -31,6 +31,10 @@
 		isPast?: boolean;
 		isSoldOut?: boolean;
 		isStatic?: boolean;
+		/** The likely LCP image: fetched at high priority. One per page, passed by the page. */
+		priority?: boolean;
+		/** Overrides the poster preset's `sizes` where the page's grid differs from it. */
+		sizes?: string;
 		class?: string;
 	}
 
@@ -51,13 +55,15 @@
 		isPast = false,
 		isSoldOut = false,
 		isStatic = false,
+		priority = false,
+		sizes,
 		class: className = ''
 	}: Props = $props();
 
 	const tagList = $derived(parseTagList(tags));
 	// Everything the tape is not already showing. The tape carries one tag; the
 	// badges carry the rest, rather than the row vanishing whole (#1041).
-	const badgeTags = $derived(tagList.filter((t) => t !== tapeLabel));
+	const badgeTags = $derived(uniqueTags(tagList.filter((t) => t !== tapeLabel)));
 
 	const poster = $derived(imageSrc(posterUrl, 'poster'));
 
@@ -81,23 +87,31 @@
 {#if isStatic}
 	<div class="poster-card {stateClasses} {className}">
 		{#if tapeLabel}
-			<span class="polaroid__tape {tapeColor ? `polaroid__tape--${tapeColor}` : ''}"
-				>{tapeLabel}</span
-			>
+			<span class="polaroid__tape {tapeColor ? `polaroid__tape--${tapeColor}` : ''}">
+				{tapeLabel}
+			</span>
 		{/if}
 		<figure class="poster-card__figure">
 			{#if posterUrl}
-				<img src={poster.src} srcset={poster.srcset} sizes={poster.sizes} alt={title} />
+				<img
+					src={poster.src}
+					srcset={poster.srcset}
+					sizes={sizes ?? poster.sizes}
+					width="425"
+					height="550"
+					fetchpriority={priority ? 'high' : undefined}
+					alt={title}
+				/>
 			{:else}
 				<div class="poster-gen {patternClass}">
 					<span class="poster-gen__eyebrow">{formatDate(startsAt)}</span>
-					<span class="poster-gen__title {needsDarkText ? 'poster-gen__title--dark' : ''}"
-						>{title}</span
-					>
+					<span class="poster-gen__title {needsDarkText ? 'poster-gen__title--dark' : ''}">
+						{title}
+					</span>
 					<span class="poster-gen__spacer"></span>
-					<span class="poster-gen__date {needsDarkText ? 'poster-gen__date--dark' : ''}"
-						>{formatTime(startsAt)}</span
-					>
+					<span class="poster-gen__date {needsDarkText ? 'poster-gen__date--dark' : ''}">
+						{formatTime(startsAt)}
+					</span>
 				</div>
 			{/if}
 		</figure>
@@ -114,23 +128,31 @@
 	{#if externalHref}
 		<a href={externalHref} rel="external noopener" class="poster-card {stateClasses} {className}">
 			{#if tapeLabel}
-				<span class="polaroid__tape {tapeColor ? `polaroid__tape--${tapeColor}` : ''}"
-					>{tapeLabel}</span
-				>
+				<span class="polaroid__tape {tapeColor ? `polaroid__tape--${tapeColor}` : ''}">
+					{tapeLabel}
+				</span>
 			{/if}
 			<figure class="poster-card__figure">
 				{#if posterUrl}
-					<img src={poster.src} srcset={poster.srcset} sizes={poster.sizes} alt={title} />
+					<img
+						src={poster.src}
+						srcset={poster.srcset}
+						sizes={sizes ?? poster.sizes}
+						width="425"
+						height="550"
+						fetchpriority={priority ? 'high' : undefined}
+						alt={title}
+					/>
 				{:else}
 					<div class="poster-gen {patternClass}">
 						<span class="poster-gen__eyebrow">{formatDate(startsAt)}</span>
-						<span class="poster-gen__title {needsDarkText ? 'poster-gen__title--dark' : ''}"
-							>{title}</span
-						>
+						<span class="poster-gen__title {needsDarkText ? 'poster-gen__title--dark' : ''}">
+							{title}
+						</span>
 						<span class="poster-gen__spacer"></span>
-						<span class="poster-gen__date {needsDarkText ? 'poster-gen__date--dark' : ''}"
-							>{formatTime(startsAt)}</span
-						>
+						<span class="poster-gen__date {needsDarkText ? 'poster-gen__date--dark' : ''}">
+							{formatTime(startsAt)}
+						</span>
 					</div>
 				{/if}
 			</figure>
@@ -146,23 +168,31 @@
 	{:else}
 		<a {href} class="poster-card {stateClasses} {className}">
 			{#if tapeLabel}
-				<span class="polaroid__tape {tapeColor ? `polaroid__tape--${tapeColor}` : ''}"
-					>{tapeLabel}</span
-				>
+				<span class="polaroid__tape {tapeColor ? `polaroid__tape--${tapeColor}` : ''}">
+					{tapeLabel}
+				</span>
 			{/if}
 			<figure class="poster-card__figure">
 				{#if posterUrl}
-					<img src={poster.src} srcset={poster.srcset} sizes={poster.sizes} alt={title} />
+					<img
+						src={poster.src}
+						srcset={poster.srcset}
+						sizes={sizes ?? poster.sizes}
+						width="425"
+						height="550"
+						fetchpriority={priority ? 'high' : undefined}
+						alt={title}
+					/>
 				{:else}
 					<div class="poster-gen {patternClass}">
 						<span class="poster-gen__eyebrow">{formatDate(startsAt)}</span>
-						<span class="poster-gen__title {needsDarkText ? 'poster-gen__title--dark' : ''}"
-							>{title}</span
-						>
+						<span class="poster-gen__title {needsDarkText ? 'poster-gen__title--dark' : ''}">
+							{title}
+						</span>
 						<span class="poster-gen__spacer"></span>
-						<span class="poster-gen__date {needsDarkText ? 'poster-gen__date--dark' : ''}"
-							>{formatTime(startsAt)}</span
-						>
+						<span class="poster-gen__date {needsDarkText ? 'poster-gen__date--dark' : ''}">
+							{formatTime(startsAt)}
+						</span>
 					</div>
 				{/if}
 			</figure>
@@ -190,10 +220,11 @@
 				stroke-linecap="round"
 				stroke-linejoin="round"
 				style="width:14px;height:14px"
-				><path
-					d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4Z"
-				/><path d="M13 6v12" /></svg
 			>
+				<path
+					d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4Z"
+				/><path d="M13 6v12" />
+			</svg>
 			{m.events_poster_card_ticketed_text()}
 		</div>
 	{:else if isFree}

@@ -158,9 +158,9 @@
 
 	{#snippet bulk()}
 		{#if selected.size > 0}
-			<span class="text-sm" data-testid="selected-count"
-				>{m.staff_members_selected_text({ size: selected.size })}</span
-			>
+			<span class="text-sm" data-testid="selected-count">
+				{m.staff_members_selected_text({ size: selected.size })}
+			</span>
 			<Action
 				action={bulkDeactivateUsers}
 				label={m.staff_deactivate_label()}
@@ -189,9 +189,9 @@
 					</p>
 				{/snippet}
 			</Action>
-			<Button variant="ghost" size="sm" onclick={() => selected.clear()}
-				>{m.staff_members_clear_label()}</Button
-			>
+			<Button variant="ghost" size="sm" onclick={() => selected.clear()}>
+				{m.staff_members_clear_label()}
+			</Button>
 		{/if}
 	{/snippet}
 

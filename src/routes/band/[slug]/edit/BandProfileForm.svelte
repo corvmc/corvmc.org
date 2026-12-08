@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/prose.css';
 	import { m } from '#lib/paraglide/messages.js';
 	import { untrack } from 'svelte';
 	import { IconDeviceFloppy } from '@tabler/icons-svelte';
@@ -165,7 +166,7 @@
 							/>
 						{:else}
 							<!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized by sanitizeBio -->
-							<div class="prose prose-sm max-w-none">{@html sanitizeBio(bioHtml)}</div>
+							<div class="prose-sm prose max-w-none">{@html sanitizeBio(bioHtml)}</div>
 						{/if}
 					</FormField>
 				</div>

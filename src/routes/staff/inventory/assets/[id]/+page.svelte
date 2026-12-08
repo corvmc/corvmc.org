@@ -96,9 +96,9 @@
 							staff_inventory_assets_id_form_8282_may_due:
 								m.staff_inventory_assets_id_form_8282_may_due_text()
 						}}
-						>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-							>{/snippet}</ParaglideMessage
-					>{#if data.donor}
+					>
+						{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+					</ParaglideMessage>{#if data.donor}
 						{m.staff_inventory_assets_id_by_text({
 							donor: data.donor
 						})}{/if}{m.staff_inventory_assets_id_cmc_signed_form_8283_was_text()}
@@ -168,12 +168,12 @@
 					<Badge variant="outline" size="xs" class="ml-1">{asset.category.pricingTier}</Badge>
 				</Fact>
 				<Fact label={m.staff_tag_label()} mono>{asset.assetTag ?? '—'}</Fact>
-				<Fact label={m.staff_location_label()}
-					>{asset.location?.name ?? m.staff_unassigned_text()}</Fact
-				>
-				<Fact label={m.staff_inventory_assets_id_added_label()}
-					>{formatDateShort(asset.createdAt)}</Fact
-				>
+				<Fact label={m.staff_location_label()}>
+					{asset.location?.name ?? m.staff_unassigned_text()}
+				</Fact>
+				<Fact label={m.staff_inventory_assets_id_added_label()}>
+					{formatDateShort(asset.createdAt)}
+				</Fact>
 				{#if asset.form8282ResolvedAt}
 					<Fact label={m.staff_inventory_assets_id_form_8282_label()}>
 						{asset.form8282Note}

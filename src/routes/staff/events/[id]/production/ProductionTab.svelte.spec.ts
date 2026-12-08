@@ -52,7 +52,7 @@ vi.mock('#lib/remote/productions.remote.js', () =>
 			'buildRunOfShowFromLineup createProduction createShow dropArtifactRequest markRunOfShowDone ' +
 			'markSlotTiming moveRunOfShowSlot openHostShift ' +
 			'removeLineupAct reopenProduction ' +
-			'searchShowLeadCandidates setRunOfShowTerms setRunOfShowTime ' +
+			'setRunOfShowTerms setRunOfShowTime ' +
 			'setRiderStock updateProduction updateRunOfShowSlot usePosterArt ' +
 			'usePosterArtWithFooter useTemplateFlyerAsPoster'
 	)
@@ -102,7 +102,7 @@ const props = { eventId: 'evt-1' };
 
 const startsAt = new Date('2031-05-10T03:00:00Z');
 
-function loaded(production: unknown, canSetLead = false) {
+function loaded(production: unknown) {
 	return {
 		detail: {
 			event: {
@@ -115,12 +115,13 @@ function loaded(production: unknown, canSetLead = false) {
 				doorsAt: null,
 				venueName: null,
 				location: null,
-				ticketingEnabled: true
+				ticketingEnabled: true,
+				ticketQuantity: 80
 			},
 			posterUrl: '/poster.png',
 			linkedReservation: null,
 			ticketStats: { sold: 3, remaining: 77 },
-			ticketMoney: null,
+			ticketMoney: { ticketsCents: 4500, contributionsCents: 500 },
 			tickets: []
 		},
 		dutyLists: [],
@@ -133,16 +134,13 @@ function loaded(production: unknown, canSetLead = false) {
 		hostShift: null,
 		deliverables: [],
 		deliverableCommittees: [],
-		budget: null,
-		canSetLead
+		budget: null
 	};
 }
 
 const record = {
 	id: 'prod-1',
 	status: 'draft',
-	producer: null,
-	producerUserId: null,
 	closedAt: null,
 	closedByName: null,
 	loadInAt: null,
@@ -199,6 +197,13 @@ const showOf = (count: number) => ({
 });
 
 describe('Production tab', () => {
+	it('shows ticket sales on a ticketed show', async () => {
+		fixture.loaded = loaded(null);
+		await render(ProductionTab, props);
+
+		await expect.element(page.getByTestId('ticket-gross')).toBeVisible();
+	});
+
 	it('opens a production from its empty state', async () => {
 		fixture.loaded = loaded(null);
 		await render(ProductionTab, props);
@@ -217,7 +222,8 @@ describe('Production tab', () => {
 			phantomCount: 0,
 			venueProvidedCount: 3,
 			uploadCount: 0,
-			empty: false
+			empty: false,
+			documents: { inputList: 'done', stagePlot: 'missing', details: 'missing' }
 		};
 		const lines = [
 			{ id: 'el-1', match: null, short: false },

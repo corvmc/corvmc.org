@@ -194,6 +194,19 @@ describe('hooks.server handle', () => {
 		expect(mockResolvePendingInvites).not.toHaveBeenCalled();
 	});
 
+	it('captures a failed session lookup with request context and rethrows it', async () => {
+		const failure = new Error('promise created by a request that has since ended');
+		mockGetSession.mockRejectedValue(failure);
+
+		await expect(handle({ event: makeEvent() as any, resolve: vi.fn() })).rejects.toBe(failure);
+
+		expect(mockCaptureException).toHaveBeenCalledWith(
+			failure,
+			expect.objectContaining({ stage: 'auth.get_session', method: 'GET', path: '/' })
+		);
+		expect(mockSvelteKitHandler).not.toHaveBeenCalled();
+	});
+
 	it('does not populate locals when session is null', async () => {
 		mockGetSession.mockResolvedValue(null);
 
@@ -432,6 +445,18 @@ describe('hooks.server security headers', () => {
 		expect(response.status).toBe(302);
 		expect(response.headers.get('location')).toBe('https://the-neons.corvmc.org/epk');
 		expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+	});
+
+	// Any single-label host reaches the gate, so one nobody holds or released
+	// must fail cheaply: the stubbed resolve answers 200, so a 404 proves the
+	// request never rendered.
+	it('answers a bare 404 for a subdomain nobody holds, without rendering', async () => {
+		const response = await respond('https://no-such-band-xyz.corvmc.org/events');
+
+		expect(response.status).toBe(404);
+		expect(response.headers.get('location')).toBeNull();
+		expect(await response.text()).toBe('');
+		expect(response.headers.get('x-frame-options')).toBe('SAMEORIGIN');
 	});
 });
 

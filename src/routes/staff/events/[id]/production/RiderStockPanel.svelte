@@ -41,25 +41,25 @@
 					<span class="font-medium">{line.actName}</span>
 					<span class="text-sm">{line.label}</span>
 					{#if !line.match}
-						<Badge variant="warning"
-							>{m.staff_events_id_production_rider_stock_panel_not_stocked_label()}</Badge
-						>
+						<Badge variant="warning">
+							{m.staff_events_id_production_rider_stock_panel_not_stocked_label()}
+						</Badge>
 					{:else}
-						<span class="text-subtle text-sm"
-							>{line.match.via === 'link' ? line.match.itemName : line.match.categoryName}</span
-						>
+						<span class="text-subtle text-sm">
+							{line.match.via === 'link' ? line.match.itemName : line.match.categoryName}
+						</span>
 						{#if line.match.via === 'category'}
-							<Badge variant="ghost"
-								>{m.staff_events_id_production_rider_stock_panel_suggested_label()}</Badge
-							>
+							<Badge variant="ghost">
+								{m.staff_events_id_production_rider_stock_panel_suggested_label()}
+							</Badge>
 						{/if}
 						{#if line.short}
-							<Badge variant="error"
-								>{m.staff_events_id_production_rider_stock_panel_free_label({
+							<Badge variant="error">
+								{m.staff_events_id_production_rider_stock_panel_free_label({
 									available: line.available ?? 0,
 									needed: line.needed
-								})}</Badge
-							>
+								})}
+							</Badge>
 						{/if}
 					{/if}
 					<div class="ml-auto">

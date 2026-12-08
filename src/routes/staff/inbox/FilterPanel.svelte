@@ -88,7 +88,7 @@
 		<div class="flex flex-wrap gap-2">
 			<!-- Clicking the selected chip clears it: a facet with no "any" option
 			     is a filter you can enter and not leave. -->
-			{#each [...contactSubjects, 'other'] as key (key)}
+			{#each [...contactSubjects, 'other'] as key, i (i)}
 				{@const n = counts.subject[key] ?? 0}
 				<button
 					type="button"
@@ -157,16 +157,16 @@
 	<div
 		class="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-base-300 pt-4"
 	>
-		<Badge
-			>{m.staff_inbox_filter_panel_match_label({
+		<Badge>
+			{m.staff_inbox_filter_panel_match_label({
 				matching: counts.matching,
 				total: counts.total
-			})}</Badge
-		>
+			})}
+		</Badge>
 		<div class="flex gap-2">
-			<Button variant="ghost" size="sm" onclick={onreset}
-				>{m.staff_inbox_filter_panel_reset_label()}</Button
-			>
+			<Button variant="ghost" size="sm" onclick={onreset}>
+				{m.staff_inbox_filter_panel_reset_label()}
+			</Button>
 			<Button variant="default" size="sm" onclick={onsave}>{m.staff_save_as_view_label()}</Button>
 			<Button variant="primary" size="sm" onclick={onclose}>{m.staff_done_label()}</Button>
 		</div>

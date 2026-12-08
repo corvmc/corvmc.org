@@ -13,9 +13,9 @@
 
 <!-- A listing only: no production is opened unless Productions is asked for one. -->
 {#if hasCapability(caps, 'event.manage')}
-	<Button variant="default" size="sm" data-testid="create-listing" onclick={() => (open = true)}
-		>{m.staff_create_listing_label()}</Button
-	>
+	<Button variant="default" size="sm" data-testid="create-listing" onclick={() => (open = true)}>
+		{m.staff_create_listing_label()}
+	</Button>
 	<CreateEventModal
 		bind:open
 		title={m.staff_create_listing_title()}

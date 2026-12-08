@@ -32,15 +32,15 @@
 </script>
 
 <div class="flex flex-wrap items-center gap-2">
-	<Badge class="badge-info"
-		>{m.events_recurring_series_bar_recurring_label({
+	<Badge class="badge-info">
+		{m.events_recurring_series_bar_recurring_label({
 			frequencyLabel: series.frequencyLabel
-		})}</Badge
-	>
+		})}
+	</Badge>
 	{#if series.cancelledAt}
-		<span class="text-muted"
-			>{m.events_recurring_series_bar_series_cancelled_no_new_occurren_text()}</span
-		>
+		<span class="text-muted">
+			{m.events_recurring_series_bar_series_cancelled_no_new_occurren_text()}
+		</span>
 	{:else}
 		<span class="text-muted">
 			{#if series.endsAt}{m.events_recurring_series_bar_repeats_until_text({

@@ -141,16 +141,20 @@
 						size="xs"
 						disabled={i === 0}
 						onclick={() => move(i, -1)}
-						aria-label={msg.events_lineup_editor_move_up_label({ name: chip.name })}>↑</Button
+						aria-label={msg.events_lineup_editor_move_up_label({ name: chip.name })}
 					>
+						↑
+					</Button>
 					<Button
 						type="button"
 						variant="ghost"
 						size="xs"
 						disabled={i === value.length - 1}
 						onclick={() => move(i, 1)}
-						aria-label={msg.events_lineup_editor_move_down_label({ name: chip.name })}>↓</Button
+						aria-label={msg.events_lineup_editor_move_down_label({ name: chip.name })}
 					>
+						↓
+					</Button>
 					<Button
 						type="button"
 						variant="ghost"
@@ -158,8 +162,10 @@
 						class="text-error"
 						disabled={!!ownerBandId && chip.bandId === ownerBandId}
 						onclick={() => remove(i)}
-						aria-label={msg.events_lineup_editor_remove_label({ name: chip.name })}>✕</Button
+						aria-label={msg.events_lineup_editor_remove_label({ name: chip.name })}
 					>
+						✕
+					</Button>
 				</div>
 			{/if}
 		</div>
@@ -193,11 +199,11 @@
 									)}
 							>
 								{b.name}
-								<span class="badge badge-ghost badge-xs"
-									>{b.kind === 'act'
+								<span class="badge badge-ghost badge-xs">
+									{b.kind === 'act'
 										? msg.events_lineup_editor_outside_act_label()
-										: msg.events_lineup_editor_cmc_label()}</span
-								>
+										: msg.events_lineup_editor_cmc_label()}
+								</span>
 							</button>
 						</li>
 					{/each}

@@ -11,7 +11,7 @@
 	/**
 	 * A listing's sale as staff monitor it: price, capacity, sold and remaining,
 	 * where the money went, comps and the ticket list (#1949). The sale terms are
-	 * edited in `ListingEditForm`. Comps are CMC's own sales only: a band selling
+	 * edited in the Listing form. Comps are CMC's own sales only: a band selling
 	 * its gig (#1203) is watched here, not comped.
 	 */
 	let {
@@ -166,9 +166,9 @@
 		<InfoCard title={m.events_listing_ticketing_tickets_title({ length: tickets.length })}>
 			<Table>
 				{#snippet head()}
-					<th class="w-px"
-						><span class="sr-only">{m.events_listing_ticketing_status_label()}</span></th
-					>
+					<th class="w-px">
+						<span class="sr-only">{m.events_listing_ticketing_status_label()}</span>
+					</th>
 					<th>{m.events_listing_ticketing_attendee_label()}</th>
 					<th class="w-px text-right">{m.events_listing_ticketing_paid_label()}</th>
 					<th class="w-px">{m.events_listing_ticketing_code_label()}</th>

@@ -51,11 +51,11 @@
 	<Card>
 		<CardBody>
 			<div class="flex items-baseline justify-between">
-				<span class="text-muted"
-					>{session.mode === 'subscription'
+				<span class="text-muted">
+					{session.mode === 'subscription'
 						? m.public_checkout_id_due_today_text()
-						: m.public_checkout_id_total_text()}</span
-				>
+						: m.public_checkout_id_total_text()}
+				</span>
 				<span class="text-3xl font-bold">{total}</span>
 			</div>
 			{#if session.amountSubtotal !== session.amountTotal}
@@ -107,9 +107,9 @@
 
 			{#if session.cancelUrl && session.status !== 'complete'}
 				<div class="mt-6">
-					<Button href={session.cancelUrl} variant="ghost" size="sm"
-						>{m.public_checkout_id_cancel_go_back_label()}</Button
-					>
+					<Button href={session.cancelUrl} variant="ghost" size="sm">
+						{m.public_checkout_id_cancel_go_back_label()}
+					</Button>
 				</div>
 			{/if}
 		</CardBody>

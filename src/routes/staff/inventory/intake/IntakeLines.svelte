@@ -210,26 +210,26 @@
 
 <!-- The running tally: what this session will write, before it writes it. -->
 <StickyBar class="mt-4 flex flex-wrap items-center gap-3">
-	<span
-		><ParaglideMessage
+	<span>
+		<ParaglideMessage
 			message={m.staff_inventory_intake_intake_lines_lines_text}
 			inputs={{ length: lines.filter((l) => l.itemId).length }}
-			>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-				>{/snippet}</ParaglideMessage
-		></span
-	>
-	<span
-		><ParaglideMessage
+		>
+			{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+		</ParaglideMessage>
+	</span>
+	<span>
+		<ParaglideMessage
 			message={m.staff_inventory_intake_intake_lines_units_text}
 			inputs={{ unitTotal }}
-			>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-				>{/snippet}</ParaglideMessage
-		></span
-	>
+		>
+			{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+		</ParaglideMessage>
+	</span>
 	<span><strong>{formatCents(valueTotal)}</strong></span>
 	{#if needsTagging > 0}
-		<Badge variant="warning" size="sm"
-			>{m.staff_inventory_intake_intake_lines_will_need_tagging_label({ needsTagging })}</Badge
-		>
+		<Badge variant="warning" size="sm">
+			{m.staff_inventory_intake_intake_lines_will_need_tagging_label({ needsTagging })}
+		</Badge>
 	{/if}
 </StickyBar>

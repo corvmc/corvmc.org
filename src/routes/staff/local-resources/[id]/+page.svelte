@@ -76,13 +76,15 @@
 		<InfoCard title={m.staff_local_resources_id_listing_title()}>
 			<DefinitionList>
 				<Fact label={m.staff_category_label()}>{categoryName}</Fact>
-				{#if r.description}<Fact label={m.staff_description_label()} wrap>{r.description}</Fact
-					>{/if}
+				{#if r.description}<Fact label={m.staff_description_label()} wrap>
+						{r.description}
+					</Fact>{/if}
 				{#if r.website}<Fact label={m.staff_website_label()}>{r.website}</Fact>{/if}
 				{#if r.phone}<Fact label={m.staff_phone_label()}>{r.phone}</Fact>{/if}
 				{#if r.addressLine}<Fact label={m.staff_address_label()}>{r.addressLine}</Fact>{/if}
-				{#if r.submitterEmail}<Fact label={m.staff_suggested_by_label()}>{r.submitterEmail}</Fact
-					>{/if}
+				{#if r.submitterEmail}<Fact label={m.staff_suggested_by_label()}>
+						{r.submitterEmail}
+					</Fact>{/if}
 			</DefinitionList>
 		</InfoCard>
 

@@ -29,9 +29,9 @@
 		<DefinitionList>
 			<Fact label={m.staff_contacts_organization_label()}>
 				{#if person.organizationId}
-					<a class="link" href={resolve('/staff/contacts/[id]', { id: person.organizationId })}
-						>{person.organizationName}</a
-					>
+					<a class="link" href={resolve('/staff/contacts/[id]', { id: person.organizationId })}>
+						{person.organizationName}
+					</a>
 				{:else}
 					{m.staff_contacts_no_organization_text()}
 				{/if}

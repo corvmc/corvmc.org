@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
-	import { parseTagList } from '#lib/utils/unique-tags.js';
+	import { parseTagList, uniqueTags } from '#lib/utils/unique-tags.js';
 	import { untrack } from 'svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { goToCheckout } from '#lib/utils/checkout-navigation.js';
@@ -19,7 +19,6 @@
 	import TicketPurchaseFields from '#lib/components/events/TicketPurchaseFields.svelte';
 	import { formatCents } from '#lib/utils/format.js';
 	import { ticketingMode, isFreeEvent as isFree } from '#lib/utils/event-ticketing.js';
-	import { sanitizeHtml } from '#lib/utils/markdown.js';
 	import { tagToTapeVariant, tagToStickerColor } from '#lib/utils/tag-colors.js';
 	import { googleCalendarUrl, icsDataUrl } from '#lib/utils/calendar.js';
 	import { placeLine } from '#lib/utils/place.js';
@@ -52,9 +51,8 @@
 	let data = $derived({ ...eventData, myTicket });
 
 	const evt = $derived(data.event);
-	// Descriptions are rich text (legacy rows contain HTML), so sanitize before
-	// rendering to strip any XSS payload while keeping formatting.
-	const descriptionHtml = $derived(evt.description ? sanitizeHtml(evt.description) : '');
+	// Sanitised by the remote function, so this page ships no sanitiser.
+	const descriptionHtml = $derived(evt.descriptionHtml);
 	const mode = $derived(ticketingMode(evt));
 	const isFreeEvent = $derived(isFree(evt));
 	const soldOut = $derived(data.remaining === 0);
@@ -102,7 +100,7 @@
 	const tagList = $derived(parseTagList(evt.tags));
 	const primaryTag = $derived(tagList[0] ?? null);
 	// The poster's tape already shows the primary tag.
-	const stickerTags = $derived(tagList.filter((tag) => tag !== primaryTag));
+	const stickerTags = $derived(uniqueTags(tagList.filter((tag) => tag !== primaryTag)));
 
 	function refreshDetail() {
 		// The wrapper this page reads, not the two it is assembled from.
@@ -122,18 +120,20 @@
 				<IconCalendarPlus size={18} />
 				{m.member_events_id_add_calendar_label()}
 			</summary>
-			<ul class="menu dropdown-content dropdown-panel w-48">
+			<ul class="dropdown-content menu dropdown-panel w-48">
 				<li>
 					<a
 						href={googleCalendarUrl(calendarEvt)}
 						target="_blank"
-						rel="external noopener noreferrer">{m.member_events_id_google_calendar_text()}</a
+						rel="external noopener noreferrer"
 					>
+						{m.member_events_id_google_calendar_text()}
+					</a>
 				</li>
 				<li>
-					<a href={icsDataUrl(calendarEvt)} rel="external" download="{evt.title}.ics"
-						>{m.member_events_id_apple_outlook_ics_text()}</a
-					>
+					<a href={icsDataUrl(calendarEvt)} rel="external" download="{evt.title}.ics">
+						{m.member_events_id_apple_outlook_ics_text()}
+					</a>
 				</li>
 			</ul>
 		</details>
@@ -197,7 +197,7 @@
 			<EventFacts {evt} />
 
 			{#if descriptionHtml}
-				<!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized rich text (sanitizeHtml) -->
+				<!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized on the server (descriptionHtml) -->
 				<p class="edet__desc">{@html descriptionHtml}</p>
 			{/if}
 
@@ -214,18 +214,18 @@
 				{#if capacityKnown}
 					<div class="edet__capacity">
 						<div class="edet__capacity-head">
-							<span
-								>{m.member_events_id_claimed_text({
+							<span>
+								{m.member_events_id_claimed_text({
 									sold: data.sold ?? '',
 									ticketQuantity: evt.ticketQuantity ?? ''
-								})}</span
-							>
+								})}
+							</span>
 							{#if lowAvailability}
-								<Badge variant="warning"
-									>{isFreeEvent
+								<Badge variant="warning">
+									{isFreeEvent
 										? m.member_events_id_almost_full_label()
-										: m.member_events_id_selling_fast_label()}</Badge
-								>
+										: m.member_events_id_selling_fast_label()}
+								</Badge>
 							{/if}
 						</div>
 						<progress
@@ -238,11 +238,9 @@
 
 				<div class="edet__ctas">
 					{#if soldOut}
-						<Button variant="default" size="lg" disabled
-							>{isFreeEvent
-								? m.member_events_id_full_label()
-								: m.member_events_id_sold_out_label()}</Button
-						>
+						<Button variant="default" size="lg" disabled>
+							{isFreeEvent ? m.member_events_id_full_label() : m.member_events_id_sold_out_label()}
+						</Button>
 					{:else if !data.myTicket}
 						{#if isFreeEvent}
 							<Action
@@ -344,11 +342,11 @@
 					{/if}
 
 					{#if data.remaining !== null && !soldOut}
-						<span class="text-muted"
-							>{(isFreeEvent
+						<span class="text-muted">
+							{(isFreeEvent
 								? m.member_events_id_spots_remaining_text
-								: m.member_events_id_tickets_remaining_text)({ remaining: data.remaining })}</span
-						>
+								: m.member_events_id_tickets_remaining_text)({ remaining: data.remaining })}
+						</span>
 					{/if}
 				</div>
 			{:else}
@@ -361,8 +359,10 @@
 							target="_blank"
 							rel="noopener noreferrer"
 							variant="primary"
-							size="lg">{m.member_events_id_get_tickets_2_label()}</Button
+							size="lg"
 						>
+							{m.member_events_id_get_tickets_2_label()}
+						</Button>
 					{/if}
 					{#if data.myRsvp}
 						<div class="tixbanner tixbanner--static">
@@ -375,8 +375,10 @@
 									stroke-width="2"
 									stroke-linecap="round"
 									stroke-linejoin="round"
-									style="width:20px;height:20px"><path d="M5 12l4 4 10-10" /></svg
+									style="width:20px;height:20px"
 								>
+									<path d="M5 12l4 4 10-10" />
+								</svg>
 							</div>
 							<div class="tixbanner__text">
 								<strong>{m.member_events_id_re_going_text()}</strong>
@@ -437,9 +439,9 @@
 					{/if}
 
 					{#if data.rsvpCount > 0}
-						<span class="text-muted"
-							>{m.member_events_id_going_text({ rsvpCount: data.rsvpCount })}</span
-						>
+						<span class="text-muted">
+							{m.member_events_id_going_text({ rsvpCount: data.rsvpCount })}
+						</span>
 					{/if}
 				</div>
 			{/if}

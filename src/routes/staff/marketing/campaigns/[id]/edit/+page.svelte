@@ -212,18 +212,18 @@
 	title={m.staff_marketing_campaigns_id_edit_edit_campaign_title()}
 	subtitle={m.staff_marketing_body()}
 >
-	<Button variant="ghost" size="sm" class="text-error" onclick={handleDelete}
-		>{m.staff_delete_label()}</Button
-	>
+	<Button variant="ghost" size="sm" class="text-error" onclick={handleDelete}>
+		{m.staff_delete_label()}
+	</Button>
 </PageHeader>
 <PageContent>
 	<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 		<!-- Editor pane -->
 		<div class="space-y-4">
 			<div>
-				<label for="campaign-subject" class="label text-sm font-medium"
-					>{m.staff_subject_label()}</label
-				>
+				<label for="campaign-subject" class="label text-sm font-medium">
+					{m.staff_subject_label()}
+				</label>
 				<input
 					id="campaign-subject"
 					type="text"
@@ -244,9 +244,9 @@
 			</div>
 
 			<div>
-				<label for="campaign-body" class="label text-sm font-medium"
-					>{m.staff_body_markdown_label()}</label
-				>
+				<label for="campaign-body" class="label text-sm font-medium">
+					{m.staff_body_markdown_label()}
+				</label>
 				<textarea
 					id="campaign-body"
 					bind:value={markdownBody}
@@ -315,11 +315,11 @@
 
 			{#if submitting}
 				<div class="flex items-center gap-2 text-muted">
-					<ParaglideMessage message={m.staff_working_text} inputs={{}}
-						>{#snippet span({ children })}<span class="loading loading-sm loading-spinner"
-								>{@render children?.()}</span
-							>{/snippet}</ParaglideMessage
-					>
+					<ParaglideMessage message={m.staff_working_text} inputs={{}}>
+						{#snippet span({ children })}<span class="loading loading-sm loading-spinner">
+								{@render children?.()}
+							</span>{/snippet}
+					</ParaglideMessage>
 				</div>
 			{/if}
 		</div>
@@ -340,10 +340,11 @@
 				totalSubscribers,
 				trim: subject.trim() || m.staff_marketing_campaigns_id_edit_untitled_campaign_text()
 			}}
-			>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-				>{/snippet}{#snippet em({ children })}<em>{@render children?.()}</em
-				>{/snippet}</ParaglideMessage
 		>
+			{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}{#snippet em({
+				children
+			})}<em>{@render children?.()}</em>{/snippet}
+		</ParaglideMessage>
 	</p>
 	<p class="mt-2 text-muted">{m.staff_marketing_campaigns_id_edit_there_no_recall_text()}</p>
 	<div class="modal-action">
@@ -365,15 +366,17 @@
 			message={m.staff_marketing_campaigns_id_edit_delete_goes_text}
 			inputs={{
 				subject: subject.trim() || m.staff_marketing_campaigns_id_edit_untitled_campaign_2_text()
-			}}>{#snippet em({ children })}<em>{@render children?.()}</em>{/snippet}</ParaglideMessage
+			}}
 		>
+			{#snippet em({ children })}<em>{@render children?.()}</em>{/snippet}
+		</ParaglideMessage>
 	</p>
 	<div class="modal-action">
 		<Button variant="default" size="sm" outline onclick={() => (confirmingDelete = false)}>
 			{m.staff_marketing_campaigns_id_edit_keep_label()}
 		</Button>
-		<Button variant="error" size="sm" onclick={deleteNow}
-			>{m.staff_marketing_campaigns_id_edit_delete_draft_2_label()}</Button
-		>
+		<Button variant="error" size="sm" onclick={deleteNow}>
+			{m.staff_marketing_campaigns_id_edit_delete_draft_2_label()}
+		</Button>
 	</div>
 </Modal>

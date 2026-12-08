@@ -83,6 +83,18 @@ describe('kit.csp', () => {
 		}
 	});
 
+	// Every font is self-hosted, so no font host is allowed: a stylesheet from one
+	// would be render-blocking, and a face from one would be an extra connection.
+	it('allows no third-party font origin', () => {
+		for (const directive of ['style-src', 'style-src-elem', 'font-src'] as const) {
+			const origins = csp?.directives?.[directive] as string[] | undefined;
+			expect(
+				origins?.filter((o) => /^https?:/.test(o)),
+				directive
+			).toEqual([]);
+		}
+	});
+
 	// The barcode scanner's zxing build fetches its wasm from jsdelivr at runtime,
 	// from inside a dynamically imported dependency — invisible to a grep of src/.
 	it('allows the wasm and its CDN that the barcode scanner needs', () => {

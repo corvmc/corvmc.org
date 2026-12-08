@@ -135,21 +135,20 @@
 		<ul class="divide-y divide-base-300">
 			{#each requests as req (req.id)}
 				<li class="flex flex-wrap items-center gap-2 py-2">
-					<span class="font-medium"
-						>{req.actName ??
-							m.staff_events_id_production_artifact_requests_panel_unknown_b_text()}</span
-					>
+					<span class="font-medium">
+						{req.actName ?? m.staff_events_id_production_artifact_requests_panel_unknown_b_text()}
+					</span>
 					<span class="text-sm">{requestableArtifactLabels[req.artifact]}</span>
 					{#if req.fulfilled}
-						<Badge variant="success"
-							>{m.staff_events_id_production_artifact_requests_panel_text_label()}</Badge
-						>
+						<Badge variant="success">
+							{m.staff_events_id_production_artifact_requests_panel_text_label()}
+						</Badge>
 					{:else if req.overdue}
 						<Badge variant="error">{m.staff_overdue_label()}</Badge>
 					{:else}
-						<Badge variant="warning"
-							>{m.staff_events_id_production_artifact_requests_panel_waiting_label()}</Badge
-						>
+						<Badge variant="warning">
+							{m.staff_events_id_production_artifact_requests_panel_waiting_label()}
+						</Badge>
 					{/if}
 					<span class="text-subtle text-sm whitespace-nowrap">
 						{#if req.dueAt}

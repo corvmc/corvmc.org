@@ -16,7 +16,7 @@
 						<IconDots size={16} />
 					</Button>
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<ul tabindex={0} class="menu dropdown-content dropdown-panel w-44">
+					<ul tabindex={0} class="dropdown-content menu dropdown-panel w-44">
 						<li><span data-testid="menu-body">Menu body</span></li>
 					</ul>
 				</div>

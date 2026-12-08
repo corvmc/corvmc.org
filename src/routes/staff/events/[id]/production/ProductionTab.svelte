@@ -27,6 +27,8 @@
 	import DeliverablesCard from './DeliverablesCard.svelte';
 	import ArtifactRequestsPanel from './ArtifactRequestsPanel.svelte';
 	import RiderStockPanel from './RiderStockPanel.svelte';
+	import TicketSalesCard from './TicketSalesCard.svelte';
+	import { riderDocumentKeys, riderDocumentLabels } from '#lib/config.js';
 
 	/**
 	 * The Production tab of a CMC show (#3270): the production record, the
@@ -47,7 +49,9 @@
 	const runOfShow = $derived(loaded.runOfShow);
 	const budget = $derived(loaded.budget);
 	/** The advance question: who has told us nothing at all. */
-	const ridersMissing = $derived(riders.filter((r) => r.empty).length);
+	const ridersMissing = $derived(
+		riders.filter((r) => riderDocumentKeys.some((key) => r.documents[key] !== 'done')).length
+	);
 
 	const evt = $derived(loaded.detail.event);
 
@@ -161,6 +165,15 @@
 		</fieldset>
 	{/if}
 
+	{#if loaded.detail.ticketStats}
+		<TicketSalesCard
+			eventId={evt.id}
+			capacity={evt.ticketQuantity}
+			sold={loaded.detail.ticketStats.sold}
+			money={loaded.detail.ticketMoney}
+		/>
+	{/if}
+
 	<ArtifactRequestsPanel
 		eventId={evt.id}
 		eventTitle={evt.title}
@@ -180,9 +193,9 @@
 				<div class="flex items-center justify-between gap-2">
 					<CardTitle>{title}</CardTitle>
 					{#if ridersMissing > 0}
-						<Badge variant="warning"
-							>{m.staff_events_id_production_not_yet_label({ ridersMissing })}</Badge
-						>
+						<Badge variant="warning">
+							{m.staff_events_id_production_not_yet_label({ ridersMissing })}
+						</Badge>
 					{/if}
 				</div>
 			{/snippet}
@@ -196,13 +209,13 @@
 									     column, so it cannot be asked at all — and the old copy
 									     blamed the act for it (#974). -->
 							{#if act.entryId}
-								<span class="text-sm text-base-content/60"
-									>{m.staff_events_id_production_nothing_sent_yet_text()}</span
-								>
+								<span class="text-sm text-base-content/60">
+									{m.staff_events_id_production_nothing_sent_yet_text()}
+								</span>
 							{:else}
-								<span class="text-sm text-base-content/60"
-									>{m.staff_events_id_production_not_directory_yet_text()}</span
-								>
+								<span class="text-sm text-base-content/60">
+									{m.staff_events_id_production_not_directory_yet_text()}
+								</span>
 								{#if loaded.canBook}
 									<Action
 										action={listActInDirectory.for(act.id)}
@@ -224,9 +237,11 @@
 												<ParaglideMessage
 													message={m.staff_events_id_production_records_as_external_act_no_text}
 													inputs={{ name: act.name }}
-													>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-														>{/snippet}</ParaglideMessage
 												>
+													{#snippet strong({ children })}<strong>
+															{@render children?.()}
+														</strong>{/snippet}
+												</ParaglideMessage>
 											</p>
 										{/snippet}
 									</Action>
@@ -234,33 +249,52 @@
 							{/if}
 						{:else}
 							{#if act.channelCount > 0}
-								<Badge
-									>{m.staff_events_id_production_ch_label({
+								<Badge>
+									{m.staff_events_id_production_ch_label({
 										channelCount: act.channelCount
-									})}</Badge
-								>
+									})}
+								</Badge>
 							{/if}
 							{#if act.phantomCount > 0}
-								<Badge
-									>{m.staff_events_id_production_48v_label({
+								<Badge>
+									{m.staff_events_id_production_48v_label({
 										phantomCount: act.phantomCount
-									})}</Badge
-								>
+									})}
+								</Badge>
 							{/if}
 							{#if act.venueProvidedCount > 0}
-								<Badge variant="info"
-									>{m.staff_events_id_production_from_us_label({
+								<Badge variant="info">
+									{m.staff_events_id_production_from_us_label({
 										venueProvidedCount: act.venueProvidedCount
-									})}</Badge
-								>
+									})}
+								</Badge>
 							{/if}
 							{#if act.uploadCount > 0}
-								<Badge variant="ghost"
-									>{m.staff_events_id_production_files_label({
+								<Badge variant="ghost">
+									{m.staff_events_id_production_files_label({
 										uploadCount: act.uploadCount
-									})}</Badge
-								>
+									})}
+								</Badge>
 							{/if}
+						{/if}
+						{#if act.slug}
+							<!-- Per document, because an act that sent a plot but no input list is
+									     not "in", and one count cannot say which is still owed (#3330). -->
+							{#each riderDocumentKeys as key (key)}
+								{@const state = act.documents[key]}
+								{@const document = riderDocumentLabels[key]}
+								<Badge
+									variant={state === 'done' ? 'success' : state === 'started' ? 'warning' : 'ghost'}
+								>
+									{#if state === 'done'}
+										{m.staff_events_id_production_doc_done_label({ document })}
+									{:else if state === 'started'}
+										{m.staff_events_id_production_doc_started_label({ document })}
+									{:else}
+										{m.staff_events_id_production_doc_missing_label({ document })}
+									{/if}
+								</Badge>
+							{/each}
 						{/if}
 						{#if act.slug}
 							<!-- Two links, because an advance asks two questions: what the desk has

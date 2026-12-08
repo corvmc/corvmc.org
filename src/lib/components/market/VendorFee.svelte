@@ -14,7 +14,7 @@
 {:else if fee.state === 'paid'}
 	<span class={className}>{m.market_vendor_fee_paid_text({ amount: formatCents(fee.cents) })}</span>
 {:else}
-	<span class="font-medium text-warning {className}"
-		>{m.market_vendor_fee_due_text({ amount: formatCents(fee.cents) })}</span
-	>
+	<span class="font-medium text-warning {className}">
+		{m.market_vendor_fee_due_text({ amount: formatCents(fee.cents) })}
+	</span>
 {/if}

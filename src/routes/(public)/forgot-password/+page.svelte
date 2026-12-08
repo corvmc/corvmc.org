@@ -27,9 +27,9 @@
 		<div class="w-full max-w-sm">
 			<div class="card shadow-xl surface">
 				<CardBody class="gap-4">
-					<CardTitle size="lg" level={2} class="justify-center"
-						>{m.public_forgot_password_reset_password_title()}</CardTitle
-					>
+					<CardTitle size="lg" level={2} class="justify-center">
+						{m.public_forgot_password_reset_password_title()}
+					</CardTitle>
 
 					{#if submitted}
 						<!--

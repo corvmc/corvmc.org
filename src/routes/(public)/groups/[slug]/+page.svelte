@@ -43,9 +43,9 @@
 	{/if}
 </svelte:head>
 
-<Hero title={group.name}
-	>{m.public_groups_slug_at_corvallis_music_collective_text({ kindLabel })}</Hero
->
+<Hero title={group.name}>
+	{m.public_groups_slug_at_corvallis_music_collective_text({ kindLabel })}
+</Hero>
 
 <Section>
 	<div class="mx-auto flex max-w-2xl flex-col gap-6">
@@ -87,11 +87,11 @@
 			<!-- A prompt rather than a button that fails. The redirect brings them
 			     back here, where the button will work. -->
 			<Alert type="info">
-				<span
-					>{(group.joinPolicy === 'open'
+				<span>
+					{(group.joinPolicy === 'open'
 						? m.public_groups_slug_sign_join_body
-						: m.public_groups_slug_sign_apply_body)()}</span
-				>
+						: m.public_groups_slug_sign_apply_body)()}
+				</span>
 				{#snippet action()}
 					<Button
 						href={signInHref({ returnTo: `/groups/${group.slug}` })}

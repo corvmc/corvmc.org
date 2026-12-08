@@ -175,12 +175,13 @@
 							<ParaglideMessage
 								message={m.member_events_all_label}
 								inputs={{ length: upcoming.length }}
-								>{#snippet span({ children })}<span class="ml-1 opacity-60"
-										>{@render children?.()}</span
-									>{/snippet}</ParaglideMessage
 							>
+								{#snippet span({ children })}<span class="ml-1 opacity-60">
+										{@render children?.()}
+									</span>{/snippet}
+							</ParaglideMessage>
 						</Button>
-						{#each allTags as tag (tag)}
+						{#each allTags as tag, i (i)}
 							<Button
 								variant={activeFilter === tag ? 'primary' : 'default'}
 								size="sm"

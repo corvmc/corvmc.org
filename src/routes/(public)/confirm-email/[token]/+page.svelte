@@ -37,22 +37,22 @@
 		<div class="w-full max-w-sm">
 			<div class="card shadow-xl surface">
 				<CardBody class="gap-4">
-					<CardTitle size="lg" level={2} class="justify-center"
-						>{m.public_confirm_email_token_confirm_email_title()}</CardTitle
-					>
+					<CardTitle size="lg" level={2} class="justify-center">
+						{m.public_confirm_email_token_confirm_email_title()}
+					</CardTitle>
 
 					{#if outcome?.status === 'changed'}
 						<Alert type="success" class="text-sm">
 							<ParaglideMessage
 								message={m.public_confirm_email_token_now_sign_as_were_signed_body}
 								inputs={{ email: outcome.email }}
-								>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-									>{/snippet}</ParaglideMessage
 							>
+								{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+							</ParaglideMessage>
 						</Alert>
-						<Button variant="primary" class="w-full" href={resolve('login')}
-							>{m.public_sign_label()}</Button
-						>
+						<Button variant="primary" class="w-full" href={resolve('login')}>
+							{m.public_sign_label()}
+						</Button>
 					{:else if outcome?.status === 'taken'}
 						<Alert type="error" class="text-sm">
 							{m.public_confirm_email_token_address_now_belongs_another_accou_body()}
@@ -66,9 +66,9 @@
 							<ParaglideMessage
 								message={m.public_confirm_email_token_use_sign_corvmc_account_from_text}
 								inputs={{ email: request.email }}
-								>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-									>{/snippet}</ParaglideMessage
 							>
+								{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+							</ParaglideMessage>
 						</p>
 						<Form remote={confirmEmailChange} onsuccess={(r) => (outcome = r ?? null)}>
 							<input {...fields.token.as('hidden', token)} />

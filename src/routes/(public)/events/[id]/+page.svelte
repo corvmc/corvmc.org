@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
-	import { parseTagList } from '#lib/utils/unique-tags.js';
+	import { parseTagList, uniqueTags } from '#lib/utils/unique-tags.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { resolve } from '$app/paths';
 	import { IconCalendarPlus, IconAlertTriangle } from '@tabler/icons-svelte';
@@ -12,7 +12,6 @@
 	import ReportEventAction from '#lib/components/actions/ReportEventAction.svelte';
 	import { formatTime } from '#lib/utils/format.js';
 	import { ticketingMode, isFreeEvent as isFree } from '#lib/utils/event-ticketing.js';
-	import { sanitizeHtml } from '#lib/utils/markdown.js';
 	import { tagToTapeVariant, tagToStickerColor } from '#lib/utils/tag-colors.js';
 	import { googleCalendarUrl, icsDataUrl } from '#lib/utils/calendar.js';
 	import { placeLine } from '#lib/utils/place.js';
@@ -31,9 +30,8 @@
 	let data = $derived(await getPublicEventDetail(params.id));
 
 	const evt = $derived(data.event);
-	// Descriptions are rich text (legacy rows contain HTML), so sanitize before
-	// rendering to strip any XSS payload while keeping formatting.
-	const descriptionHtml = $derived(evt.description ? sanitizeHtml(evt.description) : '');
+	// Sanitised by the remote function, so this page ships no sanitiser.
+	const descriptionHtml = $derived(evt.descriptionHtml);
 	const mode = $derived(ticketingMode(evt));
 	const isFreeEvent = $derived(isFree(evt));
 	const soldOut = $derived(data.remaining === 0);
@@ -60,7 +58,7 @@
 	const tagList = $derived(parseTagList(evt.tags));
 	const primaryTag = $derived(tagList[0] ?? null);
 	// The poster's tape already shows the primary tag.
-	const stickerTags = $derived(tagList.filter((tag) => tag !== primaryTag));
+	const stickerTags = $derived(uniqueTags(tagList.filter((tag) => tag !== primaryTag)));
 
 	// A cancelled show stays on the guide so the people who already had the date
 	// find out. Everything transactional comes off; the facts stay.
@@ -106,18 +104,20 @@
 						<IconCalendarPlus size={18} />
 						{m.public_events_id_add_calendar_label()}
 					</summary>
-					<ul class="menu dropdown-content dropdown-panel w-48">
+					<ul class="dropdown-content menu dropdown-panel w-48">
 						<li>
 							<a
 								href={googleCalendarUrl(calendarEvt)}
 								target="_blank"
-								rel="external noopener noreferrer">{m.public_events_id_google_calendar_text()}</a
+								rel="external noopener noreferrer"
 							>
+								{m.public_events_id_google_calendar_text()}
+							</a>
 						</li>
 						<li>
-							<a href={icsDataUrl(calendarEvt)} rel="external" download="{evt.title}.ics"
-								>{m.public_events_id_apple_outlook_ics_text()}</a
-							>
+							<a href={icsDataUrl(calendarEvt)} rel="external" download="{evt.title}.ics">
+								{m.public_events_id_apple_outlook_ics_text()}
+							</a>
 						</li>
 					</ul>
 				</details>
@@ -185,8 +185,10 @@
 									href={act.externalUrl}
 									class="link"
 									target="_blank"
-									rel="noopener noreferrer nofollow">{act.name}</a
+									rel="noopener noreferrer nofollow"
 								>
+									{act.name}
+								</a>
 								<!-- eslint-enable svelte/no-navigation-without-resolve -->
 							{:else}
 								{act.name}
@@ -224,25 +226,25 @@
 				{/if}
 
 				{#if descriptionHtml}
-					<!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized rich text (sanitizeHtml) -->
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized on the server (descriptionHtml) -->
 					<p class="edet__desc">{@html descriptionHtml}</p>
 				{/if}
 
 				{#if capacityKnown}
 					<div class="edet__capacity">
 						<div class="edet__capacity-head">
-							<span
-								>{m.public_events_id_claimed_text({
+							<span>
+								{m.public_events_id_claimed_text({
 									sold: data.sold ?? '',
 									ticketQuantity: evt.ticketQuantity ?? ''
-								})}</span
-							>
+								})}
+							</span>
 							{#if lowAvailability}
-								<Badge variant="warning"
-									>{isFreeEvent
+								<Badge variant="warning">
+									{isFreeEvent
 										? m.public_events_id_almost_full_label()
-										: m.public_events_id_selling_fast_label()}</Badge
-								>
+										: m.public_events_id_selling_fast_label()}
+								</Badge>
 							{/if}
 						</div>
 						<progress
@@ -255,18 +257,18 @@
 
 				<div class="edet__ctas">
 					{#if isCancelled}
-						<span class="text-base font-medium text-fg-2"
-							>{m.public_events_id_tickets_rsvps_closed_text()}</span
-						>
+						<span class="text-base font-medium text-fg-2">
+							{m.public_events_id_tickets_rsvps_closed_text()}
+						</span>
 					{:else if data.isPast}
-						<span class="text-base font-medium text-fg-2"
-							>{m.public_events_id_event_has_ended_text()}</span
-						>
+						<span class="text-base font-medium text-fg-2">
+							{m.public_events_id_event_has_ended_text()}
+						</span>
 					{:else if mode === 'platform'}
 						{#if soldOut}
-							<Button variant="default" size="lg" disabled
-								>{isFreeEvent ? m.public_full_label() : m.public_events_id_sold_out_label()}</Button
-							>
+							<Button variant="default" size="lg" disabled>
+								{isFreeEvent ? m.public_full_label() : m.public_events_id_sold_out_label()}
+							</Button>
 						{:else}
 							<Button href={ticketsHref} variant="primary" size="lg">
 								{isFreeEvent
@@ -274,11 +276,11 @@
 									: m.public_events_id_get_tickets_2_label()}
 							</Button>
 							{#if data.remaining !== null}
-								<span class="text-muted"
-									>{(isFreeEvent
+								<span class="text-muted">
+									{(isFreeEvent
 										? m.public_events_id_spots_remaining_text
-										: m.public_tickets_remaining_text)({ remaining: data.remaining })}</span
-								>
+										: m.public_tickets_remaining_text)({ remaining: data.remaining })}
+								</span>
 							{/if}
 						{/if}
 					{:else}
@@ -290,14 +292,16 @@
 								target="_blank"
 								rel="noopener noreferrer"
 								variant="primary"
-								size="lg">{m.public_events_id_get_tickets_label()}</Button
+								size="lg"
 							>
+								{m.public_events_id_get_tickets_label()}
+							</Button>
 						{/if}
 						<RsvpControl eventId={evt.id} eventTitle={evt.title} external={mode === 'external'} />
 						{#if data.rsvpCount > 0}
-							<span class="text-muted"
-								>{m.public_events_id_going_text({ rsvpCount: data.rsvpCount })}</span
-							>
+							<span class="text-muted">
+								{m.public_events_id_going_text({ rsvpCount: data.rsvpCount })}
+							</span>
 						{/if}
 					{/if}
 				</div>

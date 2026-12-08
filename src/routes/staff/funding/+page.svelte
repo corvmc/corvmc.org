@@ -189,9 +189,9 @@
 							{#if r.amountCents == null}
 								—
 							{:else if r.asked}
-								<span class="text-muted"
-									>{m.staff_grants_asked_text({ formatCents: formatCents(r.amountCents) })}</span
-								>
+								<span class="text-muted">
+									{m.staff_grants_asked_text({ formatCents: formatCents(r.amountCents) })}
+								</span>
 							{:else}
 								{formatCents(r.amountCents)}
 							{/if}

@@ -68,15 +68,15 @@
 	{#if payment.status === 'processing' || payment.status === 'paid'}
 		<Alert>{m.member_reservations_id_reader_payment_status_card_accepted_c_body()}</Alert>
 	{:else if payment.status === 'declined'}
-		<Alert type="warning"
-			>{m.member_reservations_id_reader_payment_status_try_again_with_body({
+		<Alert type="warning">
+			{m.member_reservations_id_reader_payment_status_try_again_with_body({
 				message: payment.message
-			})}</Alert
-		>
+			})}
+		</Alert>
 	{:else if attempts >= RETRY_LIMIT}
-		<Alert type="warning"
-			>{m.member_reservations_id_reader_payment_status_still_waiting_c_body()}</Alert
-		>
+		<Alert type="warning">
+			{m.member_reservations_id_reader_payment_status_still_waiting_c_body()}
+		</Alert>
 	{:else if payment.status === 'waiting'}
 		<Alert>{m.member_reservations_id_reader_payment_status_tap_card_reader_body()}</Alert>
 	{/if}
@@ -84,9 +84,9 @@
 	{#if payment.status === 'waiting' || payment.status === 'declined'}
 		<div class="flex flex-wrap gap-2">
 			{#if payment.status === 'declined' || attempts >= RETRY_LIMIT}
-				<Button variant="primary" disabled={busy} onclick={() => run(onretry)}
-					>{m.member_reservations_id_reader_payment_status_try_again_label()}</Button
-				>
+				<Button variant="primary" disabled={busy} onclick={() => run(onretry)}>
+					{m.member_reservations_id_reader_payment_status_try_again_label()}
+				</Button>
 			{/if}
 			{#if canSimulate && payment.status === 'waiting'}
 				<Button

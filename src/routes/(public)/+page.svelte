@@ -49,14 +49,14 @@
 	{m.public_we_provide_shared_music_resources_text()}
 
 	{#snippet actions()}
-		<Button href={JOIN_HREF} variant="primary" shape="wide"
-			>{m.public_join_our_community_label()}</Button
-		>
-		<Button href="/about" variant="ghost" shape="wide"
-			>{m.public_learn_more_about_us_label()}</Button
-		>
+		<Button href={JOIN_HREF} variant="primary" shape="wide">
+			{m.public_join_our_community_label()}
+		</Button>
+		<Button href="/about" variant="ghost" shape="wide">
+			{m.public_learn_more_about_us_label()}
+		</Button>
 		<div class="mt-1 flex flex-wrap justify-center gap-2">
-			{#each ['All-ages', 'Substance-free', 'NOTAFLOF', 'Volunteer-run'] as tag (tag)}
+			{#each ['All-ages', 'Substance-free', 'NOTAFLOF', 'Volunteer-run'] as tag, i (i)}
 				<span class="sticker-badge sticker-badge--sm">{tag}</span>
 			{/each}
 		</div>
@@ -72,8 +72,10 @@
 	</div>
 	{#if upcoming.length > 0}
 		<div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-			{#each upcoming as evt (evt.id)}
+			{#each upcoming as evt, i (evt.id)}
 				<PosterCard
+					priority={i === 0}
+					sizes="(max-width: 639px) 90vw, (max-width: 1023px) 45vw, 320px"
 					href="/events/{evt.id}"
 					title={evt.title}
 					posterUrl={evt.posterUrl}
@@ -135,27 +137,27 @@
 			<p class="text-sm leading-relaxed" style="opacity: 0.9">
 				{m.public_join_our_community_musicians_gain_text()}
 			</p>
-			<Button href={JOIN_HREF} variant="cmc-navy" size="sm" class="mt-2"
-				>{m.public_join_now_label()}</Button
-			>
+			<Button href={JOIN_HREF} variant="cmc-navy" size="sm" class="mt-2">
+				{m.public_join_now_label()}
+			</Button>
 		</Tile>
 		<Tile fill="navy">
 			<h3 class="text-xl font-bold">{m.public_volunteer_title()}</h3>
 			<p class="text-sm leading-relaxed" style="opacity: 0.9">
 				{m.public_help_us_organize_events_maintain_text()}
 			</p>
-			<Button href="/contribute" variant="cmc-orange" size="sm" class="mt-2"
-				>{m.public_learn_more_label()}</Button
-			>
+			<Button href="/contribute" variant="cmc-orange" size="sm" class="mt-2">
+				{m.public_learn_more_label()}
+			</Button>
 		</Tile>
 		<Tile fill="light-blue">
 			<h3 class="text-xl font-bold">{m.public_support_us_title()}</h3>
 			<p class="text-sm leading-relaxed" style="opacity: 0.85">
 				{m.public_donation_helps_us_provide_affordable_text()}
 			</p>
-			<Button href="/contribute" variant="cmc-navy" size="sm" class="mt-2"
-				>{m.public_contribute_2_label()}</Button
-			>
+			<Button href="/contribute" variant="cmc-navy" size="sm" class="mt-2">
+				{m.public_contribute_2_label()}
+			</Button>
 		</Tile>
 	</div>
 </Section>

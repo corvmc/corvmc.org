@@ -337,8 +337,9 @@
 								<a
 									class="link"
 									href={resolve('/staff/tasks/projects/[id]', { id: group.projectId })}
-									>{first.projectName}</a
 								>
+									{first.projectName}
+								</a>
 								<span class="text-subtle font-normal">
 									· {projectKindLabels[first.projectKind]} · {projectStatusLabels[
 										first.projectStatus

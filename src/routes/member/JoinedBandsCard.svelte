@@ -18,9 +18,9 @@
 		<ul class="flex flex-col divide-y divide-base-300">
 			{#each bands as band (band.id)}
 				<li class="py-3 first:pt-0 last:pb-0">
-					<a class="link font-medium" href={resolve('/band/[slug]', { slug: band.slug })}
-						>{band.name}</a
-					>
+					<a class="link font-medium" href={resolve('/band/[slug]', { slug: band.slug })}>
+						{band.name}
+					</a>
 					{#if band.invitedByName}
 						<p class="text-subtle text-sm">
 							{m.member_joined_bands_card_invited_by_text({ invitedByName: band.invitedByName })}

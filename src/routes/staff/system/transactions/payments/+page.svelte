@@ -131,9 +131,9 @@
 					<th class="w-px"><span class="sr-only">{m.staff_status_label()}</span></th>
 					<th>{m.staff_member_label()}</th>
 					<th class="cell-num">{m.staff_amount_label()}</th>
-					<th class="col-support w-px"
-						><span class="sr-only">{m.staff_payments_method_label()}</span></th
-					>
+					<th class="col-support w-px">
+						<span class="sr-only">{m.staff_payments_method_label()}</span>
+					</th>
 					<th class="col-support whitespace-nowrap">{m.staff_paid_label()}</th>
 					<!-- The Stripe id is diagnostic and tiers away; the link to the
 					     reservation is the row's only action and must not (#1229). -->

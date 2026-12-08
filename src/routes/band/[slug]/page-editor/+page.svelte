@@ -188,9 +188,9 @@
 				<p class="mt-2 opacity-70">
 					{msg.band_slug_page_editor_page_editor_available_with_premium_text()}
 				</p>
-				<Button href="../subscription" variant="primary" class="mt-4"
-					>{msg.band_upgrade_premium_label()}</Button
-				>
+				<Button href="../subscription" variant="primary" class="mt-4">
+					{msg.band_upgrade_premium_label()}
+				</Button>
 			</EmptyState>
 		</PageContent>
 	{:else}
@@ -274,9 +274,9 @@
 				}}
 			/>
 			<label class="fieldset">
-				<span class="fieldset-legend text-xs"
-					>{msg.band_slug_page_editor_image_key_url_label()}</span
-				>
+				<span class="fieldset-legend text-xs">
+					{msg.band_slug_page_editor_image_key_url_label()}
+				</span>
 				<input
 					type="text"
 					class="input w-full input-sm"
@@ -310,9 +310,9 @@
 			</label>
 		{:else if block.type === 'bio'}
 			<label class="fieldset w-full">
-				<span class="fieldset-legend text-xs"
-					>{msg.band_slug_page_editor_content_html_markdown_label()}</span
-				>
+				<span class="fieldset-legend text-xs">
+					{msg.band_slug_page_editor_content_html_markdown_label()}
+				</span>
 				<textarea
 					class="textarea w-full text-sm"
 					rows="5"
@@ -352,9 +352,9 @@
 			</label>
 		{:else if block.type === 'events'}
 			<label class="fieldset">
-				<span class="fieldset-legend text-xs"
-					>{msg.band_slug_page_editor_max_events_show_label()}</span
-				>
+				<span class="fieldset-legend text-xs">
+					{msg.band_slug_page_editor_max_events_show_label()}
+				</span>
 				<input
 					type="number"
 					class="input w-24 input-sm"
@@ -400,9 +400,9 @@
 						block.downloadable = e.currentTarget.checked;
 					}}
 				/>
-				<span class="text-sm"
-					>{msg.band_slug_page_editor_allow_downloads_press_quality_label()}</span
-				>
+				<span class="text-sm">
+					{msg.band_slug_page_editor_allow_downloads_press_quality_label()}
+				</span>
 			</label>
 		{:else if block.type === 'embed'}
 			<label class="fieldset">
@@ -447,9 +447,9 @@
 			</label>
 		{:else if block.type === 'custom_html'}
 			<label class="fieldset w-full">
-				<span class="fieldset-legend text-xs"
-					>{msg.band_slug_page_editor_html_content_sanitized_save_label()}</span
-				>
+				<span class="fieldset-legend text-xs">
+					{msg.band_slug_page_editor_html_content_sanitized_save_label()}
+				</span>
 				<textarea
 					class="textarea w-full font-mono text-sm"
 					rows="6"
@@ -531,8 +531,10 @@
 							class="text-error"
 							onclick={() => {
 								block.items = block.items.filter((_, j) => j !== mi);
-							}}>&times;</Button
+							}}
 						>
+							&times;
+						</Button>
 					</div>
 				{/each}
 				<Button
@@ -541,16 +543,18 @@
 					size="xs"
 					onclick={() => {
 						block.items = [...block.items, { title: '', url: '' }];
-					}}>{msg.band_slug_page_editor_add_item_label()}</Button
+					}}
 				>
+					{msg.band_slug_page_editor_add_item_label()}
+				</Button>
 			</div>
 		{/if}
 
 		<!-- CSS class (all blocks) -->
 		<label class="fieldset">
-			<span class="fieldset-legend text-xs"
-				>{msg.band_slug_page_editor_css_class_optional_label()}</span
-			>
+			<span class="fieldset-legend text-xs">
+				{msg.band_slug_page_editor_css_class_optional_label()}
+			</span>
 			<input
 				type="text"
 				class="input w-full input-sm"

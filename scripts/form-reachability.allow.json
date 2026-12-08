@@ -34,7 +34,7 @@
 		"doorsAt": "elsewhere: updateEvent writes it after creation",
 		"location": "elsewhere: updateEvent writes it after creation",
 		"posterFile": "elsewhere: updateEvent writes it after creation",
-		"reservation": "elsewhere: updateEvent's reservation times and the reserve-space flow hold the room",
+		"reservation": "elsewhere: updateEvent's reservation times and the listing form's Where hold the room",
 		"tags": "elsewhere: updateEvent writes it after creation",
 		"ticketingEnabled": "elsewhere: updateEvent writes it after creation",
 		"ticketPrice": "elsewhere: updateEvent writes it after creation",
@@ -128,7 +128,8 @@
 	"src/lib/server/notification/dispatcher.ts#dispatch(0)": {
 		"data": "internal: listeners attach notification data",
 		"email": "internal: listeners supply declared email content",
-		"forceEmail": "internal: listeners override a member's email preference for mandatory mail"
+		"forceEmail": "internal: listeners override a member's email preference for mandatory mail",
+		"happensAt": "internal: listeners pass the event time for digestIfLater types"
 	},
 	"src/lib/server/notification/dispatcher.ts#dispatchEmailOnly(0)": {
 		"model": "internal: the template branch of the union, used by listeners and auth mail",
@@ -141,9 +142,6 @@
 	},
 	"src/lib/server/production/production-service.ts#createProduction(1)": {
 		"id": "internal: a caller-supplied id for batching with the show it belongs to"
-	},
-	"src/lib/server/production/production-service.ts#updateProductionDetails(1)": {
-		"producerUserId": "elsewhere: show-lead-service#setShowLead writes it; no form calls it since #3274"
 	},
 	"src/lib/server/project/decision-chain.ts#startProjectFromBallot(1)": {
 		"description": "elsewhere: updateProjectForm writes it once the project exists",

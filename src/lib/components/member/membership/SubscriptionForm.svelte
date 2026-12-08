@@ -47,9 +47,9 @@
 <Form {remote} {onsuccess} class="space-y-6">
 	<div>
 		<div class="flex items-baseline justify-between">
-			<span class="fieldset-legend font-medium"
-				>{m.member_membership_subscription_form_monthly_contribution_text()}</span
-			>
+			<span class="fieldset-legend font-medium">
+				{m.member_membership_subscription_form_monthly_contribution_text()}
+			</span>
 			<span class="text-3xl font-bold text-primary">${amount}</span>
 		</div>
 

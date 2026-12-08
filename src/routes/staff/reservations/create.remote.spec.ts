@@ -53,6 +53,7 @@ const reservationServiceMock = {
 	markComplete: vi.fn(),
 	markNoShow: vi.fn(),
 	recordCashAndComplete: vi.fn(),
+	recordConflictOverride: vi.fn(),
 	ReservationConflictError,
 	ReservationValidationError,
 	ReservationStateError,
@@ -277,6 +278,12 @@ describe('createReservation (staff)', () => {
 			await expect(
 				createReservation({ ...input, overrideConflicts: true }, issue)
 			).resolves.toMatchObject({ reservationId: 'res-staff-1' });
+			expect(reservationServiceMock.recordConflictOverride).toHaveBeenCalledWith(
+				'res-staff-1',
+				'booking',
+				expect.any(Date),
+				expect.any(Date)
+			);
 		});
 	});
 });

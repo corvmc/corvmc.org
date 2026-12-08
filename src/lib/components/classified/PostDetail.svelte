@@ -52,9 +52,9 @@
 
 <InfoCard title={m.classified_details_title()}>
 	<DefinitionList>
-		<Fact label={m.classified_post_detail_status_label()}
-			><StatusBadge status={post.displayStatus} label /></Fact
-		>
+		<Fact label={m.classified_post_detail_status_label()}>
+			<StatusBadge status={post.displayStatus} label />
+		</Fact>
 		<Fact
 			label={m.classified_category_label()}
 			value={classifiedCategoryLabels[post.category as ClassifiedCategory] ?? post.category}

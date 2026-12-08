@@ -44,8 +44,10 @@
 						class="link"
 						class:line-through={!t.open}
 						class:text-subtle={!t.open}
-						href={resolve('/staff/tasks/[id]', { id: t.id })}>{t.label}</a
+						href={resolve('/staff/tasks/[id]', { id: t.id })}
 					>
+						{t.label}
+					</a>
 					{#if editable}
 						<Action
 							action={drop}
@@ -104,8 +106,10 @@
 						class="link"
 						class:line-through={!t.open}
 						class:text-subtle={!t.open}
-						href={resolve('/staff/tasks/[id]', { id: t.id })}>{t.label}</a
+						href={resolve('/staff/tasks/[id]', { id: t.id })}
 					>
+						{t.label}
+					</a>
 				</li>
 			{/each}
 		</ul>

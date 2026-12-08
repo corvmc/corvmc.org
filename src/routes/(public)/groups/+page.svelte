@@ -38,9 +38,9 @@
 	/>
 </svelte:head>
 
-<Hero title={m.public_groups_title()}
-	>{m.public_groups_clubs_committees_at_collective_how_text()}</Hero
->
+<Hero title={m.public_groups_title()}>
+	{m.public_groups_clubs_committees_at_collective_how_text()}
+</Hero>
 
 <Section>
 	{#if groups.length === 0}

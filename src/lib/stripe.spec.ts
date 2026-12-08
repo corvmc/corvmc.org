@@ -96,6 +96,82 @@ describe('withStripeDeadline', () => {
 	});
 });
 
+describe('watchElementLoad', () => {
+	type Handler = (event: { error?: { message?: string } }) => void;
+	function fakeElement() {
+		const handlers: Record<string, Handler> = {};
+		return {
+			handlers,
+			on(event: string, handler: Handler) {
+				handlers[event] = handler;
+			}
+		};
+	}
+
+	beforeEach(() => {
+		reportError.mockReset();
+		vi.useFakeTimers();
+		return () => vi.useRealTimers();
+	});
+
+	it('reports a loaderror and calls onFail', async () => {
+		const { watchElementLoad } = await load();
+		const element = fakeElement();
+		const onFail = vi.fn();
+		watchElementLoad(element, 'checkout', onFail, 1000);
+		element.handlers.loaderror({ error: { message: 'blocked' } });
+		expect(onFail).toHaveBeenCalledOnce();
+		expect(reportError.mock.calls[0][1]).toMatchObject({
+			surface: 'checkout',
+			stripeError: 'blocked'
+		});
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(reportError).toHaveBeenCalledOnce();
+	});
+
+	it('reports an element that never becomes ready', async () => {
+		const { watchElementLoad } = await load();
+		const onFail = vi.fn();
+		watchElementLoad(fakeElement(), 'add-card', onFail, 1000);
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(onFail).toHaveBeenCalledOnce();
+		expect(reportError.mock.calls[0][1]).toMatchObject({ surface: 'add-card', ms: 1000 });
+	});
+
+	it('reports nothing once the element is ready', async () => {
+		const { watchElementLoad } = await load();
+		const element = fakeElement();
+		const onFail = vi.fn();
+		watchElementLoad(element, 'checkout', onFail, 1000);
+		element.handlers.ready({});
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(onFail).not.toHaveBeenCalled();
+		expect(reportError).not.toHaveBeenCalled();
+	});
+});
+
+/** Client source files, excluding specs and server code. */
+async function clientSources(): Promise<{ file: string; text: string }[]> {
+	const { globSync } = await import('node:fs');
+	const root = new URL('../../', import.meta.url);
+	return globSync('src/**/*.{svelte,ts}', { cwd: root.pathname })
+		.filter((f) => !/\.(spec|test)\.ts$/.test(f) && !f.includes('/server/'))
+		.map((file) => ({ file, text: readFileSync(new URL(file, root), 'utf8') }));
+}
+
+// Class guard (#3448): a Stripe element mounted with no load watch fails
+// silently when its frame cannot load. Every file creating one uses
+// `watchElementLoad`.
+describe('Stripe element mounts', () => {
+	it('all pass through watchElementLoad', async () => {
+		const create = /\b(?:createPaymentElement|elements\.create)\(/;
+		const offenders = (await clientSources())
+			.filter(({ text }) => create.test(text) && !text.includes('watchElementLoad('))
+			.map(({ file }) => file);
+		expect(offenders).toEqual([]);
+	});
+});
+
 // Class guard (#2862): a Stripe confirm awaited with no deadline leaves its
 // button pending forever when Stripe's challenge cannot finish. Every confirm
 // call in src goes through `withStripeDeadline`.

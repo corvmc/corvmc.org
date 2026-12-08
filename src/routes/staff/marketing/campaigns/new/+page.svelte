@@ -191,9 +191,9 @@
 		<!-- Editor pane -->
 		<div class="space-y-4">
 			<div>
-				<label for="campaign-subject" class="label text-sm font-medium"
-					>{m.staff_subject_label()}</label
-				>
+				<label for="campaign-subject" class="label text-sm font-medium">
+					{m.staff_subject_label()}
+				</label>
 				<input
 					id="campaign-subject"
 					type="text"
@@ -219,9 +219,9 @@
 			</div>
 
 			<div>
-				<label for="campaign-body" class="label text-sm font-medium"
-					>{m.staff_body_markdown_label()}</label
-				>
+				<label for="campaign-body" class="label text-sm font-medium">
+					{m.staff_body_markdown_label()}
+				</label>
 				<textarea
 					id="campaign-body"
 					bind:value={markdownBody}
@@ -291,11 +291,11 @@
 
 			{#if submitting}
 				<div class="flex items-center gap-2 text-muted">
-					<ParaglideMessage message={m.staff_working_text} inputs={{}}
-						>{#snippet span({ children })}<span class="loading loading-sm loading-spinner"
-								>{@render children?.()}</span
-							>{/snippet}</ParaglideMessage
-					>
+					<ParaglideMessage message={m.staff_working_text} inputs={{}}>
+						{#snippet span({ children })}<span class="loading loading-sm loading-spinner">
+								{@render children?.()}
+							</span>{/snippet}
+					</ParaglideMessage>
 				</div>
 			{/if}
 		</div>
@@ -316,10 +316,11 @@
 				totalSubscribers,
 				trim: subject.trim() || m.staff_marketing_campaigns_new_untitled_campaign_text()
 			}}
-			>{#snippet strong({ children })}<strong>{@render children?.()}</strong
-				>{/snippet}{#snippet em({ children })}<em>{@render children?.()}</em
-				>{/snippet}</ParaglideMessage
 		>
+			{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}{#snippet em({
+				children
+			})}<em>{@render children?.()}</em>{/snippet}
+		</ParaglideMessage>
 	</p>
 	<p class="mt-2 text-muted">
 		{m.staff_marketing_campaigns_new_there_no_recall_if_not_text()}

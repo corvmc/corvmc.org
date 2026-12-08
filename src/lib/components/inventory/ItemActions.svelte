@@ -21,7 +21,7 @@
      source, cost, quantities, each unit's tag — as one acquisition (#1838).
      One intake for both lists: each line files under its item's section. -->
 {#if hasCapability(caps, 'inventory.manageStock')}
-	<Button variant="ghost" size="sm" href={resolve('staff/inventory/intake')}
-		>{m.staff_receive_stock_label()}</Button
-	>
+	<Button variant="ghost" size="sm" href={resolve('staff/inventory/intake')}>
+		{m.staff_receive_stock_label()}
+	</Button>
 {/if}

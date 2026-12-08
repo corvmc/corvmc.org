@@ -26,9 +26,9 @@
 <PageHeader width="3xl" subtitle={m.staff_campaign_body()} title={campaign.subject}>
 	<StatusBadge status={campaign.status} />
 	{#if campaign.status === 'draft'}
-		<Button href="/staff/marketing/campaigns/{id}/edit" variant="default" size="sm"
-			>{m.staff_edit_label()}</Button
-		>
+		<Button href="/staff/marketing/campaigns/{id}/edit" variant="default" size="sm">
+			{m.staff_edit_label()}
+		</Button>
 	{/if}
 	{#if campaign.status === 'scheduled'}
 		<UnscheduleCampaignAction
@@ -43,29 +43,29 @@
 			<DefinitionList>
 				<Fact label={m.staff_status_label()}><StatusBadge status={campaign.status} /></Fact>
 
-				<Fact label={m.staff_audiences_label()}
-					>{campaign.audiences.map((a) => a.name).join(', ') || '—'}</Fact
-				>
+				<Fact label={m.staff_audiences_label()}>
+					{campaign.audiences.map((a) => a.name).join(', ') || '—'}
+				</Fact>
 
 				{#if campaign.recipientCount !== null}
 					<Fact label={m.staff_recipients_label()}>{campaign.recipientCount}</Fact>
 				{/if}
 
 				{#if campaign.sentAt}
-					<Fact label={m.staff_marketing_campaigns_id_sent_at_label()}
-						>{formatHistoryTime(new Date(campaign.sentAt))}</Fact
-					>
+					<Fact label={m.staff_marketing_campaigns_id_sent_at_label()}>
+						{formatHistoryTime(new Date(campaign.sentAt))}
+					</Fact>
 				{/if}
 
 				{#if campaign.scheduledFor && !campaign.sentAt}
-					<Fact label={m.staff_marketing_campaigns_id_scheduled_label()}
-						>{formatHistoryTime(new Date(campaign.scheduledFor))}</Fact
-					>
+					<Fact label={m.staff_marketing_campaigns_id_scheduled_label()}>
+						{formatHistoryTime(new Date(campaign.scheduledFor))}
+					</Fact>
 				{/if}
 
-				<Fact label={m.staff_created_label()}
-					>{formatDateShortYear(new Date(campaign.createdAt))}</Fact
-				>
+				<Fact label={m.staff_created_label()}>
+					{formatDateShortYear(new Date(campaign.createdAt))}
+				</Fact>
 			</DefinitionList>
 		</InfoCard>
 

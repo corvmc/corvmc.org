@@ -69,9 +69,9 @@
 					<tr class="hover cursor-pointer" use:rowLink={resolve(`staff/inventory/orders/${o.id}`)}>
 						<td class="w-px">
 							<div class="flex w-max items-center gap-1">
-								<Badge variant={orderStatusBadge[o.status]} size="sm"
-									>{orderStatusLabels[o.status]}</Badge
-								>
+								<Badge variant={orderStatusBadge[o.status]} size="sm">
+									{orderStatusLabels[o.status]}
+								</Badge>
 								{#if isOrderLate(o)}
 									<Badge variant="error" size="xs">{m.staff_late_label()}</Badge>
 								{/if}

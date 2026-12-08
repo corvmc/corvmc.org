@@ -117,9 +117,9 @@
 			{/each}
 		{:else}
 			{#each certifications as c (c.id)}
-				<option value={c.id}
-					>{c.name}{c.isActive ? '' : m.staff_access_permission_holders_archived_label()}</option
-				>
+				<option value={c.id}>
+					{c.name}{c.isActive ? '' : m.staff_access_permission_holders_archived_label()}
+				</option>
 			{/each}
 		{/if}
 	</Select>

@@ -34,9 +34,9 @@
 	<h1 class="mb-8 text-3xl font-bold">
 		{m.public_band_site_slug_events_all_events_title()}
 		{#if events.length > 0}
-			<span class="text-xl font-normal opacity-60"
-				>{m.public_band_site_slug_events_upcoming_title({ length: events.length })}</span
-			>
+			<span class="text-xl font-normal opacity-60">
+				{m.public_band_site_slug_events_upcoming_title({ length: events.length })}
+			</span>
 		{/if}
 	</h1>
 

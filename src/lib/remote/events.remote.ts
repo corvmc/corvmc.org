@@ -90,7 +90,6 @@ import {
 import {
 	buildDateInTz,
 	buildTimeRangeInTz,
-	formatDateInTz,
 	startOfNextDay
 } from '#lib/server/reservation/timezone.js';
 import {
@@ -118,6 +117,7 @@ import {
 	cancelTicket as cancelTicketService
 } from '#lib/server/ticket/ticket-service.js';
 import { doorListTickets } from '#lib/server/ticket/door-list.js';
+import { purchaseOwnerId } from '#lib/server/user/verified-email-claims.js';
 import {
 	getEventDoorTakings,
 	isOnTheDoor,
@@ -162,7 +162,7 @@ import {
 } from '#lib/config.js';
 import { getCalendarTotals } from '#lib/server/event/calendar-totals-service.js';
 import { formatDateShortYear } from '#lib/utils/format.js';
-import { renderMarkdown } from '#lib/utils/markdown.js';
+import { renderMarkdown, sanitizeHtml } from '#lib/utils/markdown.js';
 import { getMemberGigGuide, getPublicGigGuide } from './calendar.remote';
 import { unaudited, writesAudit } from '#lib/server/audit/declared.js';
 import {
@@ -299,6 +299,9 @@ export const getMemberEventDetail = query(z.string(), async (id) => {
 			id: evt.id,
 			title: evt.title,
 			description: evt.description,
+			// Rich text, and legacy rows hold HTML: filtered here so the page
+			// ships no sanitiser. `description` stays raw for the calendar links.
+			descriptionHtml: evt.description ? sanitizeHtml(evt.description) : '',
 			startsAt: evt.startsAt,
 			endsAt: evt.endsAt,
 			doorsAt: evt.doorsAt ?? null,
@@ -444,6 +447,9 @@ export const getPublicEventDetail = query(z.string(), async (id) => {
 			id: evt.id,
 			title: evt.title,
 			description: evt.description,
+			// Rich text, and legacy rows hold HTML: filtered here so the page
+			// ships no sanitiser. `description` stays raw for the calendar links.
+			descriptionHtml: evt.description ? sanitizeHtml(evt.description) : '',
 			startsAt: evt.startsAt,
 			endsAt: evt.endsAt,
 			doorsAt: evt.doorsAt ?? null,
@@ -569,6 +575,12 @@ export const getTicketPurchaseSuccess = query(
 		const tickets = await getTicketsByPurchase(purchaseId);
 		if (tickets.length === 0) throw error(404, 'Purchase not found');
 
+		// Never looks the address up: the purchase id is the only credential here, and
+		// the viewer may not own the address, so the answer cannot depend on an account.
+		const { locals } = getRequestEvent();
+		const accountOffer =
+			!locals.user && tickets.every((t) => !t.userId) ? { email: tickets[0].attendeeEmail } : null;
+
 		return {
 			event: {
 				id: evt.id,
@@ -577,6 +589,7 @@ export const getTicketPurchaseSuccess = query(
 				endsAt: evt.endsAt,
 				doorsAt: evt.doorsAt ?? null
 			},
+			accountOffer,
 			tickets: tickets.map((t) => ({
 				id: t.id,
 				code: t.code,
@@ -1299,45 +1312,6 @@ export const getStaffEventPage = query(z.string(), async (id) => {
  * which is the await-chain the comment on the old page warned about.
  */
 /**
- * Staff set the bill on any event, and `asStaff` is not a formality.
- *
- * `setEventLineup` resolves a newly linked act to `confirmed` when `asStaff` is
- * set — "Staff booked the show, so every act they name is already agreed." That
- * holds for a CMC production. It is false for a listing: staff did not book a
- * member's show, and confirming on their behalf would put a credit on the named
- * band's public profile that the band never agreed to. Consent is the whole
- * point of the pending state — see
- * `docs/development/business-workflows.md#9-the-gig-guide-and-community-listings`.
- *
- * So the flag follows the source, and on a listing a new link lands `pending`
- * and invites the band, exactly as when a member links it. Do not simplify this
- * to a constant.
- *
- * Both paths are already safe against reviving a refused credit: the prior-row
- * branch in `setEventLineup` runs first, so `declined` stays `declined`.
- */
-export const setStaffEventLineup = form(
-	z.object({ eventId: z.string().min(1), lineup: z.string().optional() }),
-	async (data) => {
-		await requireListingWriter(data.eventId, 'production.book');
-		const evt = await getById(data.eventId);
-		if (!evt) error(404, 'Event not found');
-
-		const lineup = parseStaffLineupField(data.lineup);
-		if (lineup) {
-			try {
-				await setEventLineup(data.eventId, lineup, { asStaff: evt.source === 'cmc' });
-			} catch (err) {
-				mapDomainError(err);
-			}
-		}
-
-		void getStaffEventPage(data.eventId).refresh();
-		return { success: true };
-	}
-);
-
-/**
  * The production console reads on `event.read`, or on either half of the show
  * held through the committees taking part in its project.
  */
@@ -1420,8 +1394,7 @@ export const getStaffEventProduction = query(z.string(), async (id) => {
 	const projectId = production?.projectId ?? null;
 	const [budget, canBook] = await Promise.all([
 		projectId ? getProjectBurn(projectId).then((burn) => ({ projectId, burn })) : null,
-		// Booking names the event lead (#2726) and lists an act in the directory
-		// (#2780); everyone else sees who it is.
+		// Booking lists an act in the directory (#2780).
 		projectId ? can('production.book', { projectId }) : can('event.manage')
 	]);
 	return {
@@ -1437,7 +1410,6 @@ export const getStaffEventProduction = query(z.string(), async (id) => {
 		hostShift,
 		deliverables,
 		deliverableCommittees: committees,
-		canSetLead: projectId ? canBook : false,
 		canBook,
 		canGuests,
 		guests
@@ -1527,42 +1499,6 @@ export const cancelEventSeries = form(z.object({ eventId: z.string().min(1) }), 
 	void getStaffEventPage(data.eventId).refresh();
 	return { success: true };
 });
-
-/**
- * Move a listing's existing room hold without re-timing the show: setup and
- * teardown. Goes through `update`'s rebook path, which moves the row in place
- * and so keeps its door code.
- */
-export const adjustListingHold = form(
-	z.object({
-		eventId: z.string().min(1),
-		startTime: z.string().regex(/^\d{2}:\d{2}$/),
-		endTime: z.string().regex(/^\d{2}:\d{2}$/),
-		overrideConflicts: z.boolean().default(false)
-	}),
-	async (data) => {
-		const writer = await requireListingWriter(data.eventId);
-		const evt = await getById(data.eventId);
-		if (!evt?.reservationId) error(404, 'This listing has no room hold');
-
-		const date = formatDateInTz(evt.startsAt, DEFAULT_TIMEZONE);
-		const range = buildTimeRangeInTz(date, data.startTime, data.endTime, DEFAULT_TIMEZONE);
-		try {
-			await update(data.eventId, {
-				rebook: {
-					userId: writer.id,
-					reservationStartsAt: range.startsAt,
-					reservationEndsAt: range.endsAt,
-					overrideConflicts: data.overrideConflicts
-				}
-			});
-		} catch (err) {
-			mapDomainError(err);
-		}
-		void getStaffEventPage(data.eventId).refresh();
-		return { success: true };
-	}
-);
 
 export const updateEvent = form(
 	z.object({
@@ -2069,7 +2005,7 @@ export const claimFreeTicket = form(
 			eventId: evt.id,
 			purchaseId,
 			quantity: data.quantity,
-			userId: locals.user?.id ?? undefined,
+			userId: await purchaseOwnerId(locals.user?.id, attendee.email),
 			attendeeName: attendee.name,
 			attendeeEmail: attendee.email
 		});
@@ -2199,7 +2135,7 @@ export const purchaseTickets = form(
 				eventId: evt.id,
 				purchaseId: freeId,
 				quantity: data.quantity,
-				userId: locals.user?.id ?? undefined,
+				userId: await purchaseOwnerId(locals.user?.id, attendee.email),
 				attendeeName: attendee.name,
 				attendeeEmail: attendee.email
 			});
@@ -2226,7 +2162,7 @@ export const purchaseTickets = form(
 			eventId: evt.id,
 			purchaseId,
 			quantity: data.quantity,
-			userId: locals.user?.id ?? undefined,
+			userId: await purchaseOwnerId(locals.user?.id, attendee.email),
 			attendeeName: attendee.name,
 			attendeeEmail: attendee.email,
 			status: 'pending',

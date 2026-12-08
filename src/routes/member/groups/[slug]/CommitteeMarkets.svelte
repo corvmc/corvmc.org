@@ -30,11 +30,11 @@
 							{m.member_vendors_text()}
 						</a>
 						{#if market.toReview > 0}
-							<Badge variant="warning" size="sm"
-								>{m.member_groups_slug_committee_markets_review_label({
+							<Badge variant="warning" size="sm">
+								{m.member_groups_slug_committee_markets_review_label({
 									toReview: market.toReview
-								})}</Badge
-							>
+								})}
+							</Badge>
 						{/if}
 					</td>
 				</tr>

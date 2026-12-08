@@ -79,16 +79,16 @@
 
 		<!-- A link to its own page, not an embedded form: new members submitted
 		     the blank form while working down their profile (#1820). -->
-		<Button href={resolve('member/profile/teaching/apply')} size="sm"
-			>{m.member_apply_teach_label()}</Button
-		>
+		<Button href={resolve('member/profile/teaching/apply')} size="sm">
+			{m.member_apply_teach_label()}
+		</Button>
 	{:else}
 		<div class="mb-4 flex items-center gap-2">
 			<StatusBadge status={instructor.status} />
 			{#if instructor.status === 'requested'}
-				<span class="text-subtle text-sm"
-					>{m.member_profile_teaching_card_staff_will_take_look_text()}</span
-				>
+				<span class="text-subtle text-sm">
+					{m.member_profile_teaching_card_staff_will_take_look_text()}
+				</span>
 			{/if}
 		</div>
 
@@ -156,11 +156,11 @@
 						value={instructor.applicationNote}
 					/>
 				{/if}
-				<SubmitButton
-					>{isApplication
+				<SubmitButton>
+					{isApplication
 						? m.member_profile_teaching_card_send_review_label()
-						: m.member_profile_teaching_card_save_listing_label()}</SubmitButton
-				>
+						: m.member_profile_teaching_card_save_listing_label()}
+				</SubmitButton>
 			</Form>
 		{/if}
 

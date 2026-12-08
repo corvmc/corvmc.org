@@ -131,14 +131,14 @@
 		<aside class="guide__side">
 			<MiniCalendar anchor={from} />
 			{#if from !== today}
-				<Button href="/events" variant="ghost" size="sm" class="mt-3"
-					>{m.public_events_back_today_label()}</Button
-				>
+				<Button href="/events" variant="ghost" size="sm" class="mt-3">
+					{m.public_events_back_today_label()}
+				</Button>
 			{/if}
 			<p class="mt-6 text-sm text-fg-2">
-				<a class="link" href={webcalHref} rel="external"
-					>{m.public_events_subscribe_calendar_text()}</a
-				>
+				<a class="link" href={webcalHref} rel="external">
+					{m.public_events_subscribe_calendar_text()}
+				</a>
 				· <a class="link" href="/events/feed.xml" rel="external">{m.public_events_rss_text()}</a>
 			</p>
 		</aside>

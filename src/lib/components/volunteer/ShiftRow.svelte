@@ -131,9 +131,9 @@
 				{m.staff_volunteer_schedule_text({ confirmed: w.confirmed, capacity: w.capacity })}
 			</span>
 			{#if unconfirmed > 0}
-				<span class="text-xs text-warning"
-					>{m.staff_volunteer_schedule_unconfirmed_text({ unconfirmed })}</span
-				>
+				<span class="text-xs text-warning">
+					{m.staff_volunteer_schedule_unconfirmed_text({ unconfirmed })}
+				</span>
 			{/if}
 		{/if}
 	</td>

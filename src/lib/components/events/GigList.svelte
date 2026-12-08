@@ -97,13 +97,13 @@
 								<span class="gig-row__head">
 									<a {href} class="gig-row__title">{evt.title}</a>
 									{#if evt.source === 'community'}
-										<span class="sticker-badge sticker-badge--sm sticker-badge--green"
-											>{m.events_gig_list_community_text()}</span
-										>
+										<span class="sticker-badge sticker-badge--sm sticker-badge--green">
+											{m.events_gig_list_community_text()}
+										</span>
 									{:else if evt.source !== 'band'}
-										<span class="sticker-badge sticker-badge--sm sticker-badge--orange"
-											>{m.events_cmc_text()}</span
-										>
+										<span class="sticker-badge sticker-badge--sm sticker-badge--orange">
+											{m.events_cmc_text()}
+										</span>
 									{/if}
 									{#if isCancelled}
 										<!-- The cancellation IS the announcement, so mark it plainly
@@ -136,19 +136,24 @@
 											href={evt.externalTicketUrl}
 											target="_blank"
 											rel="external noopener noreferrer"
-											size="sm">{m.events_gig_list_get_tickets_label()}</Button
+											size="sm"
 										>
+											{m.events_gig_list_get_tickets_label()}
+										</Button>
 									{:else if mode === 'platform'}
 										<Button
 											href={eventBase === '/member/events'
 												? href
 												: resolve(`events/${evt.id}/tickets`)}
-											size="sm">{m.events_gig_list_get_tickets_label()}</Button
+											size="sm"
 										>
+											{m.events_gig_list_get_tickets_label()}
+										</Button>
 									{:else if going.has(evt.id)}
-										<span class="gig-row__going"
-											><IconCheck size={14} /> {m.events_gig_list_going_text()}</span
-										>
+										<span class="gig-row__going">
+											<IconCheck size={14} />
+											{m.events_gig_list_going_text()}
+										</span>
 									{:else}
 										<Button {href} size="sm">{m.events_gig_list_rsvp_label()}</Button>
 									{/if}

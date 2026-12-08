@@ -129,31 +129,31 @@
 										priorConversations: context.priorConversations
 									})}
 						</span>
-						<span class="text-subtle"
-							>{m.staff_inbox_id_details_panel_first_contact_text({
+						<span class="text-subtle">
+							{m.staff_inbox_id_details_panel_first_contact_text({
 								formatDate: formatDate(context.firstContactAt)
-							})}</span
-						>
-						<span class="text-subtle"
-							>{m.staff_inbox_id_details_panel_source_text({
+							})}
+						</span>
+						<span class="text-subtle">
+							{m.staff_inbox_id_details_panel_source_text({
 								channelLabel: channelLabel(thread.channel)
-							})}</span
-						>
+							})}
+						</span>
 						{#snippet failed(error)}
-							<span class="text-subtle"
-								>{m.ui_load_failed_text({ error: errorMessage(error) })}</span
-							>
+							<span class="text-subtle">
+								{m.ui_load_failed_text({ error: errorMessage(error) })}
+							</span>
 						{/snippet}
 					</svelte:boundary>
 				</div>
 
 				<div class="flex flex-col gap-1">
 					<SectionLabel label={m.staff_inbox_id_details_panel_thread_label()} />
-					<span
-						>{m.staff_inbox_id_details_panel_message_count_text({
+					<span>
+						{m.staff_inbox_id_details_panel_message_count_text({
 							count: thread.messageCount
-						})}</span
-					>
+						})}
+					</span>
 					<span class="text-subtle">
 						{thread.lastOutboundAt
 							? m.staff_inbox_id_details_panel_last_reply_text({
@@ -161,11 +161,11 @@
 								})
 							: m.staff_inbox_id_details_panel_never_answered_text()}
 					</span>
-					<span class="text-subtle"
-						>{m.staff_inbox_id_details_panel_opened_text({
+					<span class="text-subtle">
+						{m.staff_inbox_id_details_panel_opened_text({
 							formatDate: formatDate(thread.createdAt)
-						})}</span
-					>
+						})}
+					</span>
 				</div>
 
 				<div class="flex flex-col gap-1">

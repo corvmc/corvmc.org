@@ -11,6 +11,7 @@
 		markAllNotificationsRead
 	} from '#lib/remote/notifications.remote.js';
 	import { timeAgo } from '#lib/utils/format.js';
+	import { parseDigest } from '#lib/utils/notification-digest.js';
 	import type { ChromeNotification } from './chrome';
 
 	// Props, not a query of its own. This component is mounted by `AppTopbar` on
@@ -45,8 +46,16 @@
 
 		eventSource = new EventSource('/api/notifications/stream');
 
-		eventSource.addEventListener('init', () => {
+		// A push from another isolate (cron, webhook) never reaches this stream, so
+		// the count on (re)connect is the only sign one was missed.
+		eventSource.addEventListener('init', (e) => {
 			retryCount = 0;
+			try {
+				const { unreadCount: serverCount } = JSON.parse((e as MessageEvent).data);
+				if (serverCount !== unreadCount) refreshAll();
+			} catch {
+				/* malformed init: keep what the page has */
+			}
 		});
 
 		eventSource.addEventListener('message', () => {
@@ -66,17 +75,32 @@
 		closeEventSource();
 	}
 
+	// A hidden tab holds no stream; it reopens on return, and `init` reconciles.
+	function handleVisibilityChange() {
+		clearPendingTimeout();
+		if (document.visibilityState === 'visible') {
+			retryCount = 0;
+			connect();
+		} else {
+			closeEventSource();
+		}
+	}
+
 	onMount(() => {
 		if (!browser) return;
-		pendingTimeout = setTimeout(connect, 100);
+		if (document.visibilityState === 'visible') pendingTimeout = setTimeout(connect, 100);
 		window.addEventListener('beforeunload', handleBeforeUnload);
+		document.addEventListener('visibilitychange', handleVisibilityChange);
 	});
 
 	onDestroy(() => {
 		destroyed = true;
 		clearPendingTimeout();
 		closeEventSource();
-		if (browser) window.removeEventListener('beforeunload', handleBeforeUnload);
+		if (browser) {
+			window.removeEventListener('beforeunload', handleBeforeUnload);
+			document.removeEventListener('visibilitychange', handleVisibilityChange);
+		}
 	});
 
 	function toggleDropdown() {
@@ -150,6 +174,7 @@
 				{:else}
 					{#each notifications as n (n.id)}
 						{@const isUnread = !n.readAt}
+						{@const digest = n.type === 'notification_digest' ? parseDigest(n.data) : null}
 						<div class="relative">
 							{#if n.href}
 								<!-- A route this app stored in D1 when the notification was created; the
@@ -181,8 +206,8 @@
 											     primary from the panel, and `sr-only` carries it into the
 											     accessibility tree, where 28 rows read identically. -->
 											<p class={['truncate text-sm', isUnread ? 'font-bold' : 'font-medium']}>
-												{#if isUnread}<span class="sr-only"
-														>{m.layout_notification_unread_text()}
+												{#if isUnread}<span class="sr-only">
+														{m.layout_notification_unread_text()}
 													</span>{/if}{n.title}
 											</p>
 											{#if n.body}
@@ -211,6 +236,35 @@
 											</p>
 											{#if n.body}
 												<p class="truncate text-xs text-base-content/60">{n.body}</p>
+											{/if}
+											{#if digest}
+												<ul class="mt-1 space-y-0.5">
+													{#each digest.items as item, i (i)}
+														<li class="truncate text-xs">
+															{#if item.href}
+																<a
+																	href={item.href as ResolvedPathname}
+																	class="link link-primary"
+																	onclick={() => {
+																		if (isUnread) markRead(n.id);
+																		open = false;
+																	}}
+																>
+																	{item.title}
+																</a>
+															{:else}
+																{item.title}
+															{/if}
+														</li>
+													{/each}
+												</ul>
+												{#if digest.count > digest.items.length}
+													<p class="mt-0.5 text-xs text-base-content/60">
+														{m.layout_notifications_digest_more_text({
+															count: digest.count - digest.items.length
+														})}
+													</p>
+												{/if}
 											{/if}
 											<p class="mt-0.5 text-xs text-base-content/40">{timeAgo(n.createdAt)}</p>
 										</div>

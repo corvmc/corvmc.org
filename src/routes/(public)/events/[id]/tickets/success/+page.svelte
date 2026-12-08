@@ -2,6 +2,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
 	import Card from '#lib/components/ui/Card/Card.svelte';
+	import CardTitle from '#lib/components/ui/Card/CardTitle.svelte';
 	import CardBody from '#lib/components/ui/Card/CardBody.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -11,6 +12,8 @@
 	import { getTicketPurchaseSuccess } from '#lib/remote/events.remote.js';
 	import { page } from '$app/state';
 	import { formatEventTimeRange } from '#lib/utils/event-time.js';
+	import { accountOfferPath } from '#lib/utils/account-offer.js';
+	import { signInHref } from '#lib/utils/sign-in.js';
 	import { routeParams } from '#lib/route-params.svelte.js';
 
 	const params = routeParams('id');
@@ -19,8 +22,6 @@
 	let data = $derived(await getTicketPurchaseSuccess({ eventId: params.id, purchaseId }));
 
 	const evt = $derived(data.event);
-	// Free claims keep the historic `rsvp-` purchase prefix; they're still tickets.
-	const isFreeClaim = $derived(purchaseId.startsWith('rsvp-'));
 
 	// Tickets go `valid` on the webhook, not on payment. Paying on Stripe's page
 	// the redirect took long enough that it had always landed; paying on ours the
@@ -68,18 +69,10 @@
 				</p>
 			</div>
 
-			<!-- Only paid purchases trigger an email (ticket.purchased fires from the
-			     Stripe webhook). Free claims send nothing, so don't promise one. -->
 			<p class="text-muted">
-				{#if isFreeClaim}
-					{m.public_events_id_tickets_success_save_codes_below_s_confirma_text({
-						count: data.tickets.length
-					})}
-				{:else}
-					{m.public_events_id_tickets_success_confirmation_email_receipt_text({
-						value: data.tickets[0]?.attendeeEmail ?? m.public_events_id_tickets_success_email_text()
-					})}
-				{/if}
+				{m.public_events_id_tickets_success_confirmation_email_receipt_text({
+					value: data.tickets[0]?.attendeeEmail ?? m.public_events_id_tickets_success_email_text()
+				})}
 			</p>
 		</CardBody>
 	</Card>
@@ -90,6 +83,28 @@
 				? m.public_events_id_tickets_success_we_haven_t_had_confirmation_body()
 				: m.public_events_id_tickets_success_confirming_payment_body()}
 		</Alert>
+	{/if}
+
+	<!-- Shown to every signed-out viewer of an unlinked purchase, whether or not the address has an account. -->
+	{#if data.accountOffer}
+		<Card>
+			<CardBody class="space-y-3">
+				<CardTitle>{m.public_events_id_tickets_success_account_offer_title()}</CardTitle>
+				<p class="text-muted">
+					{m.public_events_id_tickets_success_account_offer_text({
+						email: data.accountOffer.email
+					})}
+				</p>
+				<div class="flex flex-wrap gap-2">
+					<Button href={accountOfferPath(data.accountOffer.email)} variant="primary">
+						{m.public_login_create_account_label()}
+					</Button>
+					<Button href={signInHref({ returnTo: '/member/events' })} variant="ghost">
+						{m.public_sign_label()}
+					</Button>
+				</div>
+			</CardBody>
+		</Card>
 	{/if}
 
 	<!-- Ticket codes -->
@@ -116,8 +131,8 @@
 	</Card>
 
 	<div class="text-center">
-		<Button href="/events" variant="ghost"
-			>{m.public_events_id_tickets_success_back_events_label()}</Button
-		>
+		<Button href="/events" variant="ghost">
+			{m.public_events_id_tickets_success_back_events_label()}
+		</Button>
 	</div>
 </div>

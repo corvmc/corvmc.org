@@ -212,8 +212,10 @@
 									variant="primary"
 									size="sm"
 									aria-label={m.member_groups_apply_label({ name: g.name })}
-									onclick={() => openApply(g.slug)}>{m.member_apply_label()}</Button
+									onclick={() => openApply(g.slug)}
 								>
+									{m.member_apply_label()}
+								</Button>
 							{:else}
 								<JoinGroupAction
 									groupId={g.id}

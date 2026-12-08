@@ -56,15 +56,17 @@
 								<ParaglideMessage
 									message={m.moderation_appeal_panel_staff_s_reason_text}
 									inputs={{ notes: view.upheld.notes }}
-									>{#snippet span({ children })}<span class="italic">{@render children?.()}</span
-										>{/snippet}</ParaglideMessage
 								>
+									{#snippet span({ children })}<span class="italic">
+											{@render children?.()}
+										</span>{/snippet}
+								</ParaglideMessage>
 							</p>
 						{/if}
 						<label class="fieldset w-full">
-							<span class="fieldset-legend"
-								>{m.moderation_appeal_panel_why_do_think_was_wrong_label()}</span
-							>
+							<span class="fieldset-legend">
+								{m.moderation_appeal_panel_why_do_think_was_wrong_label()}
+							</span>
 							<textarea
 								class="textarea w-full"
 								rows="5"
@@ -91,9 +93,11 @@
 						toLowerCase: appealVerdictLabels[view.appeal.decision.verdict].toLowerCase(),
 						formatDate: formatDate(view.appeal.decision.decidedAt)
 					}}
-					>{#snippet span({ children })}<span class="font-medium">{@render children?.()}</span
-						>{/snippet}</ParaglideMessage
 				>
+					{#snippet span({ children })}<span class="font-medium">
+							{@render children?.()}
+						</span>{/snippet}
+				</ParaglideMessage>
 			</p>
 		{/if}
 	</div>

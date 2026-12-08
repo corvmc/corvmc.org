@@ -166,6 +166,8 @@ edit mode.
 1. **Reading never requires editing.** Every fact a section owns is legible without opening its
    form. The production console states the date, doors, show time and room in a read-only line
    above its tabs, and leaves changing them to the listing.
+   Not an Edit mode, because a fact behind an Edit button is hidden (#3271): the Listing tab is
+   one always-open form with one Save.
 2. **A section states its own state** — done, empty or blocked — in its heading, so the page can
    be scanned. Pass it to `InfoCard`'s `state` prop. A console split into tabs puts the same
    state on each tab with `TabBar`'s `badge`, since a closed tab's headings are not on screen;
@@ -1871,6 +1873,7 @@ a draft or a staff-only record makes the question moot.
 - Buttons are `<Button variant size>` — never a raw `<button class="btn …">` or a `class="btn-ghost btn-sm"` string. The same goes for `Action`, `SubmitButton` and the `*Action` wrappers.
 - Supporting text is `text-muted` (the `text-sm` tier) or `text-subtle` (the `text-xs` tier), not `text-sm opacity-60`. `text-fg-2` / `text-fg-3` / `surface` reach the tokens directly when the size is already set.
 - Otherwise use bare daisyUI component classes. Extra Tailwind overrides are fine for spacing on parents but avoid overriding component internals.
+- A daisyUI component the plugin block in `src/routes/layout.css` lists under `exclude` (`tab`, `hero`, `list`, `toast`, …) has no CSS: delete it from the list before you use its classes. The list keeps the render-blocking stylesheet small, and `scripts/bundle-budget.mjs` caps that stylesheet (#3158). Not "ship everything, tree-shake later", because daisyUI emits each component whole and nothing downstream removes it.
 - Cards: `card bg-base-100 shadow` (use `shadow` not `shadow-sm`).
 - Form inputs: `input input-bordered` (standard size). Use `input-sm` only on dense settings-style forms, and be consistent within a page.
 - Page content width: constrain with `max-w-md` (forms), `max-w-2xl` (settings), or let it fill (tables/dashboards).

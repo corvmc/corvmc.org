@@ -75,10 +75,11 @@
 			<ParaglideMessage
 				message={m.staff_classifieds_reported_posts_decided_text}
 				inputs={{ staff_content_flags: m.staff_content_flags_text() }}
-				>{#snippet a({ children })}<a class="link" href={resolve('staff/moderation/flags')}
-						>{@render children?.()}</a
-					>{/snippet}</ParaglideMessage
 			>
+				{#snippet a({ children })}<a class="link" href={resolve('staff/moderation/flags')}>
+						{@render children?.()}
+					</a>{/snippet}
+			</ParaglideMessage>
 		</p>
 	{/if}
 
