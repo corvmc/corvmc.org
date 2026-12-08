@@ -2,7 +2,9 @@ import { z } from 'zod';
 import { error, invalid } from '@sveltejs/kit';
 import { query, getRequestEvent } from '$app/server';
 import { form } from './_remote';
-import { requireMember } from '#lib/server/authorization.js';
+import { can, requireCapability, requireMember } from '#lib/server/authorization.js';
+import { writesAudit } from '#lib/server/audit/declared.js';
+import { mapDomainError } from '#lib/server/errors.js';
 import { verifyTurnstile } from '#lib/server/turnstile.js';
 import { allowRateLimited } from '#lib/server/rate-limit.js';
 import { getProductConfig } from '#lib/server/finance/product-config-service.js';
@@ -12,9 +14,12 @@ import {
 	MembershipGiftError,
 	createOrRotateLink,
 	defaultMonthlyCents,
+	getGiftCredit,
 	getLinkByToken,
 	getLinkForMember,
 	listGiftsForRecipient,
+	listGiftsForStaff,
+	refundGift,
 	revokeLink,
 	setLinkMonthlyCents,
 	startGiftCheckout
@@ -100,6 +105,48 @@ export const revokeGiftLink = form('unchecked', async () => {
 	void getMyGiftLink().refresh();
 	return { success: true };
 });
+
+/**
+ * The credit still on the member's balance and the date it stops covering
+ * their contribution. Its own query, so a Stripe outage leaves the rest of the
+ * page up; `null` when it cannot be read.
+ */
+export const getMyGiftCredit = query(async () => {
+	const user = await requireMember();
+	return getGiftCredit(user.id);
+});
+
+// ---------------------------------------------------------------------------
+// Staff
+// ---------------------------------------------------------------------------
+
+/** Every paid gift with its balance left. Refunding is a separate capability, so the page learns it here. */
+export const getStaffGifts = query(
+	z.object({ page: z.number().int().min(1).optional() }),
+	async (f) => {
+		await requireCapability('finance.read');
+		const [gifts, canRefund] = await Promise.all([
+			listGiftsForStaff({ page: f.page ?? 1, pageSize: 50 }),
+			can('finance.refund')
+		]);
+		return { ...gifts, canRefund };
+	}
+);
+
+/** Refund the gifter and take back the unspent credit. Safe to submit twice: the second does nothing. */
+export const refundGiftForm = form(
+	z.object({ giftId: z.string().min(1) }),
+	writesAudit('membership_gift.refunded', async ({ giftId }) => {
+		await requireCapability('finance.refund');
+		try {
+			await refundGift(giftId);
+		} catch (err) {
+			mapDomainError(err);
+		}
+		void getStaffGifts({}).refresh();
+		return { success: true };
+	})
+);
 
 // ---------------------------------------------------------------------------
 // Public: the gifter has no account

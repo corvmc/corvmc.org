@@ -23,8 +23,17 @@ vi.mock('#lib/server/event-bus/event-bus.js', () => ({
 	domainEvents: { emit: vi.fn(async () => undefined) }
 }));
 
-const session = vi.hoisted(() => ({ memberId: 'member-a' as string | null }));
+const session = vi.hoisted(() => ({
+	memberId: 'member-a' as string | null,
+	held: [] as string[]
+}));
 vi.mock('#lib/server/authorization.js', () => ({
+	requireCapability: vi.fn(async (cap: string) => {
+		if (!session.held.includes(cap))
+			throw Object.assign(new Error('Not permitted'), { status: 403 });
+		return { id: 'staff-1' };
+	}),
+	can: vi.fn(async (cap: string) => session.held.includes(cap)),
 	requireMember: vi.fn(async () => {
 		if (!session.memberId) throw Object.assign(new Error('Unauthorized'), { status: 401 });
 		return { id: session.memberId };
@@ -113,6 +122,7 @@ beforeEach(() => {
 	resetFakeGateway();
 	initStripe(createFakeGateway());
 	session.memberId = 'member-a';
+	session.held = [];
 	turnstile.ok = true;
 	rate.ok = true;
 	member('member-a');
@@ -276,5 +286,54 @@ describe("a member's own remotes", () => {
 			refunded: false
 		});
 		expect(JSON.stringify(gifts)).not.toContain('private.example');
+	});
+});
+
+describe('the staff remotes', () => {
+	it('list only for finance.read, and say whether the caller may refund', async () => {
+		paidGift('g-1', 'member-a');
+		paidGift('g-pending', 'member-a', 'pending');
+
+		await expect(remote.getStaffGifts({})).rejects.toMatchObject({ status: 403 });
+
+		session.held = ['finance.read'];
+		const read = await remote.getStaffGifts({});
+		expect(read.rows.map((g: { id: string }) => g.id)).toEqual(['g-1']);
+		expect(read.canRefund).toBe(false);
+
+		session.held = ['finance.read', 'finance.refund'];
+		expect((await remote.getStaffGifts({})).canRefund).toBe(true);
+	});
+
+	it('refuse a refund without finance.refund, and change nothing', async () => {
+		paidGift('g-1', 'member-a');
+		session.held = ['finance.read'];
+
+		await expect(remote.refundGiftForm({ giftId: 'g-1' }, issue)).rejects.toMatchObject({
+			status: 403
+		});
+		expect(giftRows()).toMatchObject([{ status: 'paid' }]);
+	});
+
+	it('answer a gift that was never paid with a 409, and an unknown one with a 404', async () => {
+		paidGift('g-pending', 'member-a', 'pending');
+		session.held = ['finance.refund'];
+
+		await expect(remote.refundGiftForm({ giftId: 'g-pending' }, issue)).rejects.toMatchObject({
+			status: 409
+		});
+		await expect(remote.refundGiftForm({ giftId: 'nope' }, issue)).rejects.toMatchObject({
+			status: 404
+		});
+	});
+});
+
+describe("a member's gift credit", () => {
+	it('is read for the caller only, and refuses a caller who is not a member', async () => {
+		session.memberId = null;
+		await expect(remote.getMyGiftCredit()).rejects.toMatchObject({ status: 401 });
+
+		session.memberId = 'member-a';
+		expect(await remote.getMyGiftCredit()).toBeNull();
 	});
 });

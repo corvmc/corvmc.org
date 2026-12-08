@@ -1,0 +1,75 @@
+<script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import PageContent from '#lib/components/ui/PageContent.svelte';
+	import DataList from '#lib/components/ui/DataList.svelte';
+	import Table from '#lib/components/ui/Table.svelte';
+	import Badge from '#lib/components/ui/Badge.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
+	import { RefundGiftAction } from '#lib/components/actions/index.js';
+	import { getStaffGifts } from '#lib/remote/membership-gift.remote.js';
+	import StaffViews from '../../../StaffViews.svelte';
+	import { transactionViews } from '../views';
+	import { formatCents, formatDateTimeShort } from '#lib/utils/format.js';
+
+	let page = $state(1);
+	let result = $derived(getStaffGifts({ page }));
+</script>
+
+<PageHeader title={m.staff_transactions_title()}>
+	<StaffViews views={transactionViews} active="gifts" />
+</PageHeader>
+<PageContent>
+	<DataList {result} empty={m.staff_gifts_empty_body()} onpage={(p) => (page = p)}>
+		{#snippet children(gifts)}
+			<Table>
+				{#snippet head()}
+					<th class="w-px"><span class="sr-only">{m.staff_status_label()}</span></th>
+					<th>{m.staff_gifts_gifter_label()}</th>
+					<th>{m.staff_gifts_recipient_label()}</th>
+					<th class="cell-num">{m.staff_amount_label()}</th>
+					<th class="col-support cell-num">{m.staff_gifts_months_label()}</th>
+					<th class="col-support cell-num">{m.staff_gifts_balance_left_label()}</th>
+					<th class="col-support whitespace-nowrap">{m.staff_paid_label()}</th>
+					<th class="w-px"><span class="sr-only">{m.staff_gifts_label()}</span></th>
+				{/snippet}
+
+				{#each gifts as g (g.id)}
+					<tr class="hover" data-testid="gift-row">
+						<td class="w-px">
+							{#if g.status === 'refunded'}
+								<Badge variant="warning">{m.staff_refunded_label()}</Badge>
+							{:else}
+								<Badge variant="success">{m.staff_paid_label()}</Badge>
+							{/if}
+						</td>
+						<td class="cell-primary">
+							{g.gifterName}
+							<div class="text-xs text-base-content/60">{g.gifterEmail}</div>
+						</td>
+						<td>
+							<Button href="/staff/members/{g.recipientUserId}" variant="link" size="xs">
+								{g.recipientName}
+							</Button>
+						</td>
+						<td class="cell-num font-medium">{formatCents(g.amountCents)}</td>
+						<td class="col-support cell-num">{g.monthsCovered}</td>
+						<td class="col-support cell-num">
+							{#if g.balanceLeftCents != null}
+								{formatCents(g.balanceLeftCents)}
+							{/if}
+						</td>
+						<td class="col-support whitespace-nowrap">
+							{g.paidAt ? formatDateTimeShort(new Date(g.paidAt)) : ''}
+						</td>
+						<td class="w-px">
+							{#if (await result).canRefund && g.status === 'paid'}
+								<RefundGiftAction gift={g} />
+							{/if}
+						</td>
+					</tr>
+				{/each}
+			</Table>
+		{/snippet}
+	</DataList>
+</PageContent>
