@@ -335,7 +335,7 @@
 			{#if stageNeedsMembers.length > 0}
 				<InfoCard title={msg.band_slug_rider_stage_needs_title()}>
 					<p class="mb-3 text-xs text-base-content/60">
-						{msg.band_slug_rider_stage_needs_body()}
+						{msg.band_slug_rider_stage_needs_text()}
 					</p>
 					<div class="space-y-3">
 						{#key stamp}

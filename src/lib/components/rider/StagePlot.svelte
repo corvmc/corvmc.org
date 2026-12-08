@@ -170,7 +170,7 @@
 			{#if item.ownerName}<span class="pin-owner">{item.ownerName}</span>{/if}
 			{#if (outlets[item.id] ?? 0) > 0}
 				<span class="pin-owner">
-					{m.rider_stage_plot_outlets_count_text({ count: outlets[item.id] })}
+					{m.rider_stage_plot_outlets_count_label({ count: outlets[item.id] })}
 				</span>
 			{/if}
 		</button>
