@@ -6,7 +6,12 @@
  * of `EventRiderSummary.empty`, because artifact requests treat `!empty` as
  * "the tech rider arrived".
  */
-import type { RiderDocKey, RiderDocState } from '#lib/config.js';
+import {
+	riderDocumentKeys,
+	riderDocumentSlugs,
+	type RiderDocKey,
+	type RiderDocState
+} from '#lib/config.js';
 
 export interface RiderDocumentCounts {
 	channels: number;
@@ -35,4 +40,9 @@ export function riderDocuments(counts: RiderDocumentCounts): Record<RiderDocKey,
 		stagePlot,
 		details: techContact || riderFiles > 0 ? 'done' : 'missing'
 	};
+}
+
+/** The document a `?tab=` or `?doc=` slug names, or null for anything else. */
+export function riderDocFromSlug(slug: string | null | undefined): RiderDocKey | null {
+	return riderDocumentKeys.find((key) => riderDocumentSlugs[key] === slug) ?? null;
 }

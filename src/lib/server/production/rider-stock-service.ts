@@ -36,6 +36,8 @@ export const KIND_CATEGORY_HINTS: Record<RiderElementKind, readonly string[]> = 
 	playback: ['playback', 'interface', 'di'],
 	vocals: ['mic', 'vocal'],
 	monitor: ['monitor', 'wedge', 'speaker'],
+	chair: ['chair', 'seat'],
+	music_stand: ['music', 'stand'],
 	other: []
 };
 

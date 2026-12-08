@@ -16,6 +16,7 @@
 	import RiderCorner from '#lib/components/rider/RiderCorner.svelte';
 	import RiderUploads from '#lib/components/rider/RiderUploads.svelte';
 	import StagePlot from '#lib/components/rider/StagePlot.svelte';
+	import StageNeedsForm from '#lib/components/rider/StageNeedsForm.svelte';
 	import {
 		getBandRiderPage,
 		saveRiderDetails,
@@ -26,11 +27,13 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { withQuery } from '#lib/utils/with-query.js';
-	import { riderDocuments } from '#lib/utils/rider-documents.js';
+	import { riderDocFromSlug, riderDocuments } from '#lib/utils/rider-documents.js';
 	import {
 		riderDocumentKeys,
 		riderDocumentLabels,
+		riderDocumentSlugs,
 		riderMonitorFormatOptions,
+		riderSeatKinds,
 		RIDER_NOTES_MAX,
 		type RiderDocKey,
 		type RiderDocState
@@ -66,10 +69,13 @@
 	const rider = $derived(data.rider);
 	const roster = $derived(data.roster);
 
+	// Seats are set on the stage plot tab; the input list editor never holds them.
+	const isSeat = (kind: string) => (riderSeatKinds as readonly string[]).includes(kind);
+
 	/** The server's rows as the editor holds them: a client id, no channel numbers. */
 	function toRows(userId: string | null): RiderElementRowState[] {
 		return rider.elements
-			.filter((el) => el.userId === userId)
+			.filter((el) => el.userId === userId && !isSeat(el.kind))
 			.map((el) => ({
 				rowId: el.id,
 				kind: el.kind,
@@ -131,9 +137,17 @@
 			ownerName: el.ownerName,
 			x: el.x,
 			y: el.y,
+			outlets: el.outlets,
 			movable: data.canManage || (!!el.userId && el.userId === data.viewerId)
 		}))
 	);
+
+	/** Whose chair and music stand the viewer may set: their own, or anyone's as an admin. */
+	const stageNeedsMembers = $derived(
+		roster.filter((m) => data.canManage || m.userId === data.viewerId)
+	);
+	const hasSeat = (userId: string, kind: 'chair' | 'music_stand') =>
+		rider.elements.some((el) => el.userId === userId && el.kind === kind);
 
 	const canPlaceAny = $derived(plotItems.some((i) => i.movable));
 
@@ -156,15 +170,20 @@
 	 * One tab per document, in the URL so a link can land on one (`?tab=stage-plot`).
 	 * The input list is the default, so the bare address names it.
 	 */
-	const tabSlugs: Record<RiderDocKey, string> = {
-		inputList: 'input-list',
-		stagePlot: 'stage-plot',
-		details: 'details'
+	const tab = $derived(riderDocFromSlug(page.url.searchParams.get('tab')) ?? 'inputList');
+
+	/** The print page for one document, which is the whole rider when none is named. */
+	const printHref = (key?: RiderDocKey) =>
+		withQuery(
+			resolve('/band/[slug]/rider/list', { slug: layout.band.slug }),
+			key ? `doc=${riderDocumentSlugs[key]}` : ''
+		);
+
+	const printLabels: Record<RiderDocKey, () => string> = {
+		inputList: () => msg.band_slug_rider_print_input_list_label(),
+		stagePlot: () => msg.band_slug_rider_print_stage_plot_label(),
+		details: () => msg.band_slug_rider_print_details_label()
 	};
-	const tab = $derived(
-		riderDocumentKeys.find((key) => tabSlugs[key] === page.url.searchParams.get('tab')) ??
-			'inputList'
-	);
 
 	const statusLabels: Record<RiderDocState, () => string> = {
 		done: () => msg.band_slug_rider_doc_done_label(),
@@ -179,7 +198,7 @@
 			badge: statusLabels[documents[key]](),
 			href: withQuery(
 				resolve('/band/[slug]/rider', { slug: layout.band.slug }),
-				key === 'inputList' ? '' : `tab=${tabSlugs[key]}`
+				key === 'inputList' ? '' : `tab=${riderDocumentSlugs[key]}`
 			)
 		}))
 	);
@@ -195,12 +214,8 @@
 	subtitle={msg.band_slug_rider_what_needs_stage_body({ name: layout.band.name })}
 	documentTitle={msg.band_slug_rider_document_title({ name: layout.band.name })}
 >
-	<Button
-		href={resolve('/band/[slug]/rider/list', { slug: layout.band.slug })}
-		variant="ghost"
-		size="sm"
-	>
-		{msg.band_slug_rider_print_input_list_label()}
+	<Button href={printHref()} variant="ghost" size="sm">
+		{msg.band_slug_rider_print_rider_label()}
 	</Button>
 </PageHeader>
 
@@ -212,6 +227,10 @@
 	{/if}
 
 	<TabBar {tabs} active={tab} class="mb-6" />
+
+	<div class="mb-4 flex justify-end">
+		<Button href={printHref(tab)} variant="ghost" size="sm">{printLabels[tab]()}</Button>
+	</div>
 
 	{#if tab === 'inputList'}
 		{#if overCapacity}
@@ -313,6 +332,28 @@
 		</div>
 	{:else if tab === 'stagePlot'}
 		<div class="space-y-6">
+			{#if stageNeedsMembers.length > 0}
+				<InfoCard title={msg.band_slug_rider_stage_needs_title()}>
+					<p class="mb-3 text-xs text-base-content/60">
+						{msg.band_slug_rider_stage_needs_body()}
+					</p>
+					<div class="space-y-3">
+						{#key stamp}
+							{#each stageNeedsMembers as member (member.userId)}
+								<StageNeedsForm
+									bandId={data.bandId}
+									userId={member.userId}
+									name={member.name}
+									chair={hasSeat(member.userId, 'chair')}
+									musicStand={hasSeat(member.userId, 'music_stand')}
+									onsaved={refresh}
+								/>
+							{/each}
+						{/key}
+					</div>
+				</InfoCard>
+			{/if}
+
 			<InfoCard title={msg.band_stage_plot_title()}>
 				<p class="mb-3 text-xs text-base-content/60">
 					{msg.band_slug_rider_where_everything_stands_drag_use_text()}

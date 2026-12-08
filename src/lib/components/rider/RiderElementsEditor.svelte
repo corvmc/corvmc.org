@@ -4,7 +4,7 @@
 	import { Field } from '#lib/components/ui/Form/index.js';
 	import {
 		riderElementKindLabels,
-		riderElementKindOptions,
+		riderGearKindOptions,
 		riderInputSourceLabels,
 		riderInputSourceOptions,
 		riderProvidedByLabels,
@@ -201,7 +201,7 @@
 					id="{safePrefix}_kind_{index}"
 					type="select"
 					label={msg.rider_rider_elements_editor_what_label()}
-					options={riderElementKindOptions}
+					options={riderGearKindOptions}
 					bind:value={element.kind}
 					{readonly}
 					display={riderElementKindLabels[element.kind]}

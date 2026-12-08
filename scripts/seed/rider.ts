@@ -342,6 +342,25 @@ export async function seedRiders(roles: SeedRole[]) {
 		});
 	});
 
+	// One member needs a chair and a music stand: seat elements have no inputs,
+	// are asked of the venue, and sit on the plot beside the gear.
+	const seated = roster.slice(0, 5).at(-1);
+	if (seated) {
+		const spot = spotFor(Math.min(roster.length, 5) - 1);
+		const seatAt = (kind: 'chair' | 'music_stand', label: string, dx: number) => ({
+			id: randomUUID(),
+			riderId: head.id,
+			userId: seated.userId,
+			kind,
+			label,
+			providedBy: 'venue' as const,
+			sortOrder: 0,
+			x: Math.min(95, spot.x + dx),
+			y: Math.max(5, spot.y - 10)
+		});
+		elementRows.push(seatAt('chair', 'Chair', 8), seatAt('music_stand', 'Music stand', -8));
+	}
+
 	// Shared gear: nobody's own corner, so only an admin can touch it — the
 	// null-owner branch, which has no other way to exist in dev.
 	const playbackId = randomUUID();

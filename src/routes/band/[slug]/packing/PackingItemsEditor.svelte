@@ -4,7 +4,7 @@
 	import { Field } from '#lib/components/ui/Form/index.js';
 	import {
 		packingCategoryOptions,
-		riderElementKindOptions,
+		riderGearKindOptions,
 		riderElementKindLabels,
 		packingCategoryLabels,
 		PACKING_MAX_ITEMS,
@@ -99,7 +99,7 @@
 
 	const kindOptions = [
 		{ value: '', label: m.band_slug_packing_packing_items_editor_never_goes_stage_label() },
-		...riderElementKindOptions
+		...riderGearKindOptions
 	];
 	const atLimit = $derived(items.length >= PACKING_MAX_ITEMS);
 </script>
