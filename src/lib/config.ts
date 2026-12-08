@@ -2109,9 +2109,28 @@ export const riderElementKinds = [
 	'playback',
 	'vocals',
 	'monitor',
+	'chair',
+	'music_stand',
 	'other'
 ] as const;
 export type RiderElementKind = (typeof riderElementKinds)[number];
+
+/**
+ * Seats and stands: stage needs with no channels, set from the stage plot tab
+ * and asked of the venue. The input list editor never offers them, and its
+ * save leaves them alone (#3330).
+ */
+export const riderSeatKinds = [
+	'chair',
+	'music_stand'
+] as const satisfies readonly RiderElementKind[];
+export type RiderSeatKind = (typeof riderSeatKinds)[number];
+
+/** Everything the input list and packing list can name: the kinds that are not seats. */
+export const riderGearKinds = riderElementKinds.filter(
+	(kind): kind is Exclude<RiderElementKind, RiderSeatKind> =>
+		!(riderSeatKinds as readonly string[]).includes(kind)
+);
 
 export const riderElementKindLabels: Record<RiderElementKind, string> = {
 	drum_kit: 'Drum kit',
@@ -2124,10 +2143,18 @@ export const riderElementKindLabels: Record<RiderElementKind, string> = {
 	playback: 'Playback / tracks',
 	vocals: 'Vocals',
 	monitor: 'Monitor',
+	chair: 'Chair',
+	music_stand: 'Music stand',
 	other: 'Other'
 };
 
 export const riderElementKindOptions = riderElementKinds.map((value) => ({
+	value,
+	label: riderElementKindLabels[value]
+}));
+
+/** The kind choices for gear rows: no seats. */
+export const riderGearKindOptions = riderGearKinds.map((value) => ({
 	value,
 	label: riderElementKindLabels[value]
 }));
@@ -2198,7 +2225,7 @@ export const riderDocumentLabels: Record<RiderDocKey, string> = {
 
 export type RiderDocState = 'done' | 'started' | 'missing';
 
-/** Each document's `?tab=` value on the rider page. The input list is the default tab. */
+/** Each document's `?tab=` value on the rider page and `?doc=` on its print page. The input list is the default tab. */
 export const riderDocumentSlugs: Record<RiderDocKey, string> = {
 	inputList: 'input-list',
 	stagePlot: 'stage-plot',

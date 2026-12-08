@@ -5,13 +5,19 @@
 	import { getBandRiderPage } from '#lib/remote/rider.remote.js';
 	import StagePlot from '#lib/components/rider/StagePlot.svelte';
 	import {
+		riderDocumentKeys,
+		riderDocumentSlugs,
 		riderElementKindLabels,
+		riderSeatKinds,
 		riderInputSourceLabels,
 		riderMonitorFormatLabels,
 		riderStandTypeLabels
 	} from '#lib/config.js';
 	import { getBandLayoutContext } from '../../layout-context';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { riderDocFromSlug } from '#lib/utils/rider-documents.js';
+	import { withQuery } from '#lib/utils/with-query.js';
 
 	/**
 	 * The input list, as a thing you hand somebody.
@@ -26,6 +32,9 @@
 	 * their own corner; this is the page an engineer reads, so it is numbered,
 	 * banded in eights, ordered the way a console is, and has no controls at all.
 	 *
+	 * `?doc=input-list|stage-plot|details` prints one document; no `doc` prints
+	 * the whole rider. An unknown slug is the whole rider too, not an error.
+	 *
 	 * Same query as the editor, so opening this costs nothing extra and the two
 	 * can never disagree about what the rider says.
 	 */
@@ -34,6 +43,9 @@
 
 	const data = $derived(await getBandRiderPage(layout.band.id));
 	const rider = $derived(data.rider);
+
+	const doc = $derived(riderDocFromSlug(page.url.searchParams.get('doc')));
+	const showsDoc = (key: (typeof riderDocumentKeys)[number]) => doc === null || doc === key;
 
 	/** Every channel, in order, already numbered by the service. */
 	const channels = $derived(
@@ -58,6 +70,8 @@
 	);
 
 	const monitors = $derived(rider.elements.filter((el) => el.kind === 'monitor'));
+	const isSeat = (kind: string) => (riderSeatKinds as readonly string[]).includes(kind);
+	const seats = $derived(rider.elements.filter((el) => isSeat(el.kind)));
 
 	/** Read-only, and only if somebody has actually placed something. */
 	const plotItems = $derived(
@@ -68,11 +82,33 @@
 			ownerName: el.ownerName,
 			x: el.x,
 			y: el.y,
+			outlets: el.outlets,
 			movable: false
 		}))
 	);
 	const hasPlot = $derived(plotItems.some((i) => i.x !== null && i.y !== null));
-	const fromVenue = $derived(rider.elements.filter((el) => el.providedBy === 'venue'));
+	const fromVenue = $derived(
+		rider.elements.filter((el) => el.providedBy === 'venue' && !isSeat(el.kind))
+	);
+	/** Each document carries its own file: the rider slot with details, the plot slot with the plot. */
+	const uploads = $derived(
+		data.uploads.filter((file) =>
+			doc === null
+				? true
+				: doc === 'stagePlot'
+					? file.slot === 'stage_plot'
+					: doc === 'details' && file.slot === 'rider'
+		)
+	);
+	const docTitle = $derived(
+		doc === 'inputList'
+			? msg.band_slug_rider_list_input_list_title({ name: layout.band.name })
+			: doc === 'stagePlot'
+				? msg.band_slug_rider_list_stage_plot_title({ name: layout.band.name })
+				: doc === 'details'
+					? msg.band_slug_rider_list_details_title({ name: layout.band.name })
+					: msg.band_slug_rider_list_rider_title({ name: layout.band.name })
+	);
 	const contactName = $derived(
 		data.roster.find((m) => m.userId === rider.techContactUserId)?.name ?? null
 	);
@@ -85,10 +121,16 @@
 		userId ? (data.roster.find((m) => m.userId === userId)?.name ?? 'Someone') : null;
 
 	const exportHref = $derived(resolve('/band/[slug]/rider/export', { slug: layout.band.slug }));
+	const editHref = $derived(
+		withQuery(
+			resolve('/band/[slug]/rider', { slug: layout.band.slug }),
+			doc && doc !== 'inputList' ? `tab=${riderDocumentSlugs[doc]}` : ''
+		)
+	);
 </script>
 
 <svelte:head>
-	<title>{msg.band_slug_rider_list_input_list_title({ name: layout.band.name })}</title>
+	<title>{docTitle}</title>
 	<style>
 		@media print {
 			.no-print {
@@ -118,14 +160,12 @@
 	<Button variant="primary" size="sm" onclick={() => window.print()}>
 		{msg.band_slug_rider_list_print_label()}
 	</Button>
-	<Button href={exportHref} variant="ghost" size="sm" data-sveltekit-reload>
-		{msg.band_slug_rider_list_download_csv_label()}
-	</Button>
-	<Button
-		href={resolve('/band/[slug]/rider', { slug: layout.band.slug })}
-		variant="ghost"
-		size="sm"
-	>
+	{#if showsDoc('inputList')}
+		<Button href={exportHref} variant="ghost" size="sm" data-sveltekit-reload>
+			{msg.band_slug_rider_list_download_csv_label()}
+		</Button>
+	{/if}
+	<Button href={editHref} variant="ghost" size="sm">
 		{msg.band_slug_rider_list_edit_label()}
 	</Button>
 </div>
@@ -136,29 +176,31 @@
 		<p class="text-sm text-gray-600">
 			{msg.band_slug_rider_list_input_list_technical_requirements_text()}
 		</p>
-		<dl class="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
-			<div>
-				<dt class="text-gray-500">{msg.band_channels_label()}</dt>
-				<dd class="font-semibold">{rider.channelCount}</dd>
-			</div>
-			<div>
-				<dt class="text-gray-500">{msg.band_need_48v_label()}</dt>
-				<dd class="font-semibold">{rider.phantomCount}</dd>
-			</div>
-			<div>
-				<dt class="text-gray-500">{msg.band_monitor_mixes_label()}</dt>
-				<dd class="font-semibold">{rider.monitorMixCount}</dd>
-			</div>
-			<div>
-				<dt class="text-gray-500">{msg.band_monitors_label()}</dt>
-				<dd class="font-semibold">
-					{rider.monitorFormat
-						? riderMonitorFormatLabels[rider.monitorFormat]
-						: msg.band_slug_rider_list_no_preference_text()}
-				</dd>
-			</div>
-		</dl>
-		{#if contactName}
+		{#if showsDoc('inputList')}
+			<dl class="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
+				<div>
+					<dt class="text-gray-500">{msg.band_channels_label()}</dt>
+					<dd class="font-semibold">{rider.channelCount}</dd>
+				</div>
+				<div>
+					<dt class="text-gray-500">{msg.band_need_48v_label()}</dt>
+					<dd class="font-semibold">{rider.phantomCount}</dd>
+				</div>
+				<div>
+					<dt class="text-gray-500">{msg.band_monitor_mixes_label()}</dt>
+					<dd class="font-semibold">{rider.monitorMixCount}</dd>
+				</div>
+				<div>
+					<dt class="text-gray-500">{msg.band_monitors_label()}</dt>
+					<dd class="font-semibold">
+						{rider.monitorFormat
+							? riderMonitorFormatLabels[rider.monitorFormat]
+							: msg.band_slug_rider_list_no_preference_text()}
+					</dd>
+				</div>
+			</dl>
+		{/if}
+		{#if contactName && (showsDoc('inputList') || showsDoc('details'))}
 			<p class="mt-2 text-sm">
 				<span class="text-gray-500">{msg.band_slug_rider_list_tech_contact_text()}</span>
 				{contactName}
@@ -166,7 +208,7 @@
 		{/if}
 	</header>
 
-	{#if overCapacity}
+	{#if showsDoc('inputList') && overCapacity}
 		<!--
 			The half of the Production user story that had no design anywhere: "flag
 			what the room cannot do". It is a note to the band rather than a refusal
@@ -183,13 +225,13 @@
 		</p>
 	{/if}
 
-	{#if channels.length === 0}
+	{#if showsDoc('inputList') && channels.length === 0}
 		<p class="mb-8 text-sm text-gray-600">
 			{msg.band_slug_rider_list_no_channels_listed_yet_anyone_text()}
 		</p>
 	{/if}
 
-	{#each banks as bank, i (i)}
+	{#each showsDoc('inputList') ? banks : [] as bank, i (i)}
 		<section class="bank mb-6">
 			{#if banks.length > 1}
 				<h2 class="section-label">
@@ -233,14 +275,31 @@
 		</section>
 	{/each}
 
-	{#if hasPlot}
+	{#if showsDoc('stagePlot')}
 		<section class="plot-section mb-6">
 			<h2 class="section-label">{msg.band_stage_plot_title()}</h2>
-			<StagePlot items={plotItems} readonly />
+			{#if hasPlot}
+				<StagePlot items={plotItems} readonly />
+			{:else}
+				<p class="text-sm text-gray-600">{msg.band_slug_rider_list_no_plot_text()}</p>
+			{/if}
 		</section>
+
+		{#if seats.length}
+			<section class="mb-6">
+				<h2 class="section-label">{msg.band_slug_rider_list_stage_needs_title()}</h2>
+				<ul class="text-sm">
+					{#each seats as seat (seat.id)}
+						<li class="border-b border-gray-100 py-1">
+							{seat.label}{seat.ownerName ? ` — ${seat.ownerName}` : ''}
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
 	{/if}
 
-	{#if monitors.length}
+	{#if showsDoc('inputList') && monitors.length}
 		<section class="mb-6">
 			<h2 class="section-label">{msg.band_monitors_title()}</h2>
 			<ul class="text-sm">
@@ -254,7 +313,7 @@
 		</section>
 	{/if}
 
-	{#if fromVenue.length}
+	{#if showsDoc('inputList') && fromVenue.length}
 		<section class="mb-6">
 			<h2 class="section-label">{msg.band_slug_rider_list_needed_from_venue_title()}</h2>
 			<ul class="text-sm">
@@ -269,18 +328,18 @@
 		</section>
 	{/if}
 
-	{#if rider.notes}
+	{#if showsDoc('details') && rider.notes}
 		<section class="mb-6">
 			<h2 class="section-label">{msg.band_notes_title()}</h2>
 			<p class="text-sm whitespace-pre-line">{rider.notes}</p>
 		</section>
 	{/if}
 
-	{#if data.uploads.length}
+	{#if uploads.length}
 		<section>
 			<h2 class="section-label">{msg.band_slug_rider_list_supplied_by_band_title()}</h2>
 			<ul class="text-sm">
-				{#each data.uploads as file (file.attachmentId)}
+				{#each uploads as file (file.attachmentId)}
 					<li class="py-1">
 						{file.slot === 'stage_plot' ? msg.band_stage_plot_text() : msg.band_tech_rider_text()}: {file.filename ??
 							msg.band_slug_rider_list_file_text()}

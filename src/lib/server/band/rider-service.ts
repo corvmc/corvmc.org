@@ -5,10 +5,12 @@ import { directoryEntry } from '#lib/server/db/schema/directory.js';
 import { eventBand } from '#lib/server/db/schema/event.js';
 import { mediaAttachment } from '#lib/server/db/schema/media.js';
 import { user } from '#lib/server/db/schema/authentication.js';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import { DomainError } from '#lib/server/domain-error.js';
 import {
 	riderElementKinds,
+	riderElementKindLabels,
+	riderSeatKinds,
 	RIDER_ELEMENT_LABEL_MAX,
 	RIDER_INPUT_LABEL_MAX,
 	RIDER_ITEM_NOTES_MAX,
@@ -21,6 +23,7 @@ import {
 	type RiderInputSource,
 	type RiderMonitorFormat,
 	type RiderProvidedBy,
+	type RiderSeatKind,
 	type RiderDocKey,
 	type RiderDocState,
 	type RiderStandType
@@ -50,6 +53,16 @@ export class RiderNotPlaceableError extends DomainError {
 	constructor(message: string) {
 		super(message);
 		this.name = 'RiderNotPlaceableError';
+	}
+}
+
+/** A gear save naming a seat, which only the stage plot tab sets. */
+export class RiderSeatKindError extends DomainError {
+	readonly httpStatus = 422;
+
+	constructor(message: string) {
+		super(message);
+		this.name = 'RiderSeatKindError';
 	}
 }
 
@@ -181,7 +194,16 @@ function trim(value: string | null | undefined, max: number): string | null {
 	return v.length > max ? v.slice(0, max) : v;
 }
 
+const isSeatKind = (kind: RiderElementKind): kind is RiderSeatKind =>
+	(riderSeatKinds as readonly string[]).includes(kind);
+
+/** The kinds a gear save owns: everything but the seats. */
+const GEAR_SCOPE = riderElementKinds.filter((kind) => !isSeatKind(kind));
+
 function assertSize(elements: RiderElementDraft[]) {
+	if (elements.some((el) => isSeatKind(el.kind))) {
+		throw new RiderSeatKindError('Chairs and music stands are set on the stage plot.');
+	}
 	if (elements.length > RIDER_MAX_ELEMENTS) {
 		throw new RiderTooLargeError(`A rider can hold at most ${RIDER_MAX_ELEMENTS} items.`);
 	}
@@ -325,16 +347,20 @@ export async function getRider(groupId: string): Promise<RiderView> {
  * inserts are chunked because D1 caps a statement at 100 bound parameters.
  *
  * Scoped by `(riderId, ownerUserId)` — an owner's save can never reach another
- * member's rows even if the payload claimed to.
+ * member's rows even if the payload claimed to. Scoped again by kind: a save
+ * deletes only rows whose kind is in `GEAR_SCOPE`, so the seats set on the
+ * stage plot tab survive an input list save they are not part of.
  */
 async function replaceElementsForOwner(
 	riderId: string,
 	ownerUserId: string | null,
 	elements: RiderElementDraft[]
 ) {
-	const ownerFilter = ownerUserId
-		? and(eq(riderElement.riderId, riderId), eq(riderElement.userId, ownerUserId))
-		: and(eq(riderElement.riderId, riderId), isNull(riderElement.userId));
+	const ownerFilter = and(
+		eq(riderElement.riderId, riderId),
+		ownerUserId ? eq(riderElement.userId, ownerUserId) : isNull(riderElement.userId),
+		inArray(riderElement.kind, GEAR_SCOPE)
+	);
 
 	// The children go first and by id: `on delete cascade` covers the delete
 	// below, but naming them keeps this readable next to the batch that follows.
@@ -530,7 +556,13 @@ export async function appendOwnElements(
 			sortOrder: riderElement.sortOrder
 		})
 		.from(riderElement)
-		.where(and(eq(riderElement.riderId, riderId), eq(riderElement.userId, callerUserId)))
+		.where(
+			and(
+				eq(riderElement.riderId, riderId),
+				eq(riderElement.userId, callerUserId),
+				notInArray(riderElement.kind, [...riderSeatKinds])
+			)
+		)
 		.orderBy(asc(riderElement.sortOrder));
 
 	const have = new Set(existing.map((e) => e.label));
@@ -803,6 +835,8 @@ export interface RiderPlacement {
 	/** Null unplaces it — back to the tray, which is a thing people do. */
 	x: number | null;
 	y: number | null;
+	/** Left out keeps the stored count. Follows the same ownership rule as the position. */
+	outlets?: number;
 }
 
 /**
@@ -857,10 +891,98 @@ export async function savePlacements(
 			.update(riderElement)
 			.set({
 				x: placement.x === null ? null : clampCoord(placement.x),
-				y: placement.y === null ? null : clampCoord(placement.y)
+				y: placement.y === null ? null : clampCoord(placement.y),
+				...(placement.outlets === undefined ? {} : { outlets: clampOutlets(placement.outlets) })
 			})
 			.where(eq(riderElement.id, placement.elementId));
 	}
 
 	await touch(head.id);
+}
+
+export interface RiderStageNeeds {
+	chair: boolean;
+	musicStand: boolean;
+}
+
+/**
+ * Set whether a member needs a chair and a music stand.
+ *
+ * The seat rows are the only ones this touches (`riderSeatKinds`), asked of the
+ * venue and with no inputs. A member sets their own; an owner or admin sets any
+ * roster member's, the same rule `savePlacements` applies. One `db.batch`, so a
+ * chair swap never lands half-written.
+ */
+export async function saveStageNeeds(
+	groupId: string,
+	caller: { userId: string; isAdmin: boolean },
+	ownerUserId: string,
+	needs: RiderStageNeeds
+) {
+	if (ownerUserId !== caller.userId) {
+		if (!caller.isAdmin) throw new RiderNotPlaceableError('That is not your corner to change.');
+		const [member] = await db
+			.select({ id: groupMember.id })
+			.from(groupMember)
+			.where(
+				and(
+					eq(groupMember.groupId, groupId),
+					eq(groupMember.userId, ownerUserId),
+					eq(groupMember.status, 'active')
+				)
+			)
+			.limit(1);
+		if (!member) throw new RiderNotPlaceableError('That person is not on this roster.');
+	}
+
+	const riderId = await ensureRider(groupId);
+	const wanted = new Set<RiderSeatKind>();
+	if (needs.chair) wanted.add('chair');
+	if (needs.musicStand) wanted.add('music_stand');
+
+	const existing = await db
+		.select({ id: riderElement.id, kind: riderElement.kind })
+		.from(riderElement)
+		.where(
+			and(
+				eq(riderElement.riderId, riderId),
+				eq(riderElement.userId, ownerUserId),
+				inArray(riderElement.kind, [...riderSeatKinds])
+			)
+		);
+
+	const have = new Set(existing.map((row) => row.kind));
+	const removed = existing.filter((row) => !wanted.has(row.kind as RiderSeatKind));
+	const added = riderSeatKinds.filter((kind) => wanted.has(kind) && !have.has(kind));
+	if (removed.length === 0 && added.length === 0) return;
+
+	const statements = [
+		...(removed.length
+			? [
+					db.delete(riderElement).where(
+						inArray(
+							riderElement.id,
+							removed.map((row) => row.id)
+						)
+					)
+				]
+			: []),
+		...(added.length
+			? [
+					db.insert(riderElement).values(
+						added.map((kind) => ({
+							id: crypto.randomUUID(),
+							riderId,
+							userId: ownerUserId,
+							kind,
+							label: riderElementKindLabels[kind],
+							providedBy: 'venue' as const,
+							sortOrder: 0
+						}))
+					)
+				]
+			: [])
+	];
+	await db.batch(statements as [(typeof statements)[number], ...typeof statements]);
+	await touch(riderId);
 }
