@@ -81,6 +81,8 @@ const {
 	attach,
 	detach,
 	detachSlot,
+	restoreRemoval,
+	removeAttachment,
 	listFor,
 	countAttachments,
 	isKeyReferenced,
@@ -224,6 +226,105 @@ describe('detachSlot', () => {
 
 		expect(writes.map((w) => w.table)).toEqual(['media_removal']);
 		expect(batches).toEqual([2]);
+	});
+});
+
+describe('restoreRemoval', () => {
+	const removal = {
+		mediaId: 'media-1',
+		attachableType: 'event_listing',
+		attachableId: 'event-1',
+		slot: 'poster',
+		sortOrder: 0,
+		filename: 'poster.jpg'
+	};
+
+	it('re-attaches over an empty slot and clears the removal in one batch', async () => {
+		selectResultQueue = [[removal], [{ label: 'Open mic' }], []];
+
+		const change = await restoreRemoval('removal-1', 'staff-1');
+
+		expect(change.replacedMediaId).toBeNull();
+		expect(change.parent).toEqual({ type: 'event', id: 'event-1', label: 'Open mic' });
+		expect(writes.map((w) => w.table)).toEqual(['media_attachment']);
+		expect(writes[0].values).toMatchObject({ mediaId: 'media-1', slot: 'poster', sortOrder: 0 });
+		expect(deletes.map((d) => d.table)).toEqual(['media_removal']);
+		expect(batches).toEqual([2]);
+	});
+
+	it('over a filled single-image slot removes the current file in the same batch', async () => {
+		selectResultQueue = [
+			[removal],
+			[{ label: 'Open mic' }],
+			[{ mediaId: 'media-2', sortOrder: 0 }]
+		];
+
+		const change = await restoreRemoval('removal-1', 'staff-1');
+
+		expect(change.replacedMediaId).toBe('media-2');
+		// The replaced file is recorded as a removal, so it is retained like any other.
+		expect(writes.map((w) => w.table)).toEqual(['media_removal', 'media_attachment']);
+		expect(deletes.map((d) => d.table)).toEqual(['media_attachment', 'media_removal']);
+		expect(batches).toEqual([4]);
+	});
+
+	it('adds a gallery file after the ones already there', async () => {
+		selectResultQueue = [
+			[{ ...removal, attachableType: 'group', slot: 'gallery', sortOrder: 0 }],
+			[{ label: 'Sour Cherry' }],
+			[{ mediaId: 'media-2', sortOrder: 4 }]
+		];
+
+		const change = await restoreRemoval('removal-1', 'staff-1');
+
+		expect(change.replacedMediaId).toBeNull();
+		expect(writes.map((w) => w.table)).toEqual(['media_attachment']);
+		expect(writes[0].values).toMatchObject({ sortOrder: 5 });
+	});
+
+	it('refuses when the parent is gone, and writes nothing', async () => {
+		selectResultQueue = [[removal], []];
+
+		await expect(restoreRemoval('removal-1', 'staff-1')).rejects.toThrow(/no longer exists/);
+		expect(batches).toEqual([]);
+	});
+
+	it('refuses an unknown removal', async () => {
+		selectResultQueue = [[]];
+
+		await expect(restoreRemoval('nope', 'staff-1')).rejects.toThrow(/no longer kept/);
+		expect(batches).toEqual([]);
+	});
+});
+
+describe('removeAttachment', () => {
+	it('detaches through the removal-recording path and never touches R2', async () => {
+		selectResultQueue = [
+			[
+				{
+					mediaId: 'media-1',
+					attachableType: 'group',
+					attachableId: 'band-1',
+					slot: 'hero',
+					filename: null
+				}
+			],
+			[{ label: 'Sour Cherry' }]
+		];
+
+		const change = await removeAttachment('att-1', 'staff-1');
+
+		expect(change.parent).toEqual({ type: 'band', id: 'band-1', label: 'Sour Cherry' });
+		expect(writes.map((w) => w.table)).toEqual(['media_removal']);
+		expect(batches).toEqual([2]);
+		expect(deleteObject).not.toHaveBeenCalled();
+	});
+
+	it('refuses an attachment that is already gone', async () => {
+		selectResultQueue = [[]];
+
+		await expect(removeAttachment('att-1', 'staff-1')).rejects.toThrow(/no longer attached/);
+		expect(batches).toEqual([]);
 	});
 });
 

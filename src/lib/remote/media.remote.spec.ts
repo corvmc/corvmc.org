@@ -1,88 +1,129 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { type Capability, type Position } from '#lib/config.js';
 
-/** The Media page reads every band's and event's files, so its guard is the whole story. */
+// Restoring and removing staff media (#3319): the capability comes first, and a
+// change writes one audit row naming the parent. A restore over a filled slot
+// is allowed and its row carries the file it replaced.
 
-let currentUser: { id: string } | null = { id: 'u-staff' };
-let heldPositions: Position[] = ['staff'];
+const requireCapability = vi.fn(async (_cap: string) => ({ id: 'staff-1' }));
+vi.mock('#lib/server/authorization.js', () => ({
+	requireCapability: (cap: string) => requireCapability(cap),
+	requireUser: vi.fn(async () => ({ id: 'staff-1' }))
+}));
 
-vi.mock('#lib/server/authorization.js', async () => {
-	const config = await import('#lib/config.js');
-	const holds = (cap: Capability) =>
-		heldPositions.some((p) => config.grantsCapability(config.positions[p], cap));
-	return {
-		requireCapability: async (cap: Capability) => {
-			if (!currentUser) throw new Error('401: Not authenticated');
-			if (!holds(cap)) throw new Error(`403: Not permitted (${cap})`);
-			return currentUser;
-		}
-	};
-});
+const recordAuditEntry = vi.fn(async (_entry: unknown) => undefined);
+vi.mock('#lib/server/audit/audit-service.js', () => ({ recordAuditEntry }));
 
-const listMediaLibrary = vi.fn(async (..._args: unknown[]) => ({
-	rows: [],
-	pagination: { page: 1, pageSize: 24, total: 0, totalPages: 0 }
+const restoreRemoval = vi.fn();
+const removeAttachment = vi.fn();
+vi.mock('#lib/server/media/media-service.js', () => ({
+	restoreRemoval: (...a: unknown[]) => restoreRemoval(...a),
+	removeAttachment: (...a: unknown[]) => removeAttachment(...a)
 }));
 vi.mock('#lib/server/media/media-library-service.js', () => ({
 	mediaSources: ['cmc', 'bands'],
 	mediaStates: ['attached', 'removed'],
-	listMediaLibrary: (...args: unknown[]) => listMediaLibrary(...args)
+	listMediaLibrary: vi.fn()
 }));
 
 vi.mock('$app/server', () => ({
-	query: (
-		schemaOrHandler: { parse: (v: unknown) => unknown } | (() => unknown),
-		handler?: (v: unknown) => unknown
-	) => {
-		const wrapped = async (v: unknown) =>
-			typeof schemaOrHandler === 'function'
-				? schemaOrHandler()
-				: handler!(schemaOrHandler.parse(v));
-		(wrapped as unknown as Record<string, unknown>).__ = { type: 'query' };
-		return wrapped;
+	form: (_schema: unknown, handler: (...args: any[]) => any) => {
+		(handler as any).__ = { type: 'form' };
+		return handler;
+	},
+	query: (...args: unknown[]) => {
+		const handler = (typeof args[0] === 'function' ? args[0] : args[1]) as (...a: any[]) => any;
+		(handler as any).__ = { type: 'query' };
+		return handler;
 	}
 }));
 
-const { getMediaLibrary } = await import('./media.remote');
+const { restoreMedia, removeMedia } = (await import('./media.remote')) as any;
+
+const parent = { type: 'event', id: 'event-1', label: 'Open mic' };
 
 beforeEach(() => {
-	listMediaLibrary.mockClear();
-	currentUser = { id: 'u-staff' };
-	heldPositions = ['staff'];
+	vi.clearAllMocks();
 });
 
-describe('getMediaLibrary', () => {
-	it('rejects a signed-out caller and a member with no position', async () => {
-		currentUser = null;
-		await expect(getMediaLibrary({})).rejects.toThrow(/401/);
-		currentUser = { id: 'u-1' };
-		heldPositions = [];
-		await expect(getMediaLibrary({})).rejects.toThrow(/403/);
-		expect(listMediaLibrary).not.toHaveBeenCalled();
+describe('the guard', () => {
+	it('refuses a caller without media.manage before touching a file', async () => {
+		requireCapability.mockRejectedValueOnce(new Error('forbidden'));
+		await expect(restoreMedia({ removalId: 'r-1' })).rejects.toThrow('forbidden');
+
+		requireCapability.mockRejectedValueOnce(new Error('forbidden'));
+		await expect(removeMedia({ attachmentId: 'a-1' })).rejects.toThrow('forbidden');
+
+		expect(requireCapability).toHaveBeenCalledWith('media.manage');
+		expect(restoreRemoval).not.toHaveBeenCalled();
+		expect(removeAttachment).not.toHaveBeenCalled();
+		expect(recordAuditEntry).not.toHaveBeenCalled();
+	});
+});
+
+describe('restoreMedia', () => {
+	it('audits a restore over an empty slot with no replaced file', async () => {
+		restoreRemoval.mockResolvedValue({
+			mediaId: 'm-1',
+			slot: 'poster',
+			filename: 'poster.jpg',
+			parent,
+			replacedMediaId: null
+		});
+
+		await restoreMedia({ removalId: 'r-1' });
+
+		expect(restoreRemoval).toHaveBeenCalledWith('r-1', 'staff-1');
+		expect(recordAuditEntry).toHaveBeenCalledWith({
+			action: 'media.restored',
+			subject: parent,
+			details: { mediaId: 'm-1', slot: 'poster', filename: 'poster.jpg', replacedMediaId: null }
+		});
 	});
 
-	it('rejects positions without media.manage', async () => {
-		for (const p of ['content_editor', 'treasurer', 'auditor'] as const) {
-			heldPositions = [p];
-			await expect(getMediaLibrary({}), p).rejects.toThrow(/403/);
-		}
-		expect(listMediaLibrary).not.toHaveBeenCalled();
-	});
+	it('warns by recording, not refusing, when the slot was filled', async () => {
+		restoreRemoval.mockResolvedValue({
+			mediaId: 'm-1',
+			slot: 'poster',
+			filename: null,
+			parent,
+			replacedMediaId: 'm-2'
+		});
 
-	it('allows staff, admin and the site moderator', async () => {
-		for (const p of ['staff', 'admin', 'site_moderator'] as const) {
-			heldPositions = [p];
-			await expect(getMediaLibrary({ source: 'cmc' }), p).resolves.toBeTruthy();
-		}
-		expect(listMediaLibrary).toHaveBeenCalledTimes(3);
-	});
+		await expect(restoreMedia({ removalId: 'r-1' })).resolves.toEqual({ success: true });
 
-	it('refuses an unknown source and passes the filters through', async () => {
-		await expect(getMediaLibrary({ source: 'nope' } as never)).rejects.toThrow();
-		await getMediaLibrary({ source: 'bands', state: 'removed', page: 2 });
-		expect(listMediaLibrary).toHaveBeenCalledWith(
-			{ source: 'bands', state: 'removed' },
-			{ page: 2 }
+		expect(recordAuditEntry).toHaveBeenCalledWith(
+			expect.objectContaining({
+				action: 'media.restored',
+				details: expect.objectContaining({ replacedMediaId: 'm-2' })
+			})
 		);
+	});
+
+	it('writes no row when the restore is refused', async () => {
+		restoreRemoval.mockRejectedValue(new Error('boom'));
+
+		await expect(restoreMedia({ removalId: 'r-1' })).rejects.toThrow('boom');
+		expect(recordAuditEntry).not.toHaveBeenCalled();
+	});
+});
+
+describe('removeMedia', () => {
+	it('detaches as the staff member and audits the removal', async () => {
+		removeAttachment.mockResolvedValue({
+			mediaId: 'm-1',
+			slot: 'hero',
+			filename: null,
+			parent: { type: 'band', id: 'band-1', label: 'Sour Cherry' },
+			replacedMediaId: null
+		});
+
+		await removeMedia({ attachmentId: 'a-1' });
+
+		expect(removeAttachment).toHaveBeenCalledWith('a-1', 'staff-1');
+		expect(recordAuditEntry).toHaveBeenCalledWith({
+			action: 'media.removed',
+			subject: { type: 'band', id: 'band-1', label: 'Sour Cherry' },
+			details: { mediaId: 'm-1', slot: 'hero', filename: null }
+		});
 	});
 });

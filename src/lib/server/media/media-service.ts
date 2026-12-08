@@ -1,12 +1,18 @@
 import { db } from '#lib/server/db/index.js';
-import { media, mediaAttachment, mediaRemoval } from '#lib/server/db/schema/media.js';
+import {
+	media,
+	mediaAttachment,
+	mediaRemoval,
+	singleImageSlots
+} from '#lib/server/db/schema/media.js';
+import { DomainError } from '#lib/server/domain-error.js';
 import type { Media } from '#lib/server/db/schema/media.js';
 import type { MediaSlot } from '#lib/server/db/schema/media.js';
 import type { AttachableType } from '#lib/config.js';
 import { eventListing } from '#lib/server/db/schema/event.js';
 import { group } from '#lib/server/db/schema/group.js';
 import { user } from '#lib/server/db/schema/authentication.js';
-import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -157,6 +163,155 @@ export async function detachSlot(
 	removedByUserId?: string | null
 ) {
 	await db.batch(detachSlotStatements(attachableType, attachableId, slot, removedByUserId));
+}
+
+export class MediaRemovalNotFoundError extends DomainError {
+	readonly httpStatus = 404;
+	constructor() {
+		super('That file is no longer kept');
+		this.name = 'MediaRemovalNotFoundError';
+	}
+}
+
+export class MediaParentGoneError extends DomainError {
+	readonly httpStatus = 422;
+	constructor() {
+		super('What it was attached to no longer exists');
+		this.name = 'MediaParentGoneError';
+	}
+}
+
+export class MediaAttachmentNotFoundError extends DomainError {
+	readonly httpStatus = 404;
+	constructor() {
+		super('That file is no longer attached');
+		this.name = 'MediaAttachmentNotFoundError';
+	}
+}
+
+/** What a staff change touched, for its audit row. */
+export type MediaChange = {
+	mediaId: string;
+	slot: MediaSlot;
+	filename: string | null;
+	parent: { type: 'event' | 'band' | 'user'; id: string; label: string | null };
+	/** Restore only: the file the slot held, now removed in its place. */
+	replacedMediaId: string | null;
+};
+
+const subjectTypeOf = (type: AttachableType): MediaChange['parent']['type'] =>
+	type === 'event_listing' ? 'event' : type === 'user' ? 'user' : 'band';
+
+/** The parent's audit subject; `label` is null once the parent is deleted. */
+async function findParent(type: AttachableType, id: string): Promise<MediaChange['parent']> {
+	const subject = subjectTypeOf(type);
+	const [row] =
+		type === 'event_listing'
+			? await db
+					.select({ label: eventListing.title })
+					.from(eventListing)
+					.where(eq(eventListing.id, id))
+					.limit(1)
+			: type === 'user'
+				? await db.select({ label: user.name }).from(user).where(eq(user.id, id)).limit(1)
+				: await db.select({ label: group.name }).from(group).where(eq(group.id, id)).limit(1);
+	return { type: subject, id, label: row?.label ?? null };
+}
+
+/**
+ * Put a removed file back on the slot it came from. A filled single-image slot
+ * is not a refusal: its file is removed in the same batch, so it is retained
+ * like any other, and the caller records the swap. A deleted parent is
+ * refused, because there is nothing left to attach to.
+ */
+export async function restoreRemoval(removalId: string, actorId: string): Promise<MediaChange> {
+	const [removal] = await db
+		.select({
+			mediaId: mediaRemoval.mediaId,
+			attachableType: mediaRemoval.attachableType,
+			attachableId: mediaRemoval.attachableId,
+			slot: mediaRemoval.slot,
+			sortOrder: mediaRemoval.sortOrder,
+			filename: media.filename
+		})
+		.from(mediaRemoval)
+		.innerJoin(media, eq(media.id, mediaRemoval.mediaId))
+		.where(eq(mediaRemoval.id, removalId))
+		.limit(1);
+	if (!removal) throw new MediaRemovalNotFoundError();
+
+	const parent = await findParent(removal.attachableType, removal.attachableId);
+	if (parent.label === null) throw new MediaParentGoneError();
+
+	const held = await db
+		.select({ mediaId: mediaAttachment.mediaId, sortOrder: mediaAttachment.sortOrder })
+		.from(mediaAttachment)
+		.where(
+			and(
+				eq(mediaAttachment.attachableType, removal.attachableType),
+				eq(mediaAttachment.attachableId, removal.attachableId),
+				eq(mediaAttachment.slot, removal.slot)
+			)
+		)
+		.orderBy(desc(mediaAttachment.sortOrder));
+
+	const single = singleImageSlots.includes(removal.slot);
+	const replaced = single ? (held[0]?.mediaId ?? null) : null;
+	// A gallery file goes to the end, so a restore never reorders what is there.
+	const sortOrder = single ? removal.sortOrder : held[0] ? held[0].sortOrder + 1 : 0;
+
+	const statements = [
+		...(replaced
+			? detachSlotStatements(removal.attachableType, removal.attachableId, removal.slot, actorId)
+			: []),
+		db.insert(mediaAttachment).values({
+			mediaId: removal.mediaId,
+			attachableType: removal.attachableType,
+			attachableId: removal.attachableId,
+			slot: removal.slot,
+			sortOrder
+		}),
+		db.delete(mediaRemoval).where(eq(mediaRemoval.id, removalId))
+	];
+	await db.batch(statements as unknown as Parameters<typeof db.batch>[0]);
+
+	return {
+		mediaId: removal.mediaId,
+		slot: removal.slot,
+		filename: removal.filename,
+		parent,
+		replacedMediaId: replaced
+	};
+}
+
+/** Detach one usage on staff's say-so; the removal row keeps it restorable. */
+export async function removeAttachment(
+	attachmentId: string,
+	actorId: string
+): Promise<MediaChange> {
+	const [row] = await db
+		.select({
+			mediaId: mediaAttachment.mediaId,
+			attachableType: mediaAttachment.attachableType,
+			attachableId: mediaAttachment.attachableId,
+			slot: mediaAttachment.slot,
+			filename: media.filename
+		})
+		.from(mediaAttachment)
+		.innerJoin(media, eq(media.id, mediaAttachment.mediaId))
+		.where(eq(mediaAttachment.id, attachmentId))
+		.limit(1);
+	if (!row) throw new MediaAttachmentNotFoundError();
+
+	const parent = await findParent(row.attachableType, row.attachableId);
+	await detach(attachmentId, actorId);
+	return {
+		mediaId: row.mediaId,
+		slot: row.slot,
+		filename: row.filename,
+		parent,
+		replacedMediaId: null
+	};
 }
 
 /**

@@ -38,6 +38,21 @@ export const mediaSlots = [
 ] as const;
 export type MediaSlot = (typeof mediaSlots)[number];
 
+/**
+ * Slots a parent fills with one image, so restoring into a filled one replaces
+ * it. `gallery` is the only slot that holds several; the private-bucket slots
+ * are never restored from the staff page.
+ */
+export const singleImageSlots: readonly MediaSlot[] = [
+	'poster',
+	'avatar',
+	'cover',
+	'logo',
+	'hero',
+	'rider',
+	'stage_plot'
+];
+
 // ---------------------------------------------------------------------------
 // Tables
 // ---------------------------------------------------------------------------

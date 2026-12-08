@@ -3745,6 +3745,7 @@
 	"staff_media_date_label": "Date",
 	"staff_media_removed_by_label": "Removed by",
 	"staff_media_kept_until_label": "Kept until",
+	"staff_media_actions_label": "Actions",
 	"staff_media_deleted_parent_text": "Deleted",
 	"staff_media_empty_title": "No media",
 	"staff_media_empty_body": "Event posters and band files appear here once uploaded.",
