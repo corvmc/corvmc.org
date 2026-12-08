@@ -1,6 +1,7 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { tick } from 'svelte';
 import TableHarness from './Table.test.svelte';
 import '../../../routes/layout.css';
 
@@ -64,11 +65,21 @@ describe('Table scroll cue', () => {
 
 	it('moves the cue to the start edge once scrolled to the end', async () => {
 		await render(TableHarness, { width: 348, extra: 3 });
+		const el = scroller();
+		// The web fonts load after first layout and widen the table (663px to 681px
+		// seen), so an offset taken before they land is short of the end (#3502).
+		void el.scrollWidth;
+		await document.fonts.ready;
 		await expect.poll(() => frame()?.hasAttribute('data-overflow-end')).toBe(true);
 
-		const el = scroller();
+		// `scrollend` fires once the offset is final, after measure() has run.
+		const settled = new Promise((resolve) =>
+			el.addEventListener('scrollend', resolve, { once: true })
+		);
 		el.scrollLeft = el.scrollWidth;
-		await expect.poll(() => frame()!.hasAttribute('data-overflow-start')).toBe(true);
+		await settled;
+		await tick();
+		expect(frame()!.hasAttribute('data-overflow-start')).toBe(true);
 		expect(frame()!.hasAttribute('data-overflow-end')).toBe(false);
 	});
 });
