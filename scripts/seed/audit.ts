@@ -275,6 +275,17 @@ export async function seedAuditLog(
 			}
 		},
 		{
+			daysAgo: 2,
+			action: 'media.restored',
+			subject: { type: 'band', id: 'seed-media-band', label: 'Sour Cherry' },
+			details: {
+				mediaId: 'seed-media',
+				slot: 'hero',
+				filename: 'hero.jpg',
+				replacedMediaId: 'seed-media-replaced'
+			}
+		},
+		{
 			daysAgo: 7,
 			action: 'user.purged',
 			subject: { type: 'user', id: 'purged-seed-account', label: 'Casey Former' },

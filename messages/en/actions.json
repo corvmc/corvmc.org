@@ -385,5 +385,11 @@
 	"actions_check_out_kit_modal_title": "Check out kit",
 	"actions_check_out_kit_success_toast": "Kit checked out",
 	"actions_check_out_kit_due_date_label": "Due date",
-	"actions_check_out_kit_placeholder": "-- Select location --"
+	"actions_check_out_kit_placeholder": "-- Select location --",
+	"actions_restore_media_label": "Restore",
+	"actions_restore_media_text": "Put this file back on {parent}? If that slot already holds a file, it is removed and kept for 30 days.",
+	"actions_restore_media_success_toast": "File restored",
+	"actions_remove_media_label": "Remove",
+	"actions_remove_media_text": "Remove this file from {parent}? It is kept for 30 days and can be restored.",
+	"actions_remove_media_success_toast": "File removed"
 }

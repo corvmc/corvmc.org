@@ -150,7 +150,9 @@ const ACTIONS: Record<AuditAction, [Area, string]> = {
 	'closure.deleted': ['Reservations', 'Closure deleted'],
 	'audience.subscriber_removed': ['Members', 'Removed from audience'],
 	'band.member_removed': ['Programs and access', 'Band member removed'],
-	'gift.recorded': ['Records and settings', 'Gift recorded']
+	'gift.recorded': ['Records and settings', 'Gift recorded'],
+	'media.restored': ['Records and settings', 'File restored'],
+	'media.removed': ['Records and settings', 'File removed']
 };
 
 /** What the log's action filter calls an action. */
@@ -703,6 +705,15 @@ export function summarizeAuditEntry(entry: AuditEntry): string {
 			const d = entry.details;
 			return `Recorded a ${formatCents(d.valueCents)} gift given ${day(d.occurredOn)}: “${d.description}”`;
 		}
+		case 'media.restored': {
+			const d = entry.details;
+			const label = entry.subjectLabel ?? 'a deleted record';
+			return d.replacedMediaId
+				? `Restored a ${d.slot.replace('_', ' ')} on ${label}, replacing the current one`
+				: `Restored a ${d.slot.replace('_', ' ')} on ${label}`;
+		}
+		case 'media.removed':
+			return `Removed a ${entry.details.slot.replace('_', ' ')} from ${entry.subjectLabel ?? 'a deleted record'}`;
 		case 'group.role_changed': {
 			const d = entry.details;
 			if (d.role === 'member') return `Removed ${d.memberName} as a chair`;

@@ -8,6 +8,8 @@
 	import FilterBar from '#lib/components/ui/FilterBar.svelte';
 	import Select from '#lib/components/ui/Form/Select.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
+	import RestoreMediaAction from '#lib/components/actions/RestoreMediaAction.svelte';
+	import RemoveMediaAction from '#lib/components/actions/RemoveMediaAction.svelte';
 	import { urlState, oneOf, positiveInt } from '#lib/urlState.svelte.js';
 	import { getMediaLibrary } from '#lib/remote/media.remote.js';
 	import { formatDateShortYear } from '#lib/utils/format.js';
@@ -87,7 +89,7 @@
 		onpage={(p) => (f.page = p)}
 	>
 		{#snippet children(rows)}
-			<!-- A table: the row is read-only, with no actions yet, so no card test passes. -->
+			<!-- A table: a row is a picture and seven facts, so no card layout reads better. -->
 			<Table>
 				{#snippet head()}
 					<th class="w-px"><span class="sr-only">{m.staff_media_preview_label()}</span></th>
@@ -97,6 +99,7 @@
 					<th class="whitespace-nowrap">{m.staff_media_date_label()}</th>
 					<th class="col-support">{m.staff_media_removed_by_label()}</th>
 					<th class="col-support whitespace-nowrap">{m.staff_media_kept_until_label()}</th>
+					<th class="w-px"><span class="sr-only">{m.staff_media_actions_label()}</span></th>
 				{/snippet}
 				{#each rows as row (row.id)}
 					<tr>
@@ -131,6 +134,13 @@
 						<td class="col-support">{row.removedBy ?? '—'}</td>
 						<td class="col-support whitespace-nowrap">
 							{row.sweepAfter ? formatDateShortYear(row.sweepAfter) : '—'}
+						</td>
+						<td class="w-px whitespace-nowrap">
+							{#if row.state === 'attached' && row.parentLabel}
+								<RemoveMediaAction attachmentId={row.id} parent={row.parentLabel} />
+							{:else if row.state === 'removed' && row.parentLabel}
+								<RestoreMediaAction removalId={row.id} parent={row.parentLabel} />
+							{/if}
 						</td>
 					</tr>
 				{/each}
