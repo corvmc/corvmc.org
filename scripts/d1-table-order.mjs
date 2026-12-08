@@ -81,6 +81,8 @@ export const tableOrder = [
 	// (docs/architecture/domain-model.md#already-unified-references), so it constrains nothing else in this order.
 	'media',
 	'media_attachment',
+	// References media and user, so it follows both; nothing references it.
+	'media_removal',
 	'campaign',
 	'audience',
 	'subscriber',

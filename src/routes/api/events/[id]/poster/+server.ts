@@ -68,13 +68,13 @@ export const POST: RequestHandler = async ({ params, request }) => {
 
 /** Delete an event poster. */
 export const DELETE: RequestHandler = async ({ params }) => {
-	await requireListingWriter(params.id);
+	const user = await requireListingWriter(params.id);
 
 	const existing = await getById(params.id);
 	if (!existing) throw error(404, 'Event not found');
 
 	if (existing.posterKey) {
-		await detachSlot('event_listing', params.id, 'poster');
+		await detachSlot('event_listing', params.id, 'poster', user.id);
 		await db
 			.update(eventListing)
 			.set({ updatedAt: new Date() })

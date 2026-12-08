@@ -542,7 +542,10 @@ The bar for what "worked out" looks like, and the thing to imitate rather than r
   `['user','group','event','instructor']`.
 - **Polymorphic attachment.** `media` / `media_attachment` over `attachableTypes`. No write
   path deletes an R2 object: a row detaches, and `/api/cron/sweep-media` reaps objects nothing
-  points at, after a grace window. A count across parents goes through
+  points at, after a grace window. Every detach also writes a `media_removal` row, and the
+  sweep keeps the object for `MEDIA_RETENTION_MS` (30 days) from its newest removal, not from
+  its upload. Not a `removedAt` column on `media_attachment`, because every reader would have
+  to filter it (#3319). A count across parents goes through
   `liveAttachmentCondition()` (#289). Not a typed foreign key per parent, because the parent
   set is open and each new consumer would migrate the table. Not inline reference counting,
   because two concurrent detaches both read zero and both delete, and D1 has no transaction.

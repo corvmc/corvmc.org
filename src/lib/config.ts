@@ -172,6 +172,13 @@ export const BOOKING_LEAD_DAYS = 3;
 export const MEDIA_SWEEP_GRACE_MS = 24 * 60 * 60 * 1000;
 
 /**
+ * How long a file stays in R2 after its newest `media_removal`. Not
+ * `MEDIA_SWEEP_GRACE_MS`, which counts from upload and guards an unfinished
+ * form: here staff restore a file they learn about later, so the window is long.
+ */
+export const MEDIA_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
  * How long a soft-deleted `file` row is left alone before the sweep reaps it and
  * deletes its private R2 object.
  *

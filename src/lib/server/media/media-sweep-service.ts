@@ -1,5 +1,5 @@
 import { db } from '#lib/server/db/index.js';
-import { media, mediaAttachment } from '#lib/server/db/schema/media.js';
+import { media, mediaAttachment, mediaRemoval } from '#lib/server/db/schema/media.js';
 import { attachableTypes, type AttachableType } from '#lib/config.js';
 import { eventListing } from '#lib/server/db/schema/event.js';
 import {
@@ -17,8 +17,8 @@ import { organization } from '#lib/server/db/schema/party.js';
 import { deleteObject, objectExists } from '#lib/server/storage.js';
 import { deletePrivateObject, privateObjectExists } from '#lib/server/private-storage.js';
 import { isReceiptKey, isWithheldPosterKey } from '#lib/server/storage-keys.js';
-import { MEDIA_SWEEP_GRACE_MS } from '#lib/config.js';
-import { and, eq, lt, sql, notExists, inArray, type SQLWrapper } from 'drizzle-orm';
+import { MEDIA_RETENTION_MS, MEDIA_SWEEP_GRACE_MS } from '#lib/config.js';
+import { and, eq, gte, lt, sql, notExists, inArray, type SQLWrapper } from 'drizzle-orm';
 
 /**
  * The reaper behind the rule in docs/architecture/domain-model.md#already-unified-references:
@@ -72,6 +72,8 @@ export type SweepResult = {
 	 * avoid.
 	 */
 	failedDeletes: number;
+	/** Removal records past `MEDIA_RETENTION_MS`. */
+	prunedRemovals: number;
 };
 
 /**
@@ -143,6 +145,7 @@ async function deleteFromHoldingBucket(key: string): Promise<void> {
  */
 async function reapUnreferencedMedia(now: Date): Promise<{ reaped: number; failed: number }> {
 	const cutoff = new Date(now.getTime() - MEDIA_SWEEP_GRACE_MS);
+	const retainedSince = new Date(now.getTime() - MEDIA_RETENTION_MS);
 
 	const candidates = await db
 		.select({ id: media.id, key: media.key })
@@ -155,6 +158,15 @@ async function reapUnreferencedMedia(now: Date): Promise<{ reaped: number; faile
 						.select({ one: sql`1` })
 						.from(mediaAttachment)
 						.where(eq(mediaAttachment.mediaId, media.id))
+				),
+				// A detached file is kept from its removal, not from its upload.
+				notExists(
+					db
+						.select({ one: sql`1` })
+						.from(mediaRemoval)
+						.where(
+							and(eq(mediaRemoval.mediaId, media.id), gte(mediaRemoval.removedAt, retainedSince))
+						)
 				)
 			)
 		);
@@ -184,18 +196,33 @@ async function reapUnreferencedMedia(now: Date): Promise<{ reaped: number; faile
 }
 
 /**
- * Run both passes, in order. Pass 1 must precede pass 2: an attachment orphaned
+ * Pass 3 — drop removal records older than the retention window. They no longer
+ * hold anything back, and a restore past that point has no object to restore.
+ * Rows of reaped media went with them through the foreign key's cascade.
+ */
+async function pruneExpiredRemovals(now: Date): Promise<number> {
+	const rows = await db
+		.delete(mediaRemoval)
+		.where(lt(mediaRemoval.removedAt, new Date(now.getTime() - MEDIA_RETENTION_MS)))
+		.returning({ id: mediaRemoval.id });
+	return rows.length;
+}
+
+/**
+ * Run the passes, in order. Pass 1 must precede pass 2: an attachment orphaned
  * by a deleted parent is exactly what makes its media row unreferenced, so
  * running them the other way round would leave every such object waiting a full
- * extra cycle.
+ * extra cycle. Pass 3 runs last so pass 2 still sees the records it honours.
  */
 export async function sweepMedia(now: Date = new Date()): Promise<SweepResult> {
 	const orphanedAttachments = await reapOrphanedAttachments();
 	const { reaped, failed } = await reapUnreferencedMedia(now);
+	const prunedRemovals = await pruneExpiredRemovals(now);
 
 	return {
 		orphanedAttachments,
 		reapedMedia: reaped,
-		failedDeletes: failed
+		failedDeletes: failed,
+		prunedRemovals
 	};
 }

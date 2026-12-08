@@ -1,5 +1,5 @@
 import { db } from '#lib/server/db/index.js';
-import { media, mediaAttachment } from '#lib/server/db/schema/media.js';
+import { media, mediaAttachment, mediaRemoval } from '#lib/server/db/schema/media.js';
 import type { Media } from '#lib/server/db/schema/media.js';
 import type { MediaSlot } from '#lib/server/db/schema/media.js';
 import type { AttachableType } from '#lib/config.js';
@@ -87,33 +87,76 @@ export async function attach(input: AttachInput) {
 	return row;
 }
 
+/** A UUID v4 in SQL: an insert-select skips the column's `$defaultFn`. */
+const uuidSql = sql<string>`lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' ||
+	substr(lower(hex(randomblob(2))), 2) || '-' ||
+	substr('89ab', 1 + (abs(random()) % 4), 1) || substr(lower(hex(randomblob(2))), 2) || '-' ||
+	lower(hex(randomblob(6)))`;
+
+/**
+ * The statements that drop the usages matching `where`: copy each into
+ * `media_removal`, then delete it. Run in one `db.batch`, so a usage is never
+ * dropped without the record that starts its retention clock.
+ */
+function removalStatements(where: SQL, removedByUserId: string | null) {
+	return [
+		db.insert(mediaRemoval).select(
+			db
+				.select({
+					id: sql<string>`${uuidSql}`.as('id'),
+					mediaId: mediaAttachment.mediaId,
+					attachableType: mediaAttachment.attachableType,
+					attachableId: mediaAttachment.attachableId,
+					slot: mediaAttachment.slot,
+					sortOrder: mediaAttachment.sortOrder,
+					removedAt: sql<number>`unixepoch()`.as('removed_at'),
+					removedByUserId: sql<string | null>`${removedByUserId}`.as('removed_by_user_id')
+				})
+				.from(mediaAttachment)
+				.where(where)
+		),
+		db.delete(mediaAttachment).where(where)
+	] as const;
+}
+
 /**
  * Drop one usage. The object and its `media` row survive — a sibling occurrence
  * may still be using them, and deciding otherwise is the sweep's job, which is
- * the only writer that can see the whole reference graph at once.
+ * the only writer that can see the whole reference graph at once. The removal
+ * is recorded, so the sweep keeps the object for `MEDIA_RETENTION_MS`.
  *
  * Nothing here calls `deleteObject`. That is the rule the module exists to hold:
  * an R2 object is never deleted as a side effect of deleting a row.
  */
-export async function detach(attachmentId: string) {
-	await db.delete(mediaAttachment).where(eq(mediaAttachment.id, attachmentId));
+export async function detach(attachmentId: string, removedByUserId?: string | null) {
+	await db.batch(removalStatements(eq(mediaAttachment.id, attachmentId), removedByUserId ?? null));
+}
+
+/** The statements `detachSlot` runs, for a caller batching them with its own writes. */
+export function detachSlotStatements(
+	attachableType: AttachableType,
+	attachableId: string,
+	slot: MediaSlot,
+	removedByUserId?: string | null
+) {
+	return removalStatements(
+		and(
+			eq(mediaAttachment.attachableType, attachableType),
+			eq(mediaAttachment.attachableId, attachableId),
+			eq(mediaAttachment.slot, slot)
+		)!,
+		removedByUserId ?? null
+	);
 }
 
 /** Drop every usage in one slot — replacing a single-image slot like an avatar. */
 export async function detachSlot(
 	attachableType: AttachableType,
 	attachableId: string,
-	slot: MediaSlot
+	slot: MediaSlot,
+	removedByUserId?: string | null
 ) {
-	await db
-		.delete(mediaAttachment)
-		.where(
-			and(
-				eq(mediaAttachment.attachableType, attachableType),
-				eq(mediaAttachment.attachableId, attachableId),
-				eq(mediaAttachment.slot, slot)
-			)
-		);
+	await db.batch(detachSlotStatements(attachableType, attachableId, slot, removedByUserId));
 }
 
 /**
