@@ -16,6 +16,7 @@ let selectResult: unknown[] = [];
 let selectResultQueue: unknown[][] = [];
 const writes: { table: string; values: Record<string, unknown> }[] = [];
 const deletes: { table: string; where: unknown }[] = [];
+const batches: number[] = [];
 let lastSelect: { where?: unknown; orderBy?: unknown } = {};
 
 /** Drizzle stores a table's name under a well-known symbol. */
@@ -50,8 +51,17 @@ vi.mock('#lib/server/db/index.js', () => ({
 			values: vi.fn((values: Record<string, unknown>) => {
 				writes.push({ table: tableName(table), values });
 				return { returning: vi.fn(() => Promise.resolve([{ id: 'new-row', ...values }])) };
+			}),
+			select: vi.fn(() => {
+				writes.push({ table: tableName(table), values: { fromSelect: true } });
+				return { statement: 'insert-select' };
 			})
 		})),
+		// Detaches run as one batch; the builders above have already recorded themselves.
+		batch: vi.fn(async (statements: unknown[]) => {
+			batches.push(statements.length);
+			return [];
+		}),
 		delete: vi.fn((table: unknown) => ({
 			where: vi.fn((w: unknown) => {
 				deletes.push({ table: tableName(table), where: w });
@@ -100,6 +110,7 @@ function collectColumnNames(condition: unknown): string[] {
 beforeEach(() => {
 	writes.length = 0;
 	deletes.length = 0;
+	batches.length = 0;
 	selectResult = [];
 	selectResultQueue = [];
 	lastSelect = {};
@@ -183,6 +194,13 @@ describe('detach', () => {
 		expect(deleteObject).not.toHaveBeenCalled();
 	});
 
+	it('records the removal and drops the usage in one batch', async () => {
+		await detach('attachment-1');
+
+		expect(writes.map((w) => w.table)).toEqual(['media_removal']);
+		expect(batches).toEqual([2]);
+	});
+
 	it('leaves the media row alone, so the object stays reachable', async () => {
 		await detach('attachment-1');
 		expect(deletes.map((d) => d.table)).not.toContain('media');
@@ -199,6 +217,13 @@ describe('detachSlot', () => {
 		expect(cols).toContain('attachable_id');
 		expect(cols).toContain('slot');
 		expect(deleteObject).not.toHaveBeenCalled();
+	});
+
+	it('records the removal in the same batch as the delete', async () => {
+		await detachSlot('group', 'group-1', 'avatar', 'user-1');
+
+		expect(writes.map((w) => w.table)).toEqual(['media_removal']);
+		expect(batches).toEqual([2]);
 	});
 });
 

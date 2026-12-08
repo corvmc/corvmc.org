@@ -2,7 +2,7 @@ import { eventListing } from '../../src/lib/server/db/schema/event';
 import { insertShowProductions, syncShowProjects } from './show-project';
 import { ticketSale } from '../../src/lib/server/db/schema/ticket';
 import { claimRoom } from './room';
-import { media, mediaAttachment } from '../../src/lib/server/db/schema/media';
+import { media, mediaAttachment, mediaRemoval } from '../../src/lib/server/db/schema/media';
 import { recurringSeries } from '../../src/lib/server/db/schema/recurring';
 import { reservation } from '../../src/lib/server/db/schema/reservation';
 import { buildSeedRRule as seedRRule } from '../seed-rrule';
@@ -461,6 +461,22 @@ export async function seedEvents(users: SeedUser[]): Promise<SeedEvent[]> {
 			`show-${i}`,
 			i % 2 === 0 ? 'Gig poster: band name over a photograph of the room' : null
 		);
+	}
+
+	// A poster staff cleared three days ago: unattached, but kept by its removal record.
+	const clearedFor = posterable[0];
+	if (clearedFor) {
+		const [cleared] = await db
+			.insert(media)
+			.values({ key: 'events/posters/cleared.jpg', contentType: 'image/jpeg', byteSize: 180_000 })
+			.returning();
+		await db.insert(mediaRemoval).values({
+			mediaId: cleared.id,
+			attachableType: 'event_listing',
+			attachableId: clearedFor.id,
+			slot: 'poster',
+			removedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)
+		});
 	}
 
 	// Stamp the back-link every event reservation needs.
