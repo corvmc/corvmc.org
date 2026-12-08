@@ -56,6 +56,16 @@ describe('PosterCard LCP hints', () => {
 		expect(img()?.getAttribute('height')).toBe('550');
 	});
 
+	it('loads lazily unless the page marks the card as priority', async () => {
+		await render(PosterCard, { ...base, posterUrl });
+		expect(img()?.getAttribute('loading')).toBe('lazy');
+	});
+
+	it('never lazy-loads the priority poster', async () => {
+		await render(PosterCard, { ...base, posterUrl, priority: true });
+		expect(img()?.hasAttribute('loading')).toBe(false);
+	});
+
 	it('lets the page override sizes', async () => {
 		const transformed = `https://media.corvmc.org${CDN_MARKER}${transformOptions(1200)}/events/posters/e1.jpg`;
 		await render(PosterCard, { ...base, posterUrl: transformed, sizes: '90vw' });

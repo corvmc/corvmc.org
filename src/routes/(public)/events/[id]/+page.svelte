@@ -131,6 +131,8 @@
 		<div class="edet">
 			<div class="edet__poster">
 				<PosterCard
+					priority
+					sizes="(max-width: 860px) 90vw, 320px"
 					href={ticketsHref}
 					externalHref={ticketsExternalHref}
 					title={evt.title}
