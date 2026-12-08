@@ -11,7 +11,7 @@ import { calculateProcessingFee } from '#lib/finance/fees.js';
 import { checkout } from './payment-service';
 import { ensureStripeCustomer } from './stripe-customer-service';
 import { getProductConfig, getStripeProductId } from './product-config-service';
-import { isSustainingMember } from './subscription-service';
+import { getMemberSubscription, isSustainingMember } from './subscription-service';
 import { listForSubject, recordEntries } from './financial-entry-service';
 
 /**
@@ -77,13 +77,9 @@ export async function getLinkByToken(token: string) {
  * else one unit of the contribution product (the sliding scale's minimum).
  */
 async function defaultMonthlyCents(userId: string): Promise<number> {
-	const [row] = await db
-		.select({ subscription: user.subscription })
-		.from(user)
-		.where(eq(user.id, userId))
-		.limit(1);
+	const subscription = await getMemberSubscription(userId);
 	const unit = (await getProductConfig('contribution')).unitAmountCents;
-	const hours = row?.subscription?.hoursPerReset;
+	const hours = subscription?.hoursPerReset;
 	return hours ? Math.max(unit, Math.round(hours / 2) * unit) : unit;
 }
 

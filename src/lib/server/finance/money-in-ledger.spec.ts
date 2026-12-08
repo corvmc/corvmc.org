@@ -197,6 +197,8 @@ describe('one payment nets to the charge less one card fee', () => {
 			userName: 'A',
 			userEmail: 'a@example.com',
 			amountCents: 1000,
+			contributionCents: 1000,
+			fromBalanceCents: 0,
 			freeHoursPerMonth: 0,
 			periodEnd: '2026-10-24',
 			invoiceId: 'in_1',
