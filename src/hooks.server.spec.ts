@@ -12,7 +12,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // Recorded at construction, which is module scope in hooks.server.ts — these
 // are the options the Cloudflare SDK is inited with on every request.
 const sentryInitOptions: Record<string, unknown>[] = [];
+const mockSetAttributes = vi.fn();
 vi.mock('@sentry/sveltekit', () => ({
+	getActiveSpan: () => ({ setAttributes: mockSetAttributes }),
 	initCloudflareSentryHandle: (options: Record<string, unknown>) => {
 		sentryInitOptions.push(options);
 		return ({ event, resolve }: { event: unknown; resolve: (event: unknown) => unknown }) =>
@@ -39,6 +41,9 @@ vi.mock('@sveltejs/kit/hooks', () => ({
 				resolve
 			)(event)
 }));
+
+const mockNoteRequest = vi.fn(() => ({ cold: false, served: 5, ageMs: 1234 }));
+vi.mock('#lib/server/isolate.js', () => ({ noteRequest: () => mockNoteRequest() }));
 
 const mockRegisterListeners = vi.fn();
 vi.mock('#lib/server/event-bus/register-listeners.js', () => ({
@@ -298,6 +303,54 @@ describe('hooks.server handle', () => {
 		// in — that is what being one link in a sequence means.
 		expect(mockSvelteKitHandler).toHaveBeenCalledWith(
 			expect.objectContaining({ event, resolve: expect.any(Function) })
+		);
+	});
+});
+
+describe('hooks.server isolate tagging', () => {
+	beforeEach(() => {
+		mockGetSession.mockResolvedValue(null);
+		mockSvelteKitHandler.mockImplementation(async () => new Response('ok'));
+	});
+
+	it('marks a cold request on the span and in Server-Timing', async () => {
+		mockNoteRequest.mockReturnValueOnce({ cold: true, served: 0, ageMs: 40 });
+		const cf = { colo: 'PDX', clientTcpRtt: 12, httpProtocol: 'HTTP/3' };
+		const event = makeEvent({ request: Object.assign(new Request('http://localhost/'), { cf }) });
+
+		const response = (await handle({
+			event: event as any,
+			resolve: vi.fn(async () => new Response('ok'))
+		})) as Response;
+
+		expect(mockSetAttributes).toHaveBeenCalledWith({
+			'worker.cold_start': true,
+			'worker.isolate_requests': 0,
+			'worker.isolate_age_ms': 40,
+			'cf.colo': 'PDX',
+			'cf.client_tcp_rtt': 12,
+			'cf.http_protocol': 'HTTP/3'
+		});
+		expect(response.headers.get('Server-Timing')).toBe('cold;desc="1", rtt;dur=12');
+	});
+
+	it('marks the next request warm', async () => {
+		mockNoteRequest
+			.mockReturnValueOnce({ cold: true, served: 0, ageMs: 40 })
+			.mockReturnValueOnce({ cold: false, served: 1, ageMs: 90 });
+		const run = async () =>
+			(await handle({
+				event: makeEvent() as any,
+				resolve: vi.fn(async () => new Response('ok'))
+			})) as Response;
+
+		const first = await run();
+		const second = await run();
+
+		expect(first.headers.get('Server-Timing')).toBe('cold;desc="1"');
+		expect(second.headers.get('Server-Timing')).toBe('cold;desc="0"');
+		expect(mockSetAttributes).toHaveBeenLastCalledWith(
+			expect.objectContaining({ 'worker.cold_start': false, 'worker.isolate_requests': 1 })
 		);
 	});
 });

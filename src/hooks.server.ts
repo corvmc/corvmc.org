@@ -14,6 +14,7 @@ import { env as bindings, waitUntil } from 'cloudflare:workers';
 import { resolvePendingInvites } from '#lib/server/group/group-invite-service.js';
 import { resolveMemberInvite } from '#lib/server/user/member-invite-service.js';
 import { captureException } from '#lib/server/sentry.js';
+import { noteRequest } from '#lib/server/isolate.js';
 import { captureSessionLookupError, trackRequest } from '#lib/server/auth-diagnostics.js';
 import {
 	auditImpersonatedRequest,
@@ -71,6 +72,38 @@ const handleRequestCount: Handle = async ({ event, resolve }) => {
 	} finally {
 		done();
 	}
+};
+
+type CfRequestProperties = { colo?: string; clientTcpRtt?: number; httpProtocol?: string };
+
+/**
+ * Tags each request with its isolate's state so Sentry can split cold from warm.
+ * The first request of an isolate pays for script load and top-level evaluation
+ * before `http.server` opens, so the span itself never shows it; this attribute
+ * lets the browser's TTFB be grouped by `worker.cold_start`. Reads only
+ * in-memory values: no I/O, and no IP address or user data.
+ */
+const handleIsolate: Handle = async ({ event, resolve }) => {
+	const { cold, served, ageMs } = noteRequest();
+	const cf = (event.request as Request & { cf?: CfRequestProperties }).cf;
+	const span = Sentry.getActiveSpan();
+	if (span) {
+		span.setAttributes({
+			'worker.cold_start': cold,
+			'worker.isolate_requests': served,
+			'worker.isolate_age_ms': ageMs,
+			...(cf?.colo && { 'cf.colo': cf.colo }),
+			...(cf?.clientTcpRtt !== undefined && { 'cf.client_tcp_rtt': cf.clientTcpRtt }),
+			...(cf?.httpProtocol && { 'cf.http_protocol': cf.httpProtocol })
+		});
+	}
+
+	const response = await resolve(event);
+	response.headers.append('Server-Timing', `cold;desc="${cold ? 1 : 0}"`);
+	if (cf?.clientTcpRtt !== undefined) {
+		response.headers.append('Server-Timing', `rtt;dur=${cf.clientTcpRtt}`);
+	}
+	return response;
 };
 
 const handleBetterAuth: Handle = async ({ event, resolve }) => {
@@ -291,6 +324,7 @@ export const handle: Handle = sequence(
 		tracesSampleRate: 1.0
 	}),
 	Sentry.sentryHandle(),
+	handleIsolate,
 	handleRequestCount,
 	// Above everything below it, so it sees the final response whichever branch
 	// produced it — including the redirects that never reach `resolve`.
