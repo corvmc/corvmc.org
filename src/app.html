@@ -7,6 +7,15 @@
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="icon" href="/favicon.ico" sizes="48x48" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<script>
+			// Browsers refuse fetch() against a URL with userinfo, which fails every remote call.
+			if (location.username || location.password) {
+				var u = new URL(location.href);
+				u.username = u.password = '';
+				history.replaceState(history.state, '', u.href);
+				if (location.username || location.password) location.replace(u.href);
+			}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

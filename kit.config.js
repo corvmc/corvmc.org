@@ -84,7 +84,10 @@ const config = {
 				'wasm-unsafe-eval',
 				'https://challenges.cloudflare.com',
 				'https://js.stripe.com',
-				'https://*.js.stripe.com'
+				'https://*.js.stripe.com',
+				// The userinfo-stripping script in app.html (Kit quotes the hash itself).
+				// src/app-html.spec.ts fails when the script changes and this does not.
+				'sha256-SrkB7SRCRA7rqJuSeSi4/OvHxHnp8ENed0B1VMAm4vI='
 			],
 			// SSR still emits onload/onerror="this.__e=event" on an img, link,
 			// iframe, script or style that has a spread, a `use:` or an inline
