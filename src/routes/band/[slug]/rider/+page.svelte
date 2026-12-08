@@ -80,6 +80,7 @@
 					rowId: input.id,
 					label: input.label,
 					source: input.source,
+					providedBy: input.providedBy,
 					micPref: input.micPref ?? '',
 					phantom: input.phantom,
 					stand: input.stand,
