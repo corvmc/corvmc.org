@@ -1,6 +1,6 @@
 import { financialEntry } from '../../src/lib/server/db/schema/financial';
 import { membershipGift, membershipGiftLink } from '../../src/lib/server/db/schema/membership-gift';
-import { batchInsert, db } from './db';
+import { batchInsert } from './db';
 
 /**
  * Gift links and gifts for the sustaining personas (#3464).
