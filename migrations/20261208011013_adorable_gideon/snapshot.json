@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "660fbc29-d049-4f59-a1fe-373371812694",
+  "id": "a15671e1-587b-41dd-b752-f03aa393d967",
   "prevIds": [
-    "2024be3a-ebb4-477a-980b-021ce5bb7425"
+    "660fbc29-d049-4f59-a1fe-373371812694"
   ],
   "ddl": [
     {
@@ -448,6 +448,10 @@
     },
     {
       "name": "media_attachment",
+      "entityType": "tables"
+    },
+    {
+      "name": "media_removal",
       "entityType": "tables"
     },
     {
@@ -12508,6 +12512,86 @@
       "autoincrement": false,
       "default": null,
       "generated": null,
+      "name": "id",
+      "entityType": "columns",
+      "table": "media_removal"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "media_id",
+      "entityType": "columns",
+      "table": "media_removal"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "attachable_type",
+      "entityType": "columns",
+      "table": "media_removal"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "attachable_id",
+      "entityType": "columns",
+      "table": "media_removal"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "slot",
+      "entityType": "columns",
+      "table": "media_removal"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "name": "sort_order",
+      "entityType": "columns",
+      "table": "media_removal"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "(unixepoch())",
+      "generated": null,
+      "name": "removed_at",
+      "entityType": "columns",
+      "table": "media_removal"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "removed_by_user_id",
+      "entityType": "columns",
+      "table": "media_removal"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
       "name": "organization_id",
       "entityType": "columns",
       "table": "contractor_detail"
@@ -20634,6 +20718,36 @@
     },
     {
       "columns": [
+        "media_id"
+      ],
+      "tableTo": "media",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "name": "fk_media_removal_media_id_media_id_fk",
+      "entityType": "fks",
+      "table": "media_removal"
+    },
+    {
+      "columns": [
+        "removed_by_user_id"
+      ],
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "nameExplicit": false,
+      "name": "fk_media_removal_removed_by_user_id_user_id_fk",
+      "entityType": "fks",
+      "table": "media_removal"
+    },
+    {
+      "columns": [
         "organization_id"
       ],
       "tableTo": "organization",
@@ -23036,6 +23150,15 @@
       "nameExplicit": false,
       "name": "media_attachment_pk",
       "table": "media_attachment",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "media_removal_pk",
+      "table": "media_removal",
       "entityType": "pks"
     },
     {
@@ -27273,6 +27396,34 @@
       "name": "idx_media_attachment_media",
       "entityType": "indexes",
       "table": "media_attachment"
+    },
+    {
+      "columns": [
+        {
+          "value": "media_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "name": "idx_media_removal_media",
+      "entityType": "indexes",
+      "table": "media_removal"
+    },
+    {
+      "columns": [
+        {
+          "value": "removed_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "name": "idx_media_removal_removed_at",
+      "entityType": "indexes",
+      "table": "media_removal"
     },
     {
       "columns": [

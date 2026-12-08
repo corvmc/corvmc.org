@@ -202,8 +202,9 @@
 			     saw the same shows through a flat run of ~490px cards — one per
 			     screen-and-a-half on a phone (#1055). -->
 			<div class="pgrid">
-				{#each filteredEvents.slice(0, 3) as evt (evt.id)}
+				{#each filteredEvents.slice(0, 3) as evt, i (evt.id)}
 					<PosterCard
+						priority={i === 0}
 						href="/member/events/{evt.id}"
 						title={evt.title}
 						posterUrl={evt.posterUrl}

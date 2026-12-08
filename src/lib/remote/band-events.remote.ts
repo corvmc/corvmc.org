@@ -345,9 +345,9 @@ export const cancelBandEventForm = form(
 export const removeBandEventPoster = form(
 	z.object({ slug: z.string().min(1), eventId: z.string().min(1) }),
 	async (data) => {
-		const { group: band } = await requireGroupRole({ slug: data.slug }, 'admin');
+		const { user, group: band } = await requireGroupRole({ slug: data.slug }, 'admin');
 		try {
-			await clearBandEventPoster(data.eventId, band.id);
+			await clearBandEventPoster(data.eventId, band.id, user.id);
 		} catch (err) {
 			mapDomainError(err);
 		}

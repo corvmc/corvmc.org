@@ -49,10 +49,10 @@ export const outreach: StaffNavSection = {
 		{
 			key: 'content',
 			capability: 'help.read',
-			alsoFor: ['localResource.manage'],
+			alsoFor: ['localResource.manage', 'media.manage'],
 			label: 'Content',
 			href: resolve('staff/content'),
-			also: [resolve('staff/help'), resolve('staff/local-resources')]
+			also: [resolve('staff/help'), resolve('staff/local-resources'), resolve('staff/media')]
 		}
 	]
 };

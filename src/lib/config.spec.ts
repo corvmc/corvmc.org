@@ -325,6 +325,12 @@ describe('classifiedKindLabel', () => {
 	});
 });
 
+describe('media.manage (#3319)', () => {
+	it('is held by staff, admin and the site moderator, and no other position', () => {
+		expect(positionsGranting('media.manage').sort()).toEqual(['admin', 'site_moderator', 'staff']);
+	});
+});
+
 describe('job positions (#2838)', () => {
 	it('gives Outreach to the outreach coordinator alone', () => {
 		expect(grantsCapability(positions.outreach_coordinator, 'marketing.send')).toBe(true);

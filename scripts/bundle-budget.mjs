@@ -7,26 +7,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-/** Gzipped KB the app entry (`start`, `app` and their imports) may weigh. */
-export const ENTRY_BUDGET_KB = 150;
-/** Gzipped KB any one route's preloaded JavaScript, entry included, may weigh. */
-export const ROUTE_BUDGET_KB = 520;
-/**
- * Gzipped KB of stylesheet any one route loads before first paint, layouts and
- * leaf together. A browser holds paint until all of it has arrived, so on a slow
- * link every KB here is LCP (#3158). Mostly the root layout's `layout.css`.
- * 45 is the heaviest route (44.3 KB, a band profile, which loads `prose.css`) plus
- * a small margin. The home page is 38.4 KB since `prose` left `layout.css`.
- */
-export const CSS_BUDGET_KB = 45;
-/**
- * Routes allowed over ROUTE_BUDGET_KB, each with its own cap and the reason in a
- * comment beside it. Empty since #3158 split out what put routes there.
- * @type {Record<string, number>}
- */
-export const KNOWN_HEAVY_KB = {};
+import { ENTRY_BUDGET_KB, budgetOf, overBudget } from './bundle-budgets.mjs';
 
-const output = path.resolve(process.argv[2] ?? '.svelte-kit/output');
+const output = path.resolve(
+	process.argv.slice(2).find((a) => !a.startsWith('--')) ?? '.svelte-kit/output'
+);
 
 /**
  * @param {string} file
@@ -89,43 +74,31 @@ for (const route of manifest.routes) {
 }
 routes.sort((a, b) => b.kb - a.kb);
 
-const heaviestCss = routes.reduce((a, b) => (b.cssKb > a.cssKb ? b : a));
 const kb = (/** @type {number} */ n) => `${n.toFixed(1)} KB`;
+const row = (/** @type {{ id: string; kb: number; cssKb: number }} */ r) => {
+	const b = budgetOf(r.id);
+	return `  ${kb(r.kb).padStart(9)} / ${String(b.kb).padStart(3)}  css ${kb(r.cssKb).padStart(7)} / ${String(b.cssKb).padStart(2)}  ${r.id}`;
+};
 console.log(`entry: ${kb(entryKb)} gzipped (budget ${ENTRY_BUDGET_KB} KB)`);
-console.log(`${routes.length} page routes; heaviest:`);
-for (const { id, kb: size } of routes.slice(0, 8)) console.log(`  ${kb(size).padStart(9)}  ${id}`);
-console.log(
-	`render-blocking CSS: ${kb(heaviestCss.cssKb)} gzipped at most, on ${heaviestCss.id} (budget ${CSS_BUDGET_KB} KB)`
-);
+console.log(`${routes.length} page routes. JavaScript and CSS, size / budget, gzipped:`);
+// Every route with its own row, then the heaviest under each prefix row; pass
+// `--all` for every route.
+const shown = process.argv.includes('--all')
+	? routes
+	: routes.filter((r, i) => {
+			const { row: key } = budgetOf(r.id);
+			const first = routes.findIndex((o) => budgetOf(o.id).row === key);
+			return first === i || key === r.id || i < 8;
+		});
+for (const r of shown) console.log(row(r));
 
-const budgetOf = (/** @type {string} */ id) => KNOWN_HEAVY_KB[id] ?? ROUTE_BUDGET_KB;
-const over = routes.filter((r) => r.kb > budgetOf(r.id));
-let failed = false;
-if (entryKb > ENTRY_BUDGET_KB) {
-	console.error(`\nThe app entry is ${kb(entryKb)}, over its ${ENTRY_BUDGET_KB} KB budget.`);
-	failed = true;
-}
-if (heaviestCss.cssKb > CSS_BUDGET_KB) {
-	const overCss = routes.filter((r) => r.cssKb > CSS_BUDGET_KB);
-	console.error(
-		`\n${overCss.length} route(s) load more than ${CSS_BUDGET_KB} KB of CSS before paint:`
-	);
-	for (const r of overCss.slice(0, 8)) console.error(`  ${kb(r.cssKb)}  ${r.id}`);
-	console.error(
-		'Check what was added to src/routes/layout.css or the daisyUI plugin block, or raise' +
-			'\nCSS_BUDGET_KB with the reason.'
-	);
-	failed = true;
-}
-if (over.length) {
-	console.error(`\n${over.length} route(s) over budget:`);
-	for (const r of over) console.error(`  ${kb(r.kb)}  ${r.id} (budget ${budgetOf(r.id)} KB)`);
-	failed = true;
-}
-if (failed) {
+const problems = overBudget(routes, entryKb);
+if (problems.length) {
+	console.error(`\n${problems.length} budget(s) exceeded:`);
+	for (const p of problems) console.error(`  ${p}`);
 	console.error(
 		'\nSomething heavy is now loaded before first paint. Import it dynamically where' +
-			'\nit is used, or raise the budget in scripts/bundle-budget.mjs with the reason.'
+			'\nit is used, or raise the row in scripts/bundle-budgets.mjs with the reason.'
 	);
 	process.exit(1);
 }
