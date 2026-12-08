@@ -128,6 +128,7 @@ describe('checkout', () => {
 		expect(result).toEqual({
 			paid: false,
 			checkoutUrl: '/checkout/sess_123',
+			sessionId: 'sess_123',
 			clientSecret: 'sess_123_secret'
 		});
 		expect(mockCreditService.deductCredits).not.toHaveBeenCalled();
@@ -164,6 +165,7 @@ describe('checkout', () => {
 		expect(result).toEqual({
 			paid: false,
 			checkoutUrl: '/checkout/sess_456',
+			sessionId: 'sess_456',
 			clientSecret: 'sess_456_secret'
 		});
 		expect(mockCreditService.deductCredits).toHaveBeenCalledWith(
@@ -231,6 +233,7 @@ describe('checkout', () => {
 		expect(result).toEqual({
 			paid: false,
 			checkoutUrl: '/checkout/sess_anon',
+			sessionId: 'sess_anon',
 			clientSecret: 'sess_anon_secret'
 		});
 		expect(mockCreditService.getBalance).not.toHaveBeenCalled();
@@ -539,6 +542,7 @@ describe('checkout ui_mode', () => {
 		expect(result).toEqual({
 			paid: false,
 			checkoutUrl: '/checkout/cs_elements',
+			sessionId: 'cs_elements',
 			clientSecret: 'cs_elements_secret_abc'
 		});
 

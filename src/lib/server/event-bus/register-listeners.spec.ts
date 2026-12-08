@@ -114,14 +114,12 @@ describe('registerListeners', () => {
 
 		expect(registeredHandlers['checkout.completed']).toBeDefined();
 		// One per purchasable, plus the payment cache. Each handler opens with a
-		// metadata guard and returns immediately when the session is not its own,
-		// so the count is the whole contract — a listener that failed to register
-		// would simply never fulfil, silently.
-		//
-		// The last two are the payment cache (#824) and the financial record
-		// (#825), last on purpose: the five above have already given the buyer
-		// what they paid for by the time either runs.
-		expect(registeredHandlers['checkout.completed'].length).toBe(7);
+		// metadata guard and returns when the session is not its own, so the count
+		// is the whole contract: a listener that failed to register never fulfils.
+		// The last two are the payment cache (#824) and the financial record (#825),
+		// last on purpose: the purchasables, a membership gift (#3464) among them,
+		// have given the buyer what they paid for by the time either runs.
+		expect(registeredHandlers['checkout.completed'].length).toBe(8);
 	});
 
 	it('registers the audit log listeners', async () => {

@@ -110,6 +110,8 @@ export interface CheckoutResult {
 	paid: boolean;
 	/** The in-app `/checkout/<session>`, where the buyer pays. */
 	checkoutUrl?: string;
+	/** The Stripe Checkout Session behind `checkoutUrl`. */
+	sessionId?: string;
 	/** What the Payment Element initialises from. */
 	clientSecret?: string;
 	stripePaymentRecordId?: string;
@@ -379,6 +381,7 @@ export async function checkout(options: CheckoutOptions): Promise<CheckoutResult
 		return {
 			paid: false,
 			checkoutUrl: `/checkout/${session.id}`,
+			sessionId: session.id,
 			clientSecret: session.client_secret
 		};
 	} catch (err) {
