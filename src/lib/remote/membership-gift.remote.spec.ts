@@ -73,7 +73,7 @@ const { createOrRotateLink, revokeLink } =
 	await import('#lib/server/finance/membership-gift-service.js');
 const remote = (await import('./membership-gift.remote')) as unknown as Record<
 	string,
-	(data?: unknown, issue?: unknown) => Promise<any> // eslint-disable-line @typescript-eslint/no-explicit-any
+	(data?: unknown, issue?: unknown) => Promise<any>
 >;
 
 // `issue.amountCents(msg)` is how a handler names the failing field.
