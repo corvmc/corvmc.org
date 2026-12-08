@@ -4,7 +4,7 @@ import { directoryEntry } from '#lib/server/db/schema/directory.js';
 import { eventBand, eventListing } from '#lib/server/db/schema/event.js';
 import { media, mediaAttachment } from '#lib/server/db/schema/media.js';
 import { venue } from '#lib/server/db/schema/venue.js';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull } from 'drizzle-orm';
 import { containsLiteral } from '#lib/server/db/like.js';
 import { getEventRiderSummaries } from '#lib/server/band/rider-service.js';
 import {
@@ -17,9 +17,9 @@ import { mediaKey } from '#lib/server/storage-keys.js';
 import { DomainError } from '#lib/server/domain-error.js';
 import { assertNotTerminal } from './production-scope';
 import { SEARCH_LIMIT, type RequestableArtifact } from '#lib/config.js';
-import type { OutstandingRequest, PosterAsk } from '#lib/types/artifact-request.js';
+import type { OutstandingRequest, PosterAsk, RiderAsk } from '#lib/types/artifact-request.js';
 
-export type { OutstandingRequest, PosterAsk };
+export type { OutstandingRequest, PosterAsk, RiderAsk };
 
 /** One 404 for every way a poster ask can be unusable, so none can be probed. */
 export class PosterRequestNotFoundError extends DomainError {
@@ -239,6 +239,28 @@ async function deliveredKeys(requestIds: string[]): Promise<Map<string, string>>
 			)
 		);
 	return new Map(rows.map((r) => [r.requestId, r.key]));
+}
+
+/** The tech rider a band has been asked for, for shows that have not started. */
+export async function liveRiderRequests(entryId: string): Promise<RiderAsk[]> {
+	return db
+		.select({
+			eventId: artifactRequest.eventId,
+			title: eventListing.title,
+			startsAt: eventListing.startsAt,
+			dueAt: artifactRequest.dueAt
+		})
+		.from(artifactRequest)
+		.innerJoin(eventListing, eq(eventListing.id, artifactRequest.eventId))
+		.where(
+			and(
+				eq(artifactRequest.entryId, entryId),
+				eq(artifactRequest.artifact, 'tech_rider'),
+				isNull(artifactRequest.cancelledAt),
+				gte(eventListing.startsAt, new Date())
+			)
+		)
+		.orderBy(asc(eventListing.startsAt));
 }
 
 /** What an artist has been asked to draw, with the show it is for. */

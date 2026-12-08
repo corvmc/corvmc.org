@@ -9,7 +9,7 @@ import type { ResolvedPathname } from '$app/types';
 export interface BandTodo {
 	/** Unique in the list, and the `{#each}` key. */
 	id: string;
-	kind: 'reservation-unpaid' | 'enquiries-unread' | 'invites-pending' | 'event-draft';
+	kind: 'reservation-unpaid' | 'enquiries-unread' | 'invites-pending' | 'event-draft' | 'rider-doc';
 	title: string;
 	detail?: string;
 	href: ResolvedPathname;

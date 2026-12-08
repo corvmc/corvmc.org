@@ -2198,6 +2198,13 @@ export const riderDocumentLabels: Record<RiderDocKey, string> = {
 
 export type RiderDocState = 'done' | 'started' | 'missing';
 
+/** Each document's `?tab=` value on the rider page. The input list is the default tab. */
+export const riderDocumentSlugs: Record<RiderDocKey, string> = {
+	inputList: 'input-list',
+	stagePlot: 'stage-plot',
+	details: 'details'
+};
+
 /** Wedges, in-ears, or no preference. Band-level, since the room supplies one system. */
 export const riderMonitorFormats = ['wedges', 'iems', 'either'] as const;
 export type RiderMonitorFormat = (typeof riderMonitorFormats)[number];

@@ -4,6 +4,7 @@ import { bandSite } from '../../src/lib/server/db/schema/band-site';
 import { media, mediaAttachment } from '../../src/lib/server/db/schema/media';
 import { eventListing, eventBand } from '../../src/lib/server/db/schema/event';
 import { directoryEntry } from '../../src/lib/server/db/schema/directory';
+import { artifactRequest } from '../../src/lib/server/db/schema/artifact-request';
 import { user, account } from '../../src/lib/server/db/schema/authentication';
 import { inventoryItem } from '../../src/lib/server/db/schema/inventory';
 import { modelHasRole } from '../../src/lib/server/db/schema/authorization';
@@ -11,7 +12,7 @@ import { batchInsert, db } from './db';
 import { scryptHash } from './hash';
 import { type SeedRole } from './types';
 import { randomUUID } from 'crypto';
-import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { RiderElementKind as RiderElementKindValue } from '../../src/lib/config';
 
 /**
@@ -527,6 +528,52 @@ export async function seedRiders(roles: SeedRole[]) {
 				status: 'confirmed'
 			});
 		}
+	}
+
+	// Staff asked the structured band for its rider for the next CMC show, so its
+	// dashboard lists the documents still open: the Playback laptop is unplaced.
+	// A show of its own because the biggest bill above may already have played.
+	const [next] = await db
+		.select({ id: eventListing.id })
+		.from(eventListing)
+		.where(and(eq(eventListing.source, 'cmc'), gt(eventListing.startsAt, new Date())))
+		.orderBy(asc(eventListing.startsAt))
+		.limit(1);
+	const [structuredEntry] = await db
+		.select({ id: directoryEntry.id })
+		.from(directoryEntry)
+		.where(eq(directoryEntry.groupId, structured.id))
+		.limit(1);
+	if (next && structuredEntry) {
+		const [credited] = await db
+			.select({ id: eventBand.id })
+			.from(eventBand)
+			.where(
+				and(eq(eventBand.eventId, next.id), eq(eventBand.directoryEntryId, structuredEntry.id))
+			)
+			.limit(1);
+		if (!credited) {
+			const [{ maxOrder }] = await db
+				.select({ maxOrder: sql<number>`coalesce(max(${eventBand.billingOrder}), -1)`.as('m') })
+				.from(eventBand)
+				.where(eq(eventBand.eventId, next.id));
+			await db.insert(eventBand).values({
+				eventId: next.id,
+				name: structured.name,
+				directoryEntryId: structuredEntry.id,
+				billingOrder: Number(maxOrder) + 1,
+				status: 'confirmed'
+			});
+		}
+		await db
+			.insert(artifactRequest)
+			.values({
+				eventId: next.id,
+				entryId: structuredEntry.id,
+				artifact: 'tech_rider',
+				dueAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+			})
+			.onConflictDoNothing();
 	}
 
 	// ---------------------------------------------------------------- upload only
