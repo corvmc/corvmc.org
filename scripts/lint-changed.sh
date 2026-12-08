@@ -30,9 +30,21 @@ BASE=$(git merge-base "$BASE_REF" HEAD)
 
 # A formatter bump changes the verdict on files no PR touched, and per-file checks
 # cannot see that (#3407). When the diff touches a formatter input, check the whole
-# tree with prettier. ESLint stays per file: whole-tree ESLint is a CI-minutes call.
+# tree with prettier. ESLint stays per file unless ESLINT_INPUTS below says otherwise.
 TOOLING=$(git diff --name-only "$BASE"...HEAD -- \
 	package.json pnpm-lock.yaml .prettierrc .prettierignore scripts/lint-changed.sh)
+
+# Inputs that change ESLint's verdict on files no PR touched (#3467): the config, a custom
+# rule's source (not its spec), or a line naming eslint, typescript-eslint or an eslint-*
+# plugin in package.json / pnpm-lock.yaml. Whole-tree ESLint is ~28 minutes, so an unrelated
+# dependency bump must not trigger it. Matches only added or removed lines, never context.
+ESLINT_INPUTS=$(git diff --name-only "$BASE"...HEAD -- eslint.config.js 'eslint-rules/*.js')
+ESLINT_DEPS=$(git diff -U0 "$BASE"...HEAD -- package.json pnpm-lock.yaml |
+	grep -E '^[+-][^+-]' |
+	grep -E '(^|[^A-Za-z0-9_-])(@?eslint(/|-|@|[":])|(@typescript-eslint/|typescript-eslint[":@]))' || true)
+if [ -n "$ESLINT_DEPS" ]; then
+	ESLINT_INPUTS=$(printf '%s\n%s' "$ESLINT_INPUTS" "eslint dependency entries in package.json / pnpm-lock.yaml" | sed '/^$/d')
+fi
 
 # ESLint only understands the code globs. `.mjs`/`.cjs` are listed explicitly:
 # eslint lints them by default and the repo owns several (`scripts/**/*.mjs`), but
@@ -64,12 +76,16 @@ DOCS=$(git diff --name-only "$BASE"...HEAD -- \
 	'src/*.ts' 'src/*.js' 'src/*.mjs' 'src/*.svelte' 'src/*.sql' \
 	'scripts/*.ts' 'scripts/*.js' 'scripts/*.mjs' 'scripts/*.sql' 'migrations/*.sql')
 
-if [ -z "$CODE" ] && [ -z "$FORMATTABLE" ] && [ -z "$TOOLING" ] && [ -z "$MESSAGES" ] && [ -z "$DOCS" ]; then
+if [ -z "$CODE" ] && [ -z "$ESLINT_INPUTS" ] && [ -z "$FORMATTABLE" ] && [ -z "$TOOLING" ] && [ -z "$MESSAGES" ] && [ -z "$DOCS" ]; then
 	echo "No changed files to lint"
 	exit 0
 fi
 
-if [ -n "$CODE" ]; then
+if [ -n "$ESLINT_INPUTS" ]; then
+	echo "ESLint inputs changed, linting the whole tree:"
+	echo "$ESLINT_INPUTS" | sed 's/^/  /'
+	eslint . --max-warnings 0
+elif [ -n "$CODE" ]; then
 	echo "Linting changed files:"
 	echo "$CODE" | sed 's/^/  /'
 	# `--max-warnings 0`, same as the full run. There is no grandfathered backlog
