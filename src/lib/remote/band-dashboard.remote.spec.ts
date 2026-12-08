@@ -7,7 +7,8 @@ const hoisted = vi.hoisted(() => ({
 	role: 'owner' as string,
 	dismissed: false,
 	reservations: [] as unknown[],
-	events: [] as unknown[]
+	events: [] as unknown[],
+	riderAsks: [] as unknown[]
 }));
 
 const later = new Date(Date.now() + 3 * 86_400_000);
