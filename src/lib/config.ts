@@ -2217,13 +2217,6 @@ export const riderProvidedByOptions = riderProvidedBy.map((value) => ({
 export const riderDocumentKeys = ['inputList', 'stagePlot', 'details'] as const;
 export type RiderDocKey = (typeof riderDocumentKeys)[number];
 
-/** One slug per document: the rider page's `?tab=` and the print page's `?doc=`. */
-export const riderDocumentSlugs: Record<RiderDocKey, string> = {
-	inputList: 'input-list',
-	stagePlot: 'stage-plot',
-	details: 'details'
-};
-
 export const riderDocumentLabels: Record<RiderDocKey, string> = {
 	inputList: 'Input list',
 	stagePlot: 'Stage plot',
@@ -2232,7 +2225,7 @@ export const riderDocumentLabels: Record<RiderDocKey, string> = {
 
 export type RiderDocState = 'done' | 'started' | 'missing';
 
-/** Each document's `?tab=` value on the rider page. The input list is the default tab. */
+/** Each document's `?tab=` value on the rider page and `?doc=` on its print page. The input list is the default tab. */
 export const riderDocumentSlugs: Record<RiderDocKey, string> = {
 	inputList: 'input-list',
 	stagePlot: 'stage-plot',
