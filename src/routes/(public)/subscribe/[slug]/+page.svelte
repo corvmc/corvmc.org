@@ -6,6 +6,7 @@
 	import { routeParams } from '#lib/route-params.svelte.js';
 
 	const params = routeParams('slug');
+	const subscribeForm = subscribeToAudience.for('audience');
 
 	let data = $derived(await getPublicAudienceBySlug(params.slug));
 
@@ -23,16 +24,16 @@
 	{#if success}
 		<Alert type="success">{m.public_subscribe_slug_re_subscribed_look_out_our_body()}</Alert>
 	{:else}
-		<Form remote={subscribeToAudience} onsuccess={() => (success = true)} class="space-y-4">
-			<input {...subscribeToAudience.fields.slug.as('hidden', data.audience.slug)} />
+		<Form remote={subscribeForm} onsuccess={() => (success = true)} class="space-y-4">
+			<input {...subscribeForm.fields.slug.as('hidden', data.audience.slug)} />
 			<Field
-				field={subscribeToAudience.fields.email}
+				field={subscribeForm.fields.email}
 				type="email"
 				label={m.public_email_label()}
 				placeholder={m.public_email_com_placeholder()}
 			/>
 			<Field
-				field={subscribeToAudience.fields.name}
+				field={subscribeForm.fields.name}
 				type="text"
 				label={m.public_name_optional_label()}
 				placeholder={m.public_name_2_placeholder()}

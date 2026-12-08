@@ -14,7 +14,8 @@
 		recap: { closedReason: string | null; remaining: number; maxPerUpload: number };
 	} = $props();
 
-	const uploadFields = uploadEventPhotos.fields;
+	const uploadForm = uploadEventPhotos.for('public');
+	const uploadFields = uploadForm.fields;
 </script>
 
 <!-- A volunteer photographer's way in (#1398). The recap text card sits beside
@@ -26,7 +27,7 @@
 		<p class="text-muted">{m.public_events_id_recap_upload_event_s_recap_full_text()}</p>
 	{:else}
 		<Form
-			remote={uploadEventPhotos}
+			remote={uploadForm}
 			enctype="multipart/form-data"
 			successToast={m.public_events_id_recap_upload_success_toast()}
 		>

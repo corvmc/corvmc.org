@@ -27,6 +27,7 @@
 
 	const { fields: scheduleFields } = schedule;
 	const { fields: checkoutFields } = checkout;
+	const skipForm = checkout.for('skip-scheduling');
 
 	let id = $derived(params.id);
 	// Shows the loan returned until the server answers; `returnLoan` refreshes this query.
@@ -261,7 +262,7 @@
 					<!-- Warn, record, allow (#2234): skipping the schedule is audited with a reason. -->
 					{#if loan.itemId}
 						<Action
-							action={checkout}
+							action={skipForm}
 							label={m.staff_inventory_loans_id_check_out_without_scheduling_label()}
 							variant="ghost"
 							size="xs"
@@ -271,18 +272,18 @@
 							successToast={m.staff_inventory_loans_id_checked_out_toast()}
 						>
 							{#snippet form()}
-								<input {...checkoutFields.loanId.as('hidden', id)} />
+								<input {...skipForm.fields.loanId.as('hidden', id)} />
 								<Field
-									field={checkoutFields.dueDate}
+									field={skipForm.fields.dueDate}
 									type="date"
 									label={m.staff_inventory_loans_id_due_date_2_label()}
 								/>
 								{#if needsAsset}
 									<Field
-										field={checkout.fields.assetId}
+										field={skipForm.fields.assetId}
 										label={m.staff_inventory_loans_id_unit_handed_over_label()}
 									>
-										<Select class="w-full" {...checkoutFields.assetId.as('select')} required>
+										<Select class="w-full" {...skipForm.fields.assetId.as('select')} required>
 											<option value="" disabled>
 												{m.staff_inventory_loans_id_select_tag_label()}
 											</option>
@@ -297,7 +298,7 @@
 									</Field>
 								{/if}
 								<Field
-									field={checkoutFields.reason}
+									field={skipForm.fields.reason}
 									type="textarea"
 									label={m.staff_inventory_loans_id_why_skip_scheduling_label()}
 								/>

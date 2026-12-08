@@ -24,11 +24,11 @@
 		[key: string]: unknown;
 	} = $props();
 
-	const { fields } = confirmWaitlisted;
+	const confirm = $derived(confirmWaitlisted.for(reservation.id));
 </script>
 
 <Action
-	action={confirmWaitlisted}
+	action={confirm}
 	label={m.actions_confirm_waitlisted_label()}
 	modalTitle={m.actions_confirm_waitlisted_modal_title()}
 	submitLabel={m.actions_confirm_reservation_label()}
@@ -41,7 +41,7 @@
 	{...rest}
 >
 	{#snippet form()}
-		<input {...fields.id.as('hidden', reservation.id)} />
+		<input {...confirm.fields.id.as('hidden', reservation.id)} />
 		<ReservationSummary {reservation} />
 		<p class="text-sm">
 			{m.actions_confirm_waitlisted_slot_has_opened_up_time_text()}

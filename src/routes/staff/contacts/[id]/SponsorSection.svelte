@@ -30,6 +30,8 @@
 
 	let { id }: { id: string } = $props();
 
+	const sponsorshipForm = createSponsorship.for('contact');
+
 	const sponsor = $derived(await getSponsorDetail(id));
 	const lapsed = $derived(sponsor.sponsorships.find((s) => s.deadline?.overdue));
 </script>
@@ -100,7 +102,7 @@
 <InfoCard title={m.staff_sponsors_id_sponsorships_title()}>
 	{#snippet action()}
 		<Action
-			action={createSponsorship}
+			action={sponsorshipForm}
 			label={m.staff_sponsors_id_add_sponsorship_label()}
 			variant="ghost"
 			size="sm"
@@ -109,8 +111,8 @@
 			successToast={m.staff_sponsors_id_sponsorship_added_toast()}
 		>
 			{#snippet form()}
-				<input {...createSponsorship.fields.sponsorId.as('hidden', sponsor.id)} />
-				<SponsorshipFields fields={createSponsorship.fields} projects={sponsor.projects} />
+				<input {...sponsorshipForm.fields.sponsorId.as('hidden', sponsor.id)} />
+				<SponsorshipFields fields={sponsorshipForm.fields} projects={sponsor.projects} />
 			{/snippet}
 		</Action>
 	{/snippet}

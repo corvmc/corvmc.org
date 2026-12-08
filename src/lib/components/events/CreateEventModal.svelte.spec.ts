@@ -21,8 +21,8 @@ vi.mock('#lib/remote/events.remote.js', () => {
 	};
 });
 
-vi.mock('#lib/remote/productions.remote.js', () => ({
-	createShow: {
+vi.mock('#lib/remote/productions.remote.js', () => {
+	const createShow = {
 		enhance: () => ({ method: 'POST', action: '?/createShow' }),
 		fields: new Proxy({ allIssues: () => null } as Record<string, unknown>, {
 			get: (target, key: string) =>
@@ -31,9 +31,11 @@ vi.mock('#lib/remote/productions.remote.js', () => ({
 					issues: () => null
 				}
 		}),
-		result: undefined
-	}
-}));
+		result: undefined,
+		for: () => createShow
+	};
+	return { createShow };
+});
 
 // `FormGuard`, which `<Form>` always imports, reaches for `beforeNavigate`.
 vi.mock('$app/navigation', () => ({

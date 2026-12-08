@@ -53,6 +53,7 @@
 
 	const editFields = updateProjectForm.fields;
 	const statusFields = setProjectStatusForm.fields;
+	const archiveForm = setProjectStatusForm.for('archive');
 	const applyFields = applyDutyListToProjectForm.fields;
 	const dutyListOptions = $derived(data.dutyLists.map((l) => ({ value: l.id, label: l.name })));
 	const committeeOptions = $derived(data.committees.map((c) => ({ value: c.id, label: c.name })));
@@ -195,15 +196,15 @@
 			</Action>
 		{:else}
 			<Action
-				action={setProjectStatusForm}
+				action={archiveForm}
 				label={m.staff_archive_label()}
 				modalTitle={m.staff_projects_id_archive_project_title()}
 				successToast={m.staff_projects_id_project_archived_toast()}
 			>
 				{#snippet form()}
-					<input {...statusFields.id.as('hidden', project.id)} />
+					<input {...archiveForm.fields.id.as('hidden', project.id)} />
 					<Field
-						field={statusFields.status}
+						field={archiveForm.fields.status}
 						type="select"
 						label={m.staff_outcome_label()}
 						options={projectArchiveOutcomeOptions}

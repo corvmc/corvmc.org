@@ -47,6 +47,7 @@
 	 * act, and a decision nobody was told about is how a vendor turns up anyway.
 	 */
 	const setupFields = openMarketDayForm.fields;
+	const editSetupForm = openMarketDayForm.for('edit');
 	const decideFields = decideVendorForm.fields;
 	const tableFields = setTableLabelForm.fields;
 	const withdrawFields = withdrawVendorForm.fields;
@@ -87,6 +88,7 @@
 </script>
 
 {#snippet feeFields(
+	setupFields: (typeof openMarketDayForm)['fields'],
 	market: {
 		tableFeeCents: number;
 		slidingScale: boolean;
@@ -125,7 +127,7 @@
 				{m.staff_events_id_vendors_market_day_label()}
 			</Button>
 			<Action
-				action={openMarketDayForm}
+				action={editSetupForm}
 				label={m.staff_events_id_vendors_edit_setup_label()}
 				modalTitle={m.staff_events_id_vendors_market_setup_title()}
 				successToast={m.staff_saved_toast()}
@@ -133,9 +135,9 @@
 				size="sm"
 			>
 				{#snippet form()}
-					<input {...setupFields.eventId.as('hidden', data.event.id)} />
+					<input {...editSetupForm.fields.eventId.as('hidden', data.event.id)} />
 					<FormField
-						field={setupFields.applicationsCloseAt}
+						field={editSetupForm.fields.applicationsCloseAt}
 						type="datetime-local"
 						label={m.staff_events_id_vendors_applications_close_label()}
 						description={m.staff_events_id_vendors_leave_blank_take_applications_until_body()}
@@ -144,12 +146,12 @@
 							: undefined}
 					/>
 					<FormField
-						field={setupFields.tableCount}
+						field={editSetupForm.fields.tableCount}
 						type="number"
 						label={m.staff_events_id_vendors_tables_available_label()}
 						value={data.market?.tableCount ?? undefined}
 					/>
-					{@render feeFields(data.market)}
+					{@render feeFields(editSetupForm.fields, data.market)}
 				{/snippet}
 			</Action>
 		</div>
@@ -180,7 +182,7 @@
 							label={m.staff_events_id_vendors_tables_available_label()}
 						/>
 					</div>
-					{@render feeFields(null)}
+					{@render feeFields(setupFields, null)}
 					<SubmitButton label={m.staff_events_id_vendors_open_applications_label()} />
 				</Form>
 			</CardBody>

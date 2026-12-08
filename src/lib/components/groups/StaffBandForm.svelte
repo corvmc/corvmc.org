@@ -47,6 +47,7 @@
 	const { fields: deactivateFields } = deactivateBand;
 	const { fields: bandFields } = updateBand;
 	const { fields: tierFields } = setBandTier;
+	const compForm = setBandTier.for('comp');
 
 	// Reactive: deactivate/reactivate refresh getBand, which updates the prop.
 	const isDeactivated = $derived(!!band.deletedAt);
@@ -172,15 +173,15 @@
 						</Action>
 					{:else}
 						<Action
-							action={setBandTier}
+							action={compForm}
 							label={m.staff_groups_id_staff_band_form_comp_premium_label()}
 							successToast={m.staff_groups_id_staff_band_form_premium_comped_toast()}
 							variant="secondary"
 							size="sm"
 						>
 							{#snippet form()}
-								<input {...tierFields.id.as('hidden', id)} />
-								<input {...tierFields.tier.as('hidden', 'premium')} />
+								<input {...compForm.fields.id.as('hidden', id)} />
+								<input {...compForm.fields.tier.as('hidden', 'premium')} />
 								<p class="py-4">
 									{m.staff_groups_id_staff_band_form_give_band_premium_at_no_text()}
 								</p>
