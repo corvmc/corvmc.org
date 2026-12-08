@@ -194,6 +194,18 @@ export const moneyColumns = {
 	'donation.amount_cents': {
 		movement: 'door_donation',
 		writer: 'src/lib/server/finance/door-donation.ts'
+	},
+
+	// ------------------------------------------------------- membership gifts
+	'membership_gift.amount_cents': {
+		unaccounted: 'booked as membership revenue when paid, once the gift service exists',
+		issue: 3464
+	},
+	'membership_gift.monthly_cents': {
+		notAccounting: "the link's monthly amount when the gift was made; it sets months, not money"
+	},
+	'membership_gift_link.monthly_cents': {
+		notAccounting: "the recipient's chosen monthly amount; a gift is measured in it"
 	}
 } satisfies Record<string, MoneyColumn>;
 
