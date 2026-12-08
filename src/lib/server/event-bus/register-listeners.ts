@@ -163,6 +163,7 @@ async function registerCheckoutListeners(): Promise<void> {
 	const { handleCheckoutCache } = await import('#lib/server/finance/checkout-cache-listener.js');
 	const { handleCheckoutEntries } =
 		await import('#lib/server/finance/checkout-entries-listener.js');
+	const { fulfillMembershipGift } = await import('#lib/server/finance/membership-gift-service.js');
 
 	domainEvents.on('checkout.completed', async ({ data: event }) => {
 		await handleReservationCheckout(event.stripeSession);
@@ -182,6 +183,11 @@ async function registerCheckoutListeners(): Promise<void> {
 
 	domainEvents.on('checkout.completed', async ({ data: event }) => {
 		await recordVendorFeePaid(event.stripeSession);
+	});
+
+	// Books its own ledger rows, so `handleCheckoutEntries` has no branch for it.
+	domainEvents.on('checkout.completed', async ({ data: event }) => {
+		await fulfillMembershipGift(event.stripeSession);
 	});
 
 	// Last, and best-effort inside: the domain handlers above have already given

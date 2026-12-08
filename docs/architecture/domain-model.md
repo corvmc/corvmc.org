@@ -371,6 +371,11 @@ still writes a $0 row, and `in_kind` is never summed with `earned`. `pass_throug
 The `reconcile-ledger` cron compares the `stripe`-settled sum with Stripe's balance transactions
 (`reconciliation.ts`).
 
+`membership_gift_link` (one per member, a plain token the member can read again) and
+`membership_gift` (`pending` → `paid` → `refunded`, keyed on the checkout session) record what
+someone paid toward a member's contribution (#3464). The credit itself lives on the Stripe
+customer balance, and a gift is booked as `earned`/`membership` with `subjectId` the gift's id.
+
 - Not a local mirror of each Stripe charge, because Stripe holds a charge's lifecycle. The
   ledger records purpose (#825).
 - Not double-entry bookkeeping, because an account tree, period closing and statements are more

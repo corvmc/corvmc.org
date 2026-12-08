@@ -498,6 +498,23 @@ describe('membership payment events', () => {
 		);
 	});
 
+	it('allocates full hours from the line and reports the gift credit on a balance-paid invoice', async () => {
+		await handleInvoicePaid(
+			contributionInvoice({ amount_paid: 0, starting_balance: -6000, ending_balance: -3500 })
+		);
+
+		expect(mockCreditService.allocateMonthlyCredits).toHaveBeenCalledWith('user-1', 10, 'inv_m1');
+		expect(mockEmit).toHaveBeenCalledWith(
+			'membership.renewed',
+			expect.objectContaining({
+				amountCents: 0,
+				contributionCents: 2500,
+				fromBalanceCents: 2500,
+				freeHoursPerMonth: 5
+			})
+		);
+	});
+
 	it('emits membership.renewed on a later cycle', async () => {
 		await handleInvoicePaid(contributionInvoice());
 

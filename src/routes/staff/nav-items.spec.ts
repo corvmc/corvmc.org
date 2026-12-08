@@ -348,6 +348,7 @@ describe('route coverage', () => {
 		// Transactions views, reached from its tab bar (#2395).
 		'/staff/system/transactions/payments',
 		'/staff/system/transactions/credits',
+		'/staff/system/transactions/gifts',
 		// Reports views, reached from its tab bar (#2396).
 		'/staff/reports/annual',
 		'/staff/reports/volunteering',

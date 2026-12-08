@@ -26,6 +26,8 @@ const invoice = (over: Partial<MembershipPaymentEvent> = {}): MembershipPaymentE
 		userName: 'Sam Reyes',
 		userEmail: 'sam@example.com',
 		amountCents: 2500,
+		contributionCents: 2500,
+		fromBalanceCents: 0,
 		freeHoursPerMonth: 5,
 		periodEnd: '2026-10-16T00:00:00.000Z',
 		invoiceId: 'in_123',
@@ -39,6 +41,20 @@ const written = () => recordEntries.mock.calls[0]?.[0] ?? [];
 beforeEach(() => {
 	vi.clearAllMocks();
 	existing = [];
+});
+
+describe('an invoice paid from gift credit (#3464)', () => {
+	// The gift was booked at payment, under its own subject, so the invoices it
+	// pays must book only what a card was charged.
+	it('books nothing when the whole invoice came from the balance', async () => {
+		await recordMembershipInvoice(invoice({ amountCents: 0, fromBalanceCents: 2500 }));
+		expect(recordEntries).not.toHaveBeenCalled();
+	});
+
+	it('books only the card remainder', async () => {
+		await recordMembershipInvoice(invoice({ amountCents: 500, fromBalanceCents: 2000 }));
+		expect(written().find((e) => e.kind === 'earned')).toMatchObject({ amountCents: 500 });
+	});
 });
 
 describe('a paid contribution invoice', () => {

@@ -11,7 +11,9 @@
 		CreditBalanceCard,
 		CancelledBanner,
 		PaymentMethodsCard,
-		InvoiceHistoryCard
+		InvoiceHistoryCard,
+		GiftLinkCard,
+		GiftsReceivedCard
 	} from '#lib/components/member/membership/index.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { pageTitle } from '#lib/config.js';
@@ -70,6 +72,18 @@
 <svelte:head>
 	<title>{pageTitle('Membership')}</title>
 </svelte:head>
+
+{#snippet gifts()}
+	<!-- Their own boundary, as billing has: a failed read here must not take the page down. -->
+	<svelte:boundary pending={null}>
+		<GiftLinkCard />
+		<GiftsReceivedCard />
+
+		{#snippet failed()}
+			<Alert type="warning">{m.member_membership_gifts_load_body()}</Alert>
+		{/snippet}
+	</svelte:boundary>
+{/snippet}
 
 {#snippet bottomCta(id?: string)}
 	<div {id} class="rounded-xl bg-primary/5 p-8 text-center">
@@ -179,4 +193,6 @@
 
 		{@render bottomCta('subscribe')}
 	{/if}
+
+	{@render gifts()}
 </div>

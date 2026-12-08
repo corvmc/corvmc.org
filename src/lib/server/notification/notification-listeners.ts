@@ -959,16 +959,20 @@ export function registerAllNotificationListeners(): void {
 	// detail rows and a link, which is exactly what that template is.
 
 	function contributionDetails(event: {
-		amountCents: number;
+		contributionCents: number;
+		fromBalanceCents: number;
 		freeHoursPerMonth: number;
 		periodEnd: string;
 		coveringFees: boolean;
 	}): NotificationEmailDetail[] {
 		const details: NotificationEmailDetail[] = [
-			{ label: 'Contribution', value: `${formatCents(event.amountCents)} / month` },
+			{ label: 'Contribution', value: `${formatCents(event.contributionCents)} / month` },
 			{ label: 'Free rehearsal hours', value: `${formatHours(event.freeHoursPerMonth)} / month` },
 			{ label: 'Next renewal', value: formatClubDay(event.periodEnd) }
 		];
+		if (event.fromBalanceCents > 0) {
+			details.push({ label: 'Paid from gift credit', value: formatCents(event.fromBalanceCents) });
+		}
 		if (event.coveringFees) {
 			details.push({ label: 'Processing fees', value: 'Covered by you — thank you' });
 		}
@@ -981,7 +985,7 @@ export function registerAllNotificationListeners(): void {
 			userId: event.userId,
 			userEmail: event.userEmail,
 			title: `Thanks for becoming a sustaining member`,
-			body: `${formatCents(event.amountCents)} per month`,
+			body: `${formatCents(event.contributionCents)} per month`,
 			href: '/member/membership',
 			email: {
 				recipientName: event.userName,
@@ -1006,12 +1010,12 @@ export function registerAllNotificationListeners(): void {
 			type: 'membership_renewal_receipt',
 			userId: event.userId,
 			userEmail: event.userEmail,
-			title: `Contribution received — ${formatCents(event.amountCents)}`,
+			title: `Contribution received — ${formatCents(event.contributionCents)}`,
 			body: 'Your monthly contribution renewed',
 			href: '/member/membership',
 			email: {
 				recipientName: event.userName,
-				subject: `Your contribution receipt — ${formatCents(event.amountCents)}`,
+				subject: `Your contribution receipt — ${formatCents(event.contributionCents)}`,
 				heading: 'Contribution received',
 				paragraphs: [
 					{
@@ -1020,6 +1024,65 @@ export function registerAllNotificationListeners(): void {
 				],
 				details: contributionDetails(event),
 				cta: { label: 'View my membership' }
+			}
+		});
+	});
+
+	// A gift is payment for a service, so neither email carries donation or tax
+	// wording (#3464). The recipient's names the gifter; the gifter's is the receipt.
+	domainEvents.on('membership.gift_received', async ({ data: event }) => {
+		const months = `${event.monthsCovered} ${event.monthsCovered === 1 ? 'month' : 'months'}`;
+		const details: NotificationEmailDetail[] = [
+			{ label: 'From', value: event.gifterName },
+			{ label: 'Amount', value: formatCents(event.amountCents) },
+			{ label: 'Covers', value: `${months} at ${formatCents(event.monthlyCents)} a month` }
+		];
+		if (event.coversUntil) {
+			details.push({ label: 'Runs until', value: formatClubDay(event.coversUntil) });
+		}
+		await dispatch({
+			type: 'membership_gift_received',
+			userId: event.recipientUserId,
+			userEmail: event.recipientEmail,
+			title: `${event.gifterName} gave you a membership gift`,
+			body: `${formatCents(event.amountCents)}, covering ${months}`,
+			href: '/member/membership',
+			email: {
+				recipientName: event.recipientName,
+				subject: `${event.gifterName} paid for your CorvMC membership`,
+				heading: 'A membership gift',
+				paragraphs: [
+					{
+						text: `${event.gifterName} paid ${formatCents(event.amountCents)} toward your membership. It covers ${months} of your monthly contribution.`
+					},
+					{
+						text: event.startsMembership
+							? 'Your sustaining membership has started, with its free rehearsal hours. It ends when the gift runs out, unless you add a card.'
+							: 'It is applied to your next contribution invoices, before your card is charged.'
+					}
+				],
+				details,
+				cta: { label: 'View my membership' }
+			}
+		});
+
+		await dispatchEmailOnly({
+			type: 'membership_gift_receipt',
+			toEmail: event.gifterEmail,
+			email: {
+				subject: `Your CorvMC membership gift for ${event.recipientName}`,
+				heading: 'Your gift has been received',
+				paragraphs: [
+					{
+						text: `Your payment of ${formatCents(event.amountCents)} for ${event.recipientName}'s membership went through. It covers ${months} of their monthly contribution.`
+					},
+					{ text: 'We have told them it came from you.' }
+				],
+				details: [
+					{ label: 'Amount', value: formatCents(event.amountCents) },
+					{ label: 'For', value: event.recipientName },
+					{ label: 'Covers', value: `${months} at ${formatCents(event.monthlyCents)} a month` }
+				]
 			}
 		});
 	});

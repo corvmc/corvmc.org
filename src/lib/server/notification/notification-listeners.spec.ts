@@ -205,6 +205,7 @@ describe('registerAllNotificationListeners', () => {
 			'volunteer.hours_rejected',
 			'membership.started',
 			'membership.renewed',
+			'membership.gift_received',
 			'membership.payment_failed',
 			'membership.cancellation_scheduled',
 			'membership.ended'
@@ -1487,6 +1488,8 @@ describe('membership notifications', () => {
 		userName: 'Ada',
 		userEmail: 'ada@test.com',
 		amountCents: 2500,
+		contributionCents: 2500,
+		fromBalanceCents: 0,
 		freeHoursPerMonth: 5,
 		periodEnd: '2026-07-01T00:00:00.000Z',
 		invoiceId: 'inv_1',
@@ -1495,6 +1498,38 @@ describe('membership notifications', () => {
 
 	beforeEach(() => {
 		registerAllNotificationListeners();
+	});
+
+	it('states the contribution, and the gift credit that paid it, on a receipt at $0.00', async () => {
+		await emit('membership.renewed', { ...paid, amountCents: 0, fromBalanceCents: 2500 });
+
+		const call = callFor('membership_renewal_receipt');
+		expect(detailText(call.email)).toContain('$25.00 / month');
+		expect(detailLabels(call.email)).toContain('Paid from gift credit');
+		expect(call.title).not.toContain('$0.00');
+	});
+
+	it('names the gifter to the recipient and mails the gifter a receipt', async () => {
+		await emit('membership.gift_received', {
+			giftId: 'g1',
+			recipientUserId: 'user-1',
+			recipientName: 'Ada',
+			recipientEmail: 'ada@test.com',
+			gifterName: 'Pat Parent',
+			gifterEmail: 'pat@test.com',
+			amountCents: 6000,
+			monthlyCents: 1000,
+			monthsCovered: 6,
+			startsMembership: true,
+			coversUntil: '2027-06-08T12:00:00.000Z'
+		});
+
+		const call = callFor('membership_gift_received');
+		expect(call.userId).toBe('user-1');
+		expect(call.email.details).toContainEqual({ label: 'From', value: 'Pat Parent' });
+		expect(mockDispatchEmailOnly).toHaveBeenCalledWith(
+			expect.objectContaining({ type: 'membership_gift_receipt', toEmail: 'pat@test.com' })
+		);
 	});
 
 	function callFor(type: string) {

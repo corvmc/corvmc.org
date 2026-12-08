@@ -9,3 +9,5 @@ export { default as CreditBalanceCard } from './CreditBalanceCard.svelte';
 export { default as CancelledBanner } from './CancelledBanner.svelte';
 export { default as PaymentMethodsCard } from './PaymentMethodsCard.svelte';
 export { default as InvoiceHistoryCard } from './InvoiceHistoryCard.svelte';
+export { default as GiftLinkCard } from './GiftLinkCard.svelte';
+export { default as GiftsReceivedCard } from './GiftsReceivedCard.svelte';

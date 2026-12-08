@@ -94,6 +94,7 @@ export const auditActions = [
 	'event.tickets_comped',
 	'event.door_cash_sale',
 	'music_purchase.refunded',
+	'membership_gift.refunded',
 	'production.expense_removed',
 	'classified.visibility_changed',
 	'suggestion.visibility_changed',
@@ -439,6 +440,8 @@ export interface AuditDetailsByAction {
 	'event.door_cash_sale': { purchaseId: string; quantity: number; amountCents: number };
 	/** The subject is the band. Stripe reversed the band's share and CMC's fee. */
 	'music_purchase.refunded': { purchaseId: string; releaseTitle: string; amountCents: number };
+	/** The subject is the recipient. The gifter's charge is refunded and the unspent credit taken back. */
+	'membership_gift.refunded': { giftId: string; gifterName: string; amountCents: number };
 	/** A cost-sheet line, as it was. A settled one is reversed in the ledger. */
 	'production.expense_removed': {
 		eventId: string | null;

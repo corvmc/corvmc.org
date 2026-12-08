@@ -118,6 +118,17 @@ export const NOTIFICATION_TYPES: NotificationTypeDef[] = [
 		defaults: { email: true, inApp: true, sms: false }
 	},
 	{
+		key: 'membership_gift_received',
+		category: 'membership',
+		inAppDelivery: 'immediate',
+		label: 'Membership gift',
+		description: 'When someone pays toward your membership, and who it was',
+		defaults: { email: true, inApp: true, sms: false },
+		// It names who paid and starts a membership the member did not ask for, so
+		// it is the member's record of both.
+		mandatory: true
+	},
+	{
 		key: 'membership_payment_failed',
 		category: 'membership',
 		inAppDelivery: 'immediate',

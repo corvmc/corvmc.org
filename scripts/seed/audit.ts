@@ -253,6 +253,12 @@ export async function seedAuditLog(
 			details: { purchaseId: 'seed-music-refund', releaseTitle: 'Marys Peak', amountCents: 1000 }
 		},
 		{
+			daysAgo: 44,
+			action: 'membership_gift.refunded',
+			subject: { type: 'user', id: 'seed-sus-lapsed', label: 'Rowan Petrakis' },
+			details: { giftId: 'seed-gift-refunded', gifterName: 'Gifter 4', amountCents: 1500 }
+		},
+		{
 			daysAgo: 3,
 			action: 'band.member_removed',
 			subject: { type: 'band', id: 'seed-removed-member-band', label: 'Sour Cherry' },

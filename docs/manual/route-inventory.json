@@ -164,6 +164,14 @@
 		"panel": "public"
 	},
 	{
+		"route": "/gift/[token]",
+		"panel": "public"
+	},
+	{
+		"route": "/gift/thanks",
+		"panel": "public"
+	},
+	{
 		"route": "/groups",
 		"panel": "public"
 	},
@@ -733,6 +741,10 @@
 	},
 	{
 		"route": "/staff/system/transactions/credits",
+		"panel": "staff"
+	},
+	{
+		"route": "/staff/system/transactions/gifts",
 		"panel": "staff"
 	},
 	{

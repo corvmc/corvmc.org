@@ -173,6 +173,9 @@ export async function handleInvoicePaid(invoice: Stripe.Invoice): Promise<void> 
 		userName: member.name,
 		userEmail: member.email,
 		amountCents: invoice.amount_paid ?? 0,
+		contributionCents: contributionLine.amount ?? 0,
+		// A negative balance is credit, so what the invoice drew down is the rise.
+		fromBalanceCents: Math.max(0, (invoice.ending_balance ?? 0) - (invoice.starting_balance ?? 0)),
 		// hoursPerReset is credits (30-min blocks); the bus carries hours.
 		freeHoursPerMonth: subscription.hoursPerReset / 2,
 		periodEnd: nextReset,
