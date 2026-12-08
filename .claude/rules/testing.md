@@ -86,6 +86,12 @@ test that asserts nothing fails.
   the file total, not the test total** — this shape went unnoticed across several PRs, and it reads
   as flake rather than as a collision because the run is red with nothing red in it.
 
+- **Browser specs wait on the signal, not a clock.** After setting `scrollLeft` or the like,
+  await the event (`scrollend`, not `scroll`, which fires mid-scroll) and `tick()`, then assert. `expect.poll` and `expect.element` get
+  10 s from `test.expect.poll` in `vite.config.ts` (the 1 s default lost to parallel load, #3502);
+  do not set a per-call timeout to paper over a spec that has no signal to wait on. A spec that
+  measures layout first awaits `document.fonts.ready`: the web fonts land after first layout and
+  move every width.
 - **Repeated `--project` flags intersect**: two of them match no tests and exit 0. Run each singly.
 - **Never pipe a gate into `tail`**: the exit status becomes `tail`'s.
 - **A CI red that starts near 00:00 UTC is a date bug**, not a flake. Vitest's unhandled errors

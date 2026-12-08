@@ -170,7 +170,11 @@ export default defineConfig({
 	},
 	test: {
 		expect: {
-			requireAssertions: true
+			requireAssertions: true,
+			// `expect.poll` and browser `expect.element` default to 1 s, which a
+			// browser page starved by parallel specs overruns while still on its way
+			// to the right answer (#3502). A poll that passes returns at once.
+			poll: { timeout: 10_000 }
 		},
 		// CI gets a runner to itself and should use all of it. A developer machine
 		// often carries several worktrees running their suites at once, and the
