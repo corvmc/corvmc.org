@@ -622,6 +622,13 @@ build and fails on a gzipped size over `WORKER_GZIP_BUDGET_KB` or a package in
 - `await import()` defers evaluation, not download or parse, because wrangler inlines it into the
   one script.
 - Not lazy import() alone, because wrangler inlines it into one script (#3451).
+- Cold starts are tagged, not timed. `handleIsolate` (`hooks.server.ts`) sets `worker.cold_start`,
+  `worker.isolate_requests`, `worker.isolate_age_ms`, `cf.colo`, `cf.client_tcp_rtt` and
+  `cf.http_protocol` on the `http.server` span, and sends `Server-Timing: cold;desc="1"|"0"` and
+  `rtt;dur=` so a browser navigation entry can split cold from warm. The span opens inside the
+  handle, after script load and top-level evaluation, and the Workers clock advances only on I/O, so
+  neither shows in span durations: compare browser TTFB grouped by `worker.cold_start`, and take
+  CPU from Cloudflare's `cpuTime`.
 
 ## Migration status
 
