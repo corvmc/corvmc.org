@@ -146,9 +146,6 @@ export const production = sqliteTable(
 		 */
 		actsWanted: integer('acts_wanted'),
 
-		billingNotes: text('billing_notes'),
-		/** Green room, food, parking — what the advance promised. */
-		hospitalityNotes: text('hospitality_notes'),
 		/** Staff-only. Never shown to an act. */
 		internalNotes: text('internal_notes'),
 
