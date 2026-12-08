@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import type { RiderDocState } from '#lib/config.js';
 import { bandSetupSteps, bandTodos, bandUpcoming, type TodoInput } from './band-dashboard';
 
 const at = (iso: string) => new Date(iso);
@@ -7,7 +8,8 @@ const none: TodoInput = {
 	unpaid: [],
 	unreadEnquiries: 0,
 	invitees: [],
-	drafts: []
+	drafts: [],
+	riderAsks: []
 };
 
 describe('bandTodos', () => {
@@ -50,7 +52,8 @@ describe('bandTodos', () => {
 			unpaid: [{ id: 'r1', startsAt: at('2026-12-01T18:00:00Z'), cashDueCents: 3000 }],
 			unreadEnquiries: 1,
 			invitees: ['Ada'],
-			drafts: [{ id: 'e1', title: 'House show', startsAt: at('2026-11-25T03:00:00Z') }]
+			drafts: [{ id: 'e1', title: 'House show', startsAt: at('2026-11-25T03:00:00Z') }],
+			riderAsks: []
 		});
 		expect(items.map((i) => i.kind)).toEqual([
 			'event-draft',
@@ -58,6 +61,58 @@ describe('bandTodos', () => {
 			'enquiries-unread',
 			'invites-pending'
 		]);
+	});
+});
+
+describe('bandTodos rider documents', () => {
+	const ask = {
+		eventId: 'e1',
+		title: 'Harvest Show',
+		startsAt: at('2026-12-20T03:00:00Z'),
+		dueAt: null
+	};
+	const docs = (inputList: RiderDocState, stagePlot: RiderDocState, details: RiderDocState) => ({
+		inputList,
+		stagePlot,
+		details
+	});
+
+	it('adds one to-do per unfinished document, each to its own tab', () => {
+		const items = bandTodos({
+			...none,
+			riderAsks: [{ ...ask, documents: docs('done', 'started', 'missing') }]
+		});
+		expect(items.map((i) => [i.id, i.href])).toEqual([
+			['rider-doc:e1:stagePlot', '/band/saltmarsh/rider?tab=stage-plot'],
+			['rider-doc:e1:details', '/band/saltmarsh/rider?tab=details']
+		]);
+		expect(items.every((i) => i.kind === 'rider-doc' && i.detail === 'Harvest Show')).toBe(true);
+	});
+
+	it('sends the input list to the rider page without a tab', () => {
+		const [item] = bandTodos({
+			...none,
+			riderAsks: [{ ...ask, documents: docs('missing', 'done', 'done') }]
+		});
+		expect(item.href).toBe('/band/saltmarsh/rider');
+	});
+
+	it('adds nothing once every document is done', () => {
+		expect(
+			bandTodos({ ...none, riderAsks: [{ ...ask, documents: docs('done', 'done', 'done') }] })
+		).toEqual([]);
+	});
+
+	it("is due on the ask's date, else when the show starts", () => {
+		const due = at('2026-12-10T00:00:00Z');
+		const items = bandTodos({
+			...none,
+			riderAsks: [
+				{ ...ask, eventId: 'e1', dueAt: due, documents: docs('missing', 'done', 'done') },
+				{ ...ask, eventId: 'e2', documents: docs('missing', 'done', 'done') }
+			]
+		});
+		expect(items.map((i) => i.dueAt)).toEqual([due, ask.startsAt]);
 	});
 });
 

@@ -1,5 +1,8 @@
 import { resolve } from '$app/paths';
 import { formatCents } from '#lib/utils/format.js';
+import { withQuery } from '#lib/utils/with-query.js';
+import { riderDocumentKeys, riderDocumentLabels, riderDocumentSlugs } from '#lib/config.js';
+import type { RiderDocKey, RiderDocState } from '#lib/config.js';
 import type { BandSetupStep, BandTodo, BandUpcomingItem } from '#lib/types/band-dashboard.js';
 
 /**
@@ -18,6 +21,16 @@ export interface TodoInput {
 	invitees: string[];
 	/** Upcoming events the band owns that are still drafts. Owner and admin only. */
 	drafts: { id: string; title: string; startsAt: Date }[];
+	/** Staff asks for the tech rider, with how far along each document is. */
+	riderAsks: RiderAskInput[];
+}
+
+export interface RiderAskInput {
+	eventId: string;
+	title: string;
+	startsAt: Date;
+	dueAt: Date | null;
+	documents: Record<RiderDocKey, RiderDocState>;
 }
 
 /** Dated rows first, soonest wins; then the undated ones in the order built. */
@@ -47,6 +60,23 @@ export function bandTodos(input: TodoInput): BandTodo[] {
 			label: 'Edit event',
 			dueAt: e.startsAt
 		});
+	}
+
+	// One per unfinished document, so each links to the tab that finishes it.
+	for (const ask of input.riderAsks) {
+		for (const key of riderDocumentKeys) {
+			if (ask.documents[key] === 'done') continue;
+			const tab = key === 'inputList' ? '' : `tab=${riderDocumentSlugs[key]}`;
+			items.push({
+				id: `rider-doc:${ask.eventId}:${key}`,
+				kind: 'rider-doc',
+				title: riderDocumentLabels[key],
+				detail: ask.title,
+				href: withQuery(resolve('/band/[slug]/rider', { slug }), tab),
+				label: 'Open rider',
+				dueAt: ask.dueAt ?? ask.startsAt
+			});
+		}
 	}
 
 	if (input.unreadEnquiries > 0) {
