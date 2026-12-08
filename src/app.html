@@ -9,12 +9,15 @@
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<script>
 			// Browsers refuse fetch() against a URL with userinfo, which fails every remote call.
-			if (location.username || location.password) {
+			// Location has no username or password, so read them off a URL.
+			(function () {
 				var u = new URL(location.href);
+				if (!u.username && !u.password) return;
 				u.username = u.password = '';
 				history.replaceState(history.state, '', u.href);
-				if (location.username || location.password) location.replace(u.href);
-			}
+				var after = new URL(location.href);
+				if (after.username || after.password) location.replace(u.href);
+			})();
 		</script>
 		%sveltekit.head%
 	</head>

@@ -15,7 +15,10 @@ test('a URL with credentials is cleaned and the app hydrates', async ({ page, ba
 	await page.goto(url.href);
 	await expect(page.locator('html[data-hydrated]')).toBeAttached();
 
-	const userinfo = await page.evaluate(() => location.username + location.password);
+	const userinfo = await page.evaluate(() => {
+		const u = new URL(location.href);
+		return u.username + u.password;
+	});
 	expect(userinfo).toBe('');
 	const status = await page.evaluate(async () => (await fetch(location.href)).status);
 	expect(status).toBe(200);

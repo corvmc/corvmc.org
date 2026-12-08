@@ -12,13 +12,8 @@ const body = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
 function run(href: string, replaceStateClears = true) {
 	let current = new URL(href);
 	const calls: string[] = [];
+	// Location itself has no username or password, only href and replace.
 	const location = {
-		get username() {
-			return current.username;
-		},
-		get password() {
-			return current.password;
-		},
 		get href() {
 			return current.href;
 		},
