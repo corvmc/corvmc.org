@@ -2506,7 +2506,9 @@ export const capabilities = {
 	music: ['read', 'moderate'],
 	help: ['read', 'manage'],
 	// The public local resources directory: categories and listings.
-	localResource: ['manage']
+	localResource: ['manage'],
+	// Staff view of event posters and band press-kit media, kept after removal.
+	media: ['manage']
 } as const;
 
 export type Capabilities = typeof capabilities;
@@ -2719,7 +2721,9 @@ export const positions: Record<Position, Grants> = {
 		music: ['read', 'moderate'],
 		inbox: ['read', 'reply', 'assign', 'dispose'],
 		user: ['list', 'read', 'deactivate'],
-		incident: ['read']
+		incident: ['read'],
+		// A takedown of member content includes its images.
+		media: ['manage']
 	},
 	treasurer: {
 		finance: ['read', 'refund'],
