@@ -121,7 +121,8 @@ describe('registerListeners', () => {
 		// The last two are the payment cache (#824) and the financial record
 		// (#825), last on purpose: the five above have already given the buyer
 		// what they paid for by the time either runs.
-		expect(registeredHandlers['checkout.completed'].length).toBe(7);
+		// A membership gift (#3464) is the eighth, before the cache and the record.
+		expect(registeredHandlers['checkout.completed'].length).toBe(8);
 	});
 
 	it('registers the audit log listeners', async () => {
