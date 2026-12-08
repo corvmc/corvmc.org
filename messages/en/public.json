@@ -602,5 +602,17 @@
 	"public_act_token_terms_label": "Terms",
 	"public_act_token_show_contact_label": "Contact",
 	"public_act_token_paid_label": "Paid",
-	"public_act_token_paid_text": "{amount} on {date}"
+	"public_act_token_paid_text": "{amount} on {date}",
+	"public_gift_token_title": "Gift a membership",
+	"public_gift_token_intro_text": "Your gift pays {recipientName}'s monthly membership contribution, one month at a time.",
+	"public_gift_token_name_label": "Your name",
+	"public_gift_token_name_body": "{recipientName} sees this name.",
+	"public_gift_token_email_label": "Your email",
+	"public_gift_token_email_body": "We send your receipt here.",
+	"public_gift_token_amount_label": "Amount",
+	"public_gift_token_amount_body": "{monthly} covers one month. Gifts are in whole dollars, up to {max}.",
+	"public_gift_token_submit_label": "Continue to payment",
+	"public_gift_thanks_title": "Thank you",
+	"public_gift_thanks_body": "Your payment is being confirmed and a receipt is on its way.",
+	"public_gift_thanks_home_label": "Back to home"
 }
