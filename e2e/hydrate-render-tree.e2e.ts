@@ -4,9 +4,9 @@ import { SEED_STAFF_EMAIL, SEED_STAFF_PASSWORD } from './fixtures/seed-staff-use
 
 /**
  * Pages that start a remote query on hydration died on every hard load with
- * "Cannot read properties of undefined (reading 'child')" until the kit patch
- * in `patches/` committed the render tree before mounting (#2414). Delete the
- * patch only when this passes without it.
+ * "Cannot read properties of undefined (reading 'child')" until svelte
+ * 5.58.1 committed the state hydration ran with (#2414). We carried a kit
+ * `flushSync` patch until then; if this fails, that patch is the fix.
  */
 for (const path of ['/staff/reservations', '/staff/reports/volunteering']) {
 	test(`${path} hydrates on a hard load`, async ({ page }) => {

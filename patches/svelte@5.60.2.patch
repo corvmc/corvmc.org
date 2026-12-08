@@ -1,0 +1,26 @@
+diff --git a/src/internal/client/dom/blocks/each.js b/src/internal/client/dom/blocks/each.js
+index fd5c57df2bcbfed5c7b6fe6c060945d70e81d9e6..1572d8fcac3d024b7d4c970523aeed59ba85ccd9 100644
+--- a/src/internal/client/dom/blocks/each.js
++++ b/src/internal/client/dom/blocks/each.js
+@@ -262,6 +262,11 @@ export function each(node, flags, get_collection, get_key, render_fn, fallback_f
+ 			: /** @type {Text} */ (append_child(parent_node, create_anchor()));
+ 	}
+ 
++	// The block's own `[` / `[!` comment, as `if` reads it. Under `$.async`,
++	// `node` is the async wrapper's comment, whose `[` read as "not else" and
++	// re-rendered every empty list's fallback the server had already sent.
++	var marker = hydrating ? hydrate_node : null;
++
+ 	if (hydrating) {
+ 		hydrate_next();
+ 	}
+@@ -385,7 +390,8 @@ export function each(node, flags, get_collection, get_key, render_fn, fallback_f
+ 		let mismatch = false;
+ 
+ 		if (hydrating) {
+-			var is_else = read_hydration_instruction(anchor) === HYDRATION_START_ELSE;
++			var is_else =
++				read_hydration_instruction(/** @type {TemplateNode} */ (marker)) === HYDRATION_START_ELSE;
+ 
+ 			if (is_else !== (length === 0)) {
+ 				// hydration mismatch — remove the server-rendered DOM and start over

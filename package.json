@@ -70,7 +70,7 @@
 		"@inlang/plugin-message-format": "^4.6.1",
 		"@playwright/test": "^1.65.1",
 		"@sveltejs/adapter-cloudflare": "^8.0.2",
-		"@sveltejs/kit": "^3.2.0",
+		"@sveltejs/kit": "^3.5.1",
 		"@sveltejs/load-config": "^0.2.2",
 		"@sveltejs/vite-plugin-svelte": "^7.3.2",
 		"@tailwindcss/forms": "^0.5.11",
@@ -99,7 +99,7 @@
 		"prettier": "^3.10.1",
 		"prettier-plugin-svelte": "^4.2.0",
 		"prettier-plugin-tailwindcss": "^0.8.1",
-		"svelte": "^5.57.3",
+		"svelte": "^5.60.2",
 		"svelte-check": "^4.7.8",
 		"tailwindcss": "^4.3.5",
 		"tsx": "^4.23.15",
@@ -176,8 +176,8 @@
 		},
 		"patchedDependencies": {
 			"yargs@17.7.2": "patches/yargs@17.7.2.patch",
-			"svelte@5.57.3": "patches/svelte@5.57.3.patch",
-			"@sveltejs/kit@3.2.0": "patches/@sveltejs__kit@3.2.0.patch"
+			"@sveltejs/kit@3.5.1": "patches/@sveltejs__kit@3.5.1.patch",
+			"svelte@5.60.2": "patches/svelte@5.60.2.patch"
 		}
 	}
 }

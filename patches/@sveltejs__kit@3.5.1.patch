@@ -1,29 +1,3 @@
-diff --git a/src/runtime/client/client.js b/src/runtime/client/client.js
-index 5e491ae8cc9e1ad26720ae492f8a77d32765fe8e..e791aaaf4fa54cd3668a7fa1f23ddfb9e7d6c99f 100644
---- a/src/runtime/client/client.js
-+++ b/src/runtime/client/client.js
-@@ -7,7 +7,7 @@
- /** @import { Query } from './remote-functions/query/instance.svelte.js' */
- /** @import { LiveQuery } from './remote-functions/query-live/instance.svelte.js' */
- import { DEV } from 'esm-env';
--import { settled, tick, fork, onMount, hydrate, mount } from 'svelte';
-+import { settled, tick, fork, onMount, hydrate, mount, flushSync } from 'svelte';
- import { HttpError, Redirect, SvelteKitError, HandledHttpError } from '@sveltejs/kit/internal';
- import { decode_pathname, strip_hash, make_trackable, normalize_path } from '../../utils/url.js';
- import { dev_fetch, initial_fetch, lock_fetch, subsequent_fetch, unlock_fetch } from './fetcher.js';
-@@ -904,7 +904,11 @@ async function initialize(result, target, should_hydrate) {
- 		if (style) style.remove();
- 	}
- 
--	apply_navigation_result(result);
-+	// Committed before mounting: under experimental async, a batch still pending
-+	// when a boundary's contents first render reverts this write for them, so the
-+	// render tree's `child` reads undefined and Root throws. Hydration keeps the
-+	// batch open for as long as any top-level await is outstanding.
-+	flushSync(() => apply_navigation_result(result));
- 
- 	// TODO treeshake `hydrate` in csr mode
- 	const render = should_hydrate ? hydrate : mount;
 diff --git a/src/runtime/client/remote-functions/query/index.js b/src/runtime/client/remote-functions/query/index.js
 index 0d7f881de79289e49c4696689c99d3212504542f..c9d3fb9881b6ab38e507202ae26ab3873ff3baac 100644
 --- a/src/runtime/client/remote-functions/query/index.js
@@ -99,10 +73,10 @@ index b3dbd5a2c2927c8a69ca90d3184cddce01eaab30..4c39fa7f095928a8c99596564174481a
  							}
  
 diff --git a/src/runtime/client/remote-functions/shared.svelte.js b/src/runtime/client/remote-functions/shared.svelte.js
-index 354da4230d10cd430079f38fb226b2432edbac08..fb6eac6b674871397eed3ee15bda6b07d5f36b63 100644
+index 36958be35a7c6c865c0c2b45e9c529ee1351ce42..0d407902123198dd07bf32c87a7dd583588527f5 100644
 --- a/src/runtime/client/remote-functions/shared.svelte.js
 +++ b/src/runtime/client/remote-functions/shared.svelte.js
-@@ -15,6 +15,8 @@ export const QUERY_FUNCTION_ID = Symbol('sveltekit.query_function_id');
+@@ -17,6 +17,8 @@ export const QUERY_FUNCTION_ID = Symbol('sveltekit.query_function_id');
  export const QUERY_OVERRIDE_KEY = Symbol('sveltekit.query_override_key');
  /** Indicates a query instance */
  export const QUERY_RESOURCE_KEY = Symbol('sveltekit.query_resource_key');
