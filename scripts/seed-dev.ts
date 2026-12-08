@@ -118,6 +118,7 @@ import { seedRiders } from './seed/rider';
 import { seedPacking } from './seed/packing';
 import { seedBandTicketSale } from './seed/band-ticket-sale';
 import { seedDoorSales } from './seed/door-sales';
+import { seedMembershipGifts } from './seed/membership-gifts';
 import { seedEventRecaps } from './seed/event-recaps';
 import { seedMarket } from './seed/market';
 import { seedVendorHost } from './seed/vendor-host';
@@ -349,6 +350,8 @@ async function main() {
 	const bandSale = await seedBandTicketSale();
 	// After the volunteer personas: the active one works tonight's door shift.
 	const doorSales = await seedDoorSales(adminUser.id, 'seed-vol-active');
+	// After the sustaining personas: a link per recipient and gifts on each (#3464).
+	const membershipGifts = await seedMembershipGifts();
 	// After orientation and groups: the member-wide roll reads both.
 	const ballots = await seedBallots(groups, adminUser);
 	// After every seeder that writes shifts: a task with both an assignee and a shift (#2518).
@@ -480,6 +483,9 @@ async function main() {
 	);
 	console.log(`  ${personas.users} volunteer demo personas`);
 	console.log(`  ${sustainingPersonas.users} sustaining demo personas`);
+	console.log(
+		`  ${membershipGifts.links} membership gift links, ${membershipGifts.gifts} gifts (pending, paid, paid with a subscription, refunded)`
+	);
 	console.log(`  ${bannedPersona.users} banned persona (banned@, cannot sign in)`);
 	console.log(
 		`  ${feeGatePersonas.users} outstanding-fee personas (fees-one@ and fees-two@ refused; counting from ${feeGatePersonas.cutoff})`
