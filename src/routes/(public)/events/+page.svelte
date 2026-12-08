@@ -111,8 +111,10 @@
 		<!-- Its own container: this page does not use `PageContent` (#1036). -->
 		<div class="@container mb-14">
 			<div class="grid-gallery gap-8">
-				{#each upcoming as evt (evt.id)}
+				{#each upcoming as evt, i (evt.id)}
 					<PosterCard
+						priority={i === 0}
+						sizes="(max-width: 639px) 90vw, (max-width: 1023px) 45vw, 320px"
 						href="/events/{evt.id}"
 						title={evt.title}
 						posterUrl={evt.posterUrl}

@@ -108,7 +108,9 @@ export const auditActions = [
 	'closure.deleted',
 	'audience.subscriber_removed',
 	'band.member_removed',
-	'gift.recorded'
+	'gift.recorded',
+	'media.restored',
+	'media.removed'
 ] as const;
 export type AuditAction = (typeof auditActions)[number];
 
@@ -477,7 +479,13 @@ export interface AuditDetailsByAction {
 		occurredOn: string;
 		projectId: string | null;
 	};
+	/** `replacedMediaId` is the file the slot held; staff restored over it, and it is kept. */
+	'media.restored': MediaAuditDetails & { replacedMediaId: string | null };
+	'media.removed': MediaAuditDetails;
 }
+
+/** The subject is the event, band or member the file belongs to; its label is that name. */
+type MediaAuditDetails = { mediaId: string; slot: string; filename: string | null };
 
 /** Mirrors `contractorJobStatuses` in `$lib/config`, which the schema cannot import by alias. */
 type ContractorJobStatus = 'asked' | 'declined' | 'booked' | 'completed' | 'cancelled' | 'no_show';

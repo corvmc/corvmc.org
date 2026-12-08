@@ -652,6 +652,10 @@
 		"panel": "staff"
 	},
 	{
+		"route": "/staff/media",
+		"panel": "staff"
+	},
+	{
 		"route": "/staff/members",
 		"panel": "staff"
 	},

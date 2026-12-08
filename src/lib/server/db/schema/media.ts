@@ -38,6 +38,21 @@ export const mediaSlots = [
 ] as const;
 export type MediaSlot = (typeof mediaSlots)[number];
 
+/**
+ * Slots a parent fills with one image, so restoring into a filled one replaces
+ * it. `gallery` is the only slot that holds several; the private-bucket slots
+ * are never restored from the staff page.
+ */
+export const singleImageSlots: readonly MediaSlot[] = [
+	'poster',
+	'avatar',
+	'cover',
+	'logo',
+	'hero',
+	'rider',
+	'stage_plot'
+];
+
 // ---------------------------------------------------------------------------
 // Tables
 // ---------------------------------------------------------------------------
@@ -159,3 +174,39 @@ export const mediaAttachment = sqliteTable(
 );
 
 export type MediaAttachment = typeof mediaAttachment.$inferSelect;
+
+/**
+ * One row per usage dropped by `detach` or `detachSlot`: what held the file and
+ * where. The sweep keeps a file for `MEDIA_RETENTION_MS` after its newest
+ * removal, and the row is what a later restore re-attaches from.
+ */
+export const mediaRemoval = sqliteTable(
+	'media_removal',
+	{
+		id: text('id')
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+
+		mediaId: text('media_id')
+			.notNull()
+			.references(() => media.id, { onDelete: 'cascade' }),
+
+		attachableType: text('attachable_type', { enum: attachableTypes }).notNull(),
+		attachableId: text('attachable_id').notNull(),
+		slot: text('slot', { enum: mediaSlots }).notNull(),
+		sortOrder: integer('sort_order').notNull().default(0),
+
+		removedAt: integer('removed_at', { mode: 'timestamp' })
+			.notNull()
+			.default(sql`(unixepoch())`),
+		removedByUserId: text('removed_by_user_id').references(() => user.id, {
+			onDelete: 'set null'
+		})
+	},
+	(t) => [
+		index('idx_media_removal_media').on(t.mediaId),
+		index('idx_media_removal_removed_at').on(t.removedAt)
+	]
+);
+
+export type MediaRemoval = typeof mediaRemoval.$inferSelect;

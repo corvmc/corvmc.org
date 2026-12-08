@@ -321,6 +321,7 @@ describe('route coverage', () => {
 		'/staff/help',
 		'/staff/help/create', // the create flow for Help Articles
 		'/staff/local-resources',
+		'/staff/media', // a Content panel page (#3319)
 		'/staff/marketing/campaigns/new', // the create flow for Campaigns
 		'/staff/inventory/locations', // reached from Gear and Supplies, beside Categories
 		'/staff/inventory/intake', // a session started from Gear or Supplies, not a list (#1838)
@@ -591,8 +592,8 @@ describe('the System panel (#2763)', () => {
 describe('the Content panel (#3119)', () => {
 	const contentPages = staffPageRoutes().filter((r) => inContentPanel(concrete(r)));
 
-	it('holds Help articles and Local resources', () => {
-		expect(contentNavItems.map((i) => i.key)).toEqual(['help', 'local-resources']);
+	it('holds Help articles, Local resources and Media', () => {
+		expect(contentNavItems.map((i) => i.key)).toEqual(['help', 'local-resources', 'media']);
 	});
 
 	it('gates every row on a real capability someone holds', () => {

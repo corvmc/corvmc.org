@@ -31,7 +31,7 @@
 		isPast?: boolean;
 		isSoldOut?: boolean;
 		isStatic?: boolean;
-		/** The likely LCP image: fetched at high priority. One per page, passed by the page. */
+		/** The likely LCP image: fetched at high priority. One per page, passed by the page; every other poster loads lazily. */
 		priority?: boolean;
 		/** Overrides the poster preset's `sizes` where the page's grid differs from it. */
 		sizes?: string;
@@ -100,6 +100,7 @@
 					width="425"
 					height="550"
 					fetchpriority={priority ? 'high' : undefined}
+					loading={priority ? undefined : 'lazy'}
 					alt={title}
 				/>
 			{:else}
@@ -141,6 +142,7 @@
 						width="425"
 						height="550"
 						fetchpriority={priority ? 'high' : undefined}
+						loading={priority ? undefined : 'lazy'}
 						alt={title}
 					/>
 				{:else}
@@ -181,6 +183,7 @@
 						width="425"
 						height="550"
 						fetchpriority={priority ? 'high' : undefined}
+						loading={priority ? undefined : 'lazy'}
 						alt={title}
 					/>
 				{:else}

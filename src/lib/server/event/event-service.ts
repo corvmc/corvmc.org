@@ -3046,13 +3046,17 @@ export async function closeBandTicketSale(eventId: string, bandId: string): Prom
 }
 
 /** Remove a gig's poster. Owner-only, like every other edit. */
-export async function clearBandEventPoster(eventId: string, bandId: string): Promise<void> {
+export async function clearBandEventPoster(
+	eventId: string,
+	bandId: string,
+	removedByUserId?: string
+): Promise<void> {
 	const existing = await getById(eventId);
 	if (!existing) throw new EventNotFoundError();
 	if (existing.groupId !== bandId) throw new Error('Event does not belong to this band');
 	if (!existing.posterKey) return;
 
-	await detachSlot('event_listing', eventId, 'poster');
+	await detachSlot('event_listing', eventId, 'poster', removedByUserId);
 	await db.update(eventListing).set({ updatedAt: new Date() }).where(eq(eventListing.id, eventId));
 }
 

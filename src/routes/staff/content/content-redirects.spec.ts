@@ -30,7 +30,8 @@ beforeEach(() => {
 describe('/staff/content', () => {
 	it.each([
 		[['help.read', 'localResource.manage'], '/staff/help'],
-		[['localResource.manage'], '/staff/local-resources']
+		[['localResource.manage'], '/staff/local-resources'],
+		[['media.manage'], '/staff/media']
 	])('sends a staffer holding %j to %s', async (caps, location) => {
 		held = caps;
 		expect(await thrown(() => content.load(at('/staff/content')))).toMatchObject({

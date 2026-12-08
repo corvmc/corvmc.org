@@ -56,7 +56,15 @@ FORMATTABLE=$(git diff --name-only --diff-filter=ACMR "$BASE"...HEAD -- \
 # code, so a catalog key ending in `_body` passed here and failed the unit shard (#3435).
 MESSAGES=$(git diff --name-only --diff-filter=ACMR "$BASE"...HEAD -- 'messages/*.json' 'messages/**/*.json')
 
-if [ -z "$CODE" ] && [ -z "$FORMATTABLE" ] && [ -z "$TOOLING" ] && [ -z "$MESSAGES" ]; then
+# Inputs of CI's "Docs integrity" job (`check-docs-drift.mjs --ci`): the docs tree, help
+# articles, the seeded static slugs, the checker itself and the code its symbol check reads.
+# Deletions count: removing a doc leaves a dangling index link.
+DOCS=$(git diff --name-only "$BASE"...HEAD -- \
+	docs src/content/help scripts/docs scripts/seed-dev.ts \
+	'src/*.ts' 'src/*.js' 'src/*.mjs' 'src/*.svelte' 'src/*.sql' \
+	'scripts/*.ts' 'scripts/*.js' 'scripts/*.mjs' 'scripts/*.sql' 'migrations/*.sql')
+
+if [ -z "$CODE" ] && [ -z "$FORMATTABLE" ] && [ -z "$TOOLING" ] && [ -z "$MESSAGES" ] && [ -z "$DOCS" ]; then
 	echo "No changed files to lint"
 	exit 0
 fi
@@ -96,4 +104,11 @@ if [ -n "$MESSAGES" ]; then
 	echo "$MESSAGES" | sed 's/^/  /'
 	# The two specs that fail CI on a catalog edit. Together ~15s, so only on a catalog change.
 	vitest --run --project=server scripts/message-copy.spec.ts scripts/message-key-roles.spec.ts
+fi
+
+if [ -n "$DOCS" ]; then
+	echo "Docs inputs changed, checking docs integrity:"
+	# Same command as CI's "Docs integrity" job: route drift is informational there, so it is here.
+	# Plain node, about a second.
+	node scripts/docs/check-docs-drift.mjs --ci
 fi

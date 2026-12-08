@@ -203,7 +203,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 
 export const DELETE: RequestHandler = async ({ params, url }) => {
 	const bandId = params.id;
-	await requireGroupRole({ id: bandId }, 'admin');
+	const { user } = await requireGroupRole({ id: bandId }, 'admin');
 
 	const mediaId = url.searchParams.get('mediaId');
 	if (!mediaId) throw error(400, 'Missing mediaId query parameter');
@@ -227,7 +227,7 @@ export const DELETE: RequestHandler = async ({ params, url }) => {
 	// Detach only. Nothing here deletes the R2 object: another band, or another
 	// slot, may still point at it, and only `/api/cron/sweep-media` can see the
 	// whole reference graph. See docs/architecture/domain-model.md#already-unified-references.
-	await detach(row.id);
+	await detach(row.id, user.id);
 
 	return Response.json({ success: true });
 };

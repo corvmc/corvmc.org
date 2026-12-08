@@ -43,6 +43,7 @@
 		IconAlertTriangle,
 		IconHelp,
 		IconMapPin,
+		IconPhoto,
 		IconTicket
 	} from '@tabler/icons-svelte';
 	import { getStaffLayout, requireLayoutSession } from '#lib/remote/layout.remote.js';
@@ -143,6 +144,7 @@
 		outreach: IconMail,
 		content: IconBook,
 		'local-resources': IconMapPin,
+		media: IconPhoto,
 		reports: IconReportAnalytics,
 		payments: IconCash,
 		contacts: IconAddressBook,

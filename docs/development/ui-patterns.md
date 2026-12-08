@@ -151,7 +151,7 @@ the queue of work, and each item on it links to the page where the work is done.
 - **A module's settings live on its row**, behind a Settings button in its header, or a view such
   as Inbox's Channels. The System panel (`/staff/system`) has its own sidebar and holds only what
   spans modules: organization, features, access, transactions and the audit log. The Content
-  panel (`/staff/help`, `/staff/local-resources`) works the same way, with one row per page.
+  panel (`/staff/help`, `/staff/local-resources`, `/staff/media`) works the same way, with one row per page.
   Not a Settings tab bar, because it cannot hold Access and the audit log at the width they
   need, and it kept module settings where the module's staff do not look (#2763).
 - **A moved page keeps its old URL as a redirect**, with a spec that names it.
@@ -1873,7 +1873,7 @@ a draft or a staff-only record makes the question moot.
 - Buttons are `<Button variant size>` — never a raw `<button class="btn …">` or a `class="btn-ghost btn-sm"` string. The same goes for `Action`, `SubmitButton` and the `*Action` wrappers.
 - Supporting text is `text-muted` (the `text-sm` tier) or `text-subtle` (the `text-xs` tier), not `text-sm opacity-60`. `text-fg-2` / `text-fg-3` / `surface` reach the tokens directly when the size is already set.
 - Otherwise use bare daisyUI component classes. Extra Tailwind overrides are fine for spacing on parents but avoid overriding component internals.
-- A daisyUI component the plugin block in `src/routes/layout.css` lists under `exclude` (`tab`, `hero`, `list`, `toast`, …) has no CSS: delete it from the list before you use its classes. The list keeps the render-blocking stylesheet small, and `scripts/bundle-budget.mjs` caps that stylesheet (#3158). Not "ship everything, tree-shake later", because daisyUI emits each component whole and nothing downstream removes it.
+- A daisyUI component the plugin block in `src/routes/layout.css` lists under `exclude` (`tab`, `hero`, `list`, `toast`, …) has no CSS: delete it from the list before you use its classes. The list keeps the render-blocking stylesheet small, and `scripts/bundle-budgets.mjs` caps that stylesheet per area (#3158). Not "ship everything, tree-shake later", because daisyUI emits each component whole and nothing downstream removes it.
 - Cards: `card bg-base-100 shadow` (use `shadow` not `shadow-sm`).
 - Form inputs: `input input-bordered` (standard size). Use `input-sm` only on dense settings-style forms, and be consistent within a page.
 - Page content width: constrain with `max-w-md` (forms), `max-w-2xl` (settings), or let it fill (tables/dashboards).
