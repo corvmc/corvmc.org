@@ -190,6 +190,10 @@ export const tableOrder = [
 	'group_invite',
 	// References only `user`, three times, all set null.
 	'member_invite',
+	// A member's gift link, and the gifts paid through it: the gift references
+	// the link and the recipient, so it follows both.
+	'membership_gift_link',
+	'membership_gift',
 	// Group documents: child of group and user, nothing is a child of it.
 	'file',
 	// The tech rider, three deep: `rider` is a child of group and user,
