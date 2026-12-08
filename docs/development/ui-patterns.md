@@ -151,7 +151,7 @@ the queue of work, and each item on it links to the page where the work is done.
 - **A module's settings live on its row**, behind a Settings button in its header, or a view such
   as Inbox's Channels. The System panel (`/staff/system`) has its own sidebar and holds only what
   spans modules: organization, features, access, transactions and the audit log. The Content
-  panel (`/staff/help`, `/staff/local-resources`) works the same way, with one row per page.
+  panel (`/staff/help`, `/staff/local-resources`, `/staff/media`) works the same way, with one row per page.
   Not a Settings tab bar, because it cannot hold Access and the audit log at the width they
   need, and it kept module settings where the module's staff do not look (#2763).
 - **A moved page keeps its old URL as a redirect**, with a spec that names it.
