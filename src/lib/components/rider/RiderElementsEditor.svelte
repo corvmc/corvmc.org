@@ -14,11 +14,11 @@
 		RIDER_MAX_ELEMENTS,
 		RIDER_MAX_INPUTS_PER_ELEMENT
 	} from '#lib/config.js';
-	import type { RiderElementRowState } from '#lib/types/rider.js';
+	import type { RiderElementRowState, RiderInputDraftInput } from '#lib/types/rider.js';
 	import type { RemoteFormField, RemoteFormFieldValue } from '$app/server';
 	import { safeFieldPrefix } from './field-names';
 	import { IconPlus, IconTrash, IconChevronUp, IconChevronDown } from '@tabler/icons-svelte';
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 
 	/**
 	 * One person's corner of a rider: the gear they bring and the channels it
@@ -106,7 +106,15 @@
 	function addInput(element: RiderElementRowState) {
 		element.inputs = [
 			...element.inputs,
-			{ rowId: rowId(), label: '', source: 'mic', micPref: '', phantom: false, stand: 'none' }
+			{
+				rowId: rowId(),
+				label: '',
+				source: 'mic',
+				providedBy: 'venue',
+				micPref: '',
+				phantom: false,
+				stand: 'none'
+			}
 		];
 	}
 
@@ -123,6 +131,14 @@
 	}
 
 	const text = (v: string | undefined) => v?.trim() ?? '';
+
+	/** Whether a channel has anything under Details, so a filled row opens showing it. */
+	const hasDetails = (input: RiderInputDraftInput) =>
+		!!text(input.micPref) ||
+		!!input.phantom ||
+		(input.stand ?? 'none') !== 'none' ||
+		!!input.monitorMixUserId ||
+		!!text(input.notes);
 
 	/**
 	 * `readonly` on a `FormField` renders the value as text rather than a
@@ -155,6 +171,7 @@
 						.map((input) => ({
 							label: text(input.label),
 							source: input.source,
+							providedBy: input.providedBy ?? 'venue',
 							...(text(input.micPref) ? { micPref: text(input.micPref) } : {}),
 							phantom: !!input.phantom,
 							stand: input.stand ?? 'none',
@@ -290,106 +307,139 @@
 					{/if}
 
 					{#each element.inputs as input, j (input.rowId)}
-						<div class="mb-2 grid gap-2 md:grid-cols-[2fr_1fr_2fr_1fr_1fr_auto]">
-							<Field
-								id="{safePrefix}_inlabel_{index}_{j}"
-								type="text"
-								label={msg.rider_rider_elements_editor_input_label()}
-								placeholder={msg.rider_rider_elements_editor_e_g_kick_placeholder()}
-								bind:value={input.label}
-								{readonly}
-							/>
-							<Field
-								id="{safePrefix}_insource_{index}_{j}"
-								type="select"
-								label={msg.rider_rider_elements_editor_via_label()}
-								options={riderInputSourceOptions}
-								bind:value={input.source}
-								{readonly}
-								display={riderInputSourceLabels[input.source]}
-							/>
-							<Field
-								id="{safePrefix}_inmic_{index}_{j}"
-								type="text"
-								label={msg.rider_rider_elements_editor_preferred_mic_di_label()}
-								placeholder={msg.rider_rider_elements_editor_optional_house_may_have_better_placeholder()}
-								bind:value={input.micPref}
-								{readonly}
-								display={text(input.micPref) || '—'}
-							/>
-							<Field
-								id="{safePrefix}_instand_{index}_{j}"
-								type="select"
-								label={msg.rider_rider_elements_editor_stand_label()}
-								options={riderStandTypeOptions}
-								bind:value={input.stand}
-								{readonly}
-								display={riderStandTypeLabels[input.stand ?? 'none']}
-							/>
-							<Field
-								id="{safePrefix}_inmix_{index}_{j}"
-								type="select"
-								label={msg.rider_rider_elements_editor_monitor_label()}
-								options={monitorOptions}
-								bind:value={input.monitorMixUserId}
-								{readonly}
-								display={mixName(input.monitorMixUserId)}
-							/>
-							<div class="flex items-end gap-1 pb-1">
-								<!--
-									`label` is explicit because `FormField` falls back to a
-									capitalised id, which here is an editor-state id.
-								-->
+						<div class="mb-2 rounded-field border border-base-300 p-2">
+							<div class="grid gap-2 md:grid-cols-[2fr_1fr_auto_auto]">
 								<Field
-									id="{safePrefix}_inphantom_{index}_{j}"
-									type="checkbox"
-									label={msg.rider_rider_elements_editor_power_label()}
-									checkboxLabel={msg.rider_rider_elements_editor_checkbox_label_checkbox()}
-									bind:value={input.phantom}
+									id="{safePrefix}_inlabel_{index}_{j}"
+									type="text"
+									label={msg.rider_rider_elements_editor_input_label()}
+									placeholder={msg.rider_rider_elements_editor_e_g_kick_placeholder()}
+									bind:value={input.label}
 									{readonly}
-									display={input.phantom ? '+48V' : 'No'}
+								/>
+								<Field
+									id="{safePrefix}_insource_{index}_{j}"
+									type="select"
+									label={msg.rider_rider_elements_editor_type_label()}
+									options={riderInputSourceOptions}
+									bind:value={input.source}
+									{readonly}
+									display={riderInputSourceLabels[input.source]}
+								/>
+								<!-- Checked means the band brings the mic or DI; unchecked asks CMC. -->
+								<Field
+									id="{safePrefix}_inbring_{index}_{j}"
+									type="checkbox"
+									label={msg.rider_rider_elements_editor_bringing_it_label()}
+									bind:value={
+										() => input.providedBy === 'band',
+										(brought) => (input.providedBy = brought ? 'band' : 'venue')
+									}
+									{readonly}
+									display={input.providedBy === 'band' ? 'Yes' : 'No'}
 								/>
 								{#if !readonly}
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										shape="square"
-										aria-label={msg.rider_rider_elements_editor_move_up_label({
-											value: input.label || 'input'
-										})}
-										disabled={j === 0}
-										onclick={() => moveInput(element, j, -1)}
-									>
-										<IconChevronUp size={14} />
-									</Button>
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										shape="square"
-										aria-label={msg.rider_rider_elements_editor_move_down_label({
-											value: input.label || 'input'
-										})}
-										disabled={j === element.inputs.length - 1}
-										onclick={() => moveInput(element, j, 1)}
-									>
-										<IconChevronDown size={14} />
-									</Button>
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										shape="square"
-										aria-label={msg.rider_rider_elements_editor_remove_label({
-											value: input.label || 'input'
-										})}
-										onclick={() => removeInput(element, j)}
-									>
-										<IconTrash size={14} />
-									</Button>
+									<div class="flex items-end gap-1 pb-1">
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											shape="square"
+											aria-label={msg.rider_rider_elements_editor_move_up_label({
+												value: input.label || 'input'
+											})}
+											disabled={j === 0}
+											onclick={() => moveInput(element, j, -1)}
+										>
+											<IconChevronUp size={14} />
+										</Button>
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											shape="square"
+											aria-label={msg.rider_rider_elements_editor_move_down_label({
+												value: input.label || 'input'
+											})}
+											disabled={j === element.inputs.length - 1}
+											onclick={() => moveInput(element, j, 1)}
+										>
+											<IconChevronDown size={14} />
+										</Button>
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											shape="square"
+											aria-label={msg.rider_rider_elements_editor_remove_label({
+												value: input.label || 'input'
+											})}
+											onclick={() => removeInput(element, j)}
+										>
+											<IconTrash size={14} />
+										</Button>
+									</div>
 								{/if}
 							</div>
+
+							<!-- Read once at mount: re-reading would fold the section as the last detail is cleared. -->
+							<details class="mt-1" open={untrack(() => hasDetails(input))}>
+								<summary class="cursor-pointer text-xs text-base-content/60">
+									{msg.rider_rider_elements_editor_details_label()}
+								</summary>
+								<div class="mt-2 grid gap-2 md:grid-cols-[2fr_1fr_1fr_auto]">
+									<Field
+										id="{safePrefix}_inmic_{index}_{j}"
+										type="text"
+										label={msg.rider_rider_elements_editor_preferred_mic_di_label()}
+										placeholder={msg.rider_rider_elements_editor_optional_house_may_have_better_placeholder()}
+										bind:value={input.micPref}
+										{readonly}
+										display={text(input.micPref) || '—'}
+									/>
+									<Field
+										id="{safePrefix}_instand_{index}_{j}"
+										type="select"
+										label={msg.rider_rider_elements_editor_stand_label()}
+										options={riderStandTypeOptions}
+										bind:value={input.stand}
+										{readonly}
+										display={riderStandTypeLabels[input.stand ?? 'none']}
+									/>
+									<Field
+										id="{safePrefix}_inmix_{index}_{j}"
+										type="select"
+										label={msg.rider_rider_elements_editor_monitor_label()}
+										options={monitorOptions}
+										bind:value={input.monitorMixUserId}
+										{readonly}
+										display={mixName(input.monitorMixUserId)}
+									/>
+									<!--
+										`label` is explicit because `FormField` falls back to a
+										capitalised id, which here is an editor-state id.
+									-->
+									<Field
+										id="{safePrefix}_inphantom_{index}_{j}"
+										type="checkbox"
+										label={msg.rider_rider_elements_editor_power_label()}
+										checkboxLabel={msg.rider_rider_elements_editor_checkbox_label_checkbox()}
+										bind:value={input.phantom}
+										{readonly}
+										display={input.phantom ? '+48V' : 'No'}
+									/>
+								</div>
+								<Field
+									id="{safePrefix}_innotes_{index}_{j}"
+									type="text"
+									label={msg.rider_rider_elements_editor_notes_label()}
+									placeholder={msg.rider_rider_elements_editor_optional_placeholder()}
+									bind:value={input.notes}
+									{readonly}
+									display={text(input.notes) || '—'}
+									class="mt-2"
+								/>
+							</details>
 						</div>
 					{/each}
 				</div>
