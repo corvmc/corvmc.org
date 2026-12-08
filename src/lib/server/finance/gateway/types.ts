@@ -29,7 +29,15 @@ export interface PaymentGateway {
 		sessions: Pick<Stripe['checkout']['sessions'], 'create' | 'retrieve' | 'list'>;
 	};
 	readonly coupons: Pick<Stripe['coupons'], 'create' | 'del'>;
-	readonly customers: Pick<Stripe['customers'], 'create' | 'update'>;
+	/**
+	 * `createBalanceTransaction` moves the customer's credit balance, which the next
+	 * invoices draw down before the card is charged (membership gifts, #3464).
+	 * Pass an idempotency key: a retry must not credit twice.
+	 */
+	readonly customers: Pick<
+		Stripe['customers'],
+		'create' | 'update' | 'retrieve' | 'createBalanceTransaction'
+	>;
 	readonly invoices: Pick<Stripe['invoices'], 'list'>;
 	/** `list` is the door sale sweep (#2547), finding taps whose webhook never came. */
 	readonly paymentIntents: Pick<
@@ -45,7 +53,15 @@ export interface PaymentGateway {
 	readonly products: Pick<Stripe['products'], 'list' | 'create' | 'update'>;
 	readonly refunds: Pick<Stripe['refunds'], 'create'>;
 	readonly setupIntents: Pick<Stripe['setupIntents'], 'create' | 'retrieve'>;
-	readonly subscriptions: Pick<Stripe['subscriptions'], 'list' | 'update' | 'retrieve'>;
+	/**
+	 * `create` and `cancel` are server-side only, for a subscription the app
+	 * starts or ends on a member's behalf (membership gifts, #3464); members
+	 * otherwise subscribe through Checkout.
+	 */
+	readonly subscriptions: Pick<
+		Stripe['subscriptions'],
+		'list' | 'update' | 'retrieve' | 'create' | 'cancel'
+	>;
 	/**
 	 * Tap to Pay at the door (#612). The phone is the reader, bound to a Location
 	 * at connect time, so there is nothing to register: a token scoped to the
