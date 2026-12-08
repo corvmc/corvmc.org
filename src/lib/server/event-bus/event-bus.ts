@@ -901,8 +901,12 @@ export interface MembershipPaymentEvent {
 	userId: string;
 	userName: string;
 	userEmail: string;
-	/** What the card was actually charged, for this invoice. */
+	/** What the card was actually charged, for this invoice. The ledger reads this. */
 	amountCents: number;
+	/** The contribution line's amount: what the member gives each month, whoever paid it. */
+	contributionCents: number;
+	/** The part of this invoice a gift credit paid, so a receipt at $0.00 can say so. */
+	fromBalanceCents: number;
 	/**
 	 * Free rehearsal HOURS this contribution buys per cycle.
 	 *
@@ -918,6 +922,26 @@ export interface MembershipPaymentEvent {
 	invoiceId: string;
 	/** True when the member elected to cover the processing fee. */
 	coveringFees: boolean;
+}
+
+/**
+ * Somebody paid for a member's membership (#3464). The recipient is told who,
+ * and the gifter gets a receipt. `startsMembership` is true when the gift
+ * created the recipient's subscription, which then ends at `coversUntil`.
+ */
+export interface MembershipGiftReceivedEvent {
+	giftId: string;
+	recipientUserId: string;
+	recipientName: string;
+	recipientEmail: string;
+	gifterName: string;
+	gifterEmail: string;
+	amountCents: number;
+	monthlyCents: number;
+	monthsCovered: number;
+	startsMembership: boolean;
+	/** ISO; only when the gift created the subscription. */
+	coversUntil: string | null;
 }
 
 /**
@@ -991,6 +1015,7 @@ export type DomainEvents = {
 	// emitted from src/lib/server/finance/webhook-handlers.ts.
 	'membership.started': MembershipPaymentEvent;
 	'membership.renewed': MembershipPaymentEvent;
+	'membership.gift_received': MembershipGiftReceivedEvent;
 	'membership.payment_failed': MembershipPaymentFailedEvent;
 	'membership.cancellation_scheduled': MembershipLifecycleEvent;
 	'membership.ended': MembershipLifecycleEvent;
