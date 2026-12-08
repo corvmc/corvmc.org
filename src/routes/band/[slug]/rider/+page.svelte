@@ -22,8 +22,19 @@
 		saveRiderPlacements
 	} from '#lib/remote/rider.remote.js';
 	import Button from '#lib/components/ui/Button.svelte';
+	import TabBar from '#lib/components/ui/TabBar.svelte';
 	import { resolve } from '$app/paths';
-	import { riderMonitorFormatOptions, RIDER_NOTES_MAX } from '#lib/config.js';
+	import { page } from '$app/state';
+	import { withQuery } from '#lib/utils/with-query.js';
+	import { riderDocuments } from '#lib/utils/rider-documents.js';
+	import {
+		riderDocumentKeys,
+		riderDocumentLabels,
+		riderMonitorFormatOptions,
+		RIDER_NOTES_MAX,
+		type RiderDocKey,
+		type RiderDocState
+	} from '#lib/config.js';
 	import type { RiderElementRowState } from '#lib/types/rider.js';
 	import { getBandLayoutContext } from '../layout-context';
 
@@ -125,6 +136,53 @@
 
 	const canPlaceAny = $derived(plotItems.some((i) => i.movable));
 
+	/**
+	 * How far along each document is: the same answer the staff riders card gives,
+	 * from the one function, over what this page already holds.
+	 */
+	const documents = $derived(
+		riderDocuments({
+			channels: rider.channelCount,
+			elements: rider.elements.length,
+			placed: rider.elements.filter((el) => el.x !== null && el.y !== null).length,
+			techContact: rider.techContactUserId !== null,
+			riderFiles: data.uploads.filter((u) => u.slot === 'rider').length,
+			plotFiles: data.uploads.filter((u) => u.slot === 'stage_plot').length
+		})
+	);
+
+	/**
+	 * One tab per document, in the URL so a link can land on one (`?tab=stage-plot`).
+	 * The input list is the default, so the bare address names it.
+	 */
+	const tabSlugs: Record<RiderDocKey, string> = {
+		inputList: 'input-list',
+		stagePlot: 'stage-plot',
+		details: 'details'
+	};
+	const tab = $derived(
+		riderDocumentKeys.find((key) => tabSlugs[key] === page.url.searchParams.get('tab')) ??
+			'inputList'
+	);
+
+	const statusLabels: Record<RiderDocState, () => string> = {
+		done: () => msg.band_slug_rider_doc_done_label(),
+		started: () => msg.band_slug_rider_doc_started_label(),
+		missing: () => msg.band_slug_rider_doc_missing_label()
+	};
+
+	const tabs = $derived(
+		riderDocumentKeys.map((key) => ({
+			key,
+			label: riderDocumentLabels[key],
+			badge: statusLabels[documents[key]](),
+			href: withQuery(
+				resolve('/band/[slug]/rider', { slug: layout.band.slug }),
+				key === 'inputList' ? '' : `tab=${tabSlugs[key]}`
+			)
+		}))
+	);
+
 	function refresh() {
 		void getBandRiderPage(layout.band.id).refresh();
 	}
@@ -141,7 +199,7 @@
 		variant="ghost"
 		size="sm"
 	>
-		{msg.band_slug_rider_input_list_label()}
+		{msg.band_slug_rider_print_input_list_label()}
 	</Button>
 </PageHeader>
 
@@ -152,185 +210,195 @@
 		</Alert>
 	{/if}
 
-	{#if overCapacity}
-		<Alert type="warning" class="mb-4">
-			<ParaglideMessage
-				message={msg.band_slug_rider_rider_asks_channels_room_s_body}
-				inputs={{ channelCount: rider.channelCount, consoleChannels: data.consoleChannels }}
-			>
-				{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
-			</ParaglideMessage>
-		</Alert>
-	{/if}
+	<TabBar {tabs} active={tab} class="mb-6" />
 
-	<StatGrid cols={4} class="mb-6">
-		<StatCard title={msg.band_channels_title()} value={rider.channelCount} size="sm" />
-		<StatCard title={msg.band_need_48v_title()} value={rider.phantomCount} size="sm" />
-		<StatCard title={msg.band_monitor_mixes_title()} value={rider.monitorMixCount} size="sm" />
-		<StatCard
-			title={msg.band_slug_rider_needed_from_cmc_title()}
-			value={rider.venueProvidedCount}
-			size="sm"
-		/>
-	</StatGrid>
+	{#if tab === 'inputList'}
+		{#if overCapacity}
+			<Alert type="warning" class="mb-4">
+				<ParaglideMessage
+					message={msg.band_slug_rider_rider_asks_channels_room_s_body}
+					inputs={{ channelCount: rider.channelCount, consoleChannels: data.consoleChannels }}
+				>
+					{#snippet strong({ children })}<strong>{@render children?.()}</strong>{/snippet}
+				</ParaglideMessage>
+			</Alert>
+		{/if}
 
-	<div class="space-y-6">
-		{#key stamp}
-			<!--
+		<StatGrid cols={4} class="mb-6">
+			<StatCard title={msg.band_channels_title()} value={rider.channelCount} size="sm" />
+			<StatCard title={msg.band_need_48v_title()} value={rider.phantomCount} size="sm" />
+			<StatCard title={msg.band_monitor_mixes_title()} value={rider.monitorMixCount} size="sm" />
+			<StatCard
+				title={msg.band_slug_rider_needed_from_cmc_title()}
+				value={rider.venueProvidedCount}
+				size="sm"
+			/>
+		</StatGrid>
+
+		<div class="space-y-6">
+			{#key stamp}
+				<!--
 				Only for somebody actually on the roster. A staffer reading a band's
 				rider has no corner of their own, and rendering them an empty "Your
 				gear" card invited them to fill in gear for a band they are not in.
 			-->
-			{#if mine}
-				{#if toRows(data.viewerId).length === 0}
-					<Alert type="info">
-						{msg.band_slug_rider_start_packing_list_body()}
-						{#snippet action()}
-							<Button
-								href={resolve('/band/[slug]/packing', { slug: layout.band.slug })}
-								variant="ghost"
-								size="sm"
-							>
-								{msg.band_slug_rider_open_packing_list_label()}
-							</Button>
-						{/snippet}
-					</Alert>
-				{/if}
+				{#if mine}
+					{#if toRows(data.viewerId).length === 0}
+						<Alert type="info">
+							{msg.band_slug_rider_start_packing_list_body()}
+							{#snippet action()}
+								<Button
+									href={resolve('/band/[slug]/packing', { slug: layout.band.slug })}
+									variant="ghost"
+									size="sm"
+								>
+									{msg.band_slug_rider_open_packing_list_label()}
+								</Button>
+							{/snippet}
+						</Alert>
+					{/if}
 
-				<PromoteToRider
-					bandId={data.bandId}
-					items={data.packingItems}
-					viewerId={data.viewerId}
-					onpromoted={refresh}
-				/>
+					<PromoteToRider
+						bandId={data.bandId}
+						items={data.packingItems}
+						viewerId={data.viewerId}
+						onpromoted={refresh}
+					/>
 
-				<RiderCorner
-					bandId={data.bandId}
-					ownerUserId={data.viewerId}
-					title={msg.band_gear_title()}
-					subtitle={msg.band_slug_rider_what_bring_what_needs_plugged_body()}
-					initial={toRows(data.viewerId)}
-					{roster}
-					mine
-					canEdit
-					onsaved={refresh}
-				/>
-			{/if}
-
-			{#each others as member (member.userId)}
-				{@const rows = toRows(member.userId)}
-				{#if rows.length > 0 || data.canManage}
 					<RiderCorner
 						bandId={data.bandId}
-						ownerUserId={member.userId}
-						title={member.name}
-						subtitle={data.canManage ? msg.band_slug_rider_can_edit_as_admin_but_body() : undefined}
-						initial={rows}
+						ownerUserId={data.viewerId}
+						title={msg.band_gear_title()}
+						subtitle={msg.band_slug_rider_what_bring_what_needs_plugged_body()}
+						initial={toRows(data.viewerId)}
+						{roster}
+						mine
+						canEdit
+						onsaved={refresh}
+					/>
+				{/if}
+
+				{#each others as member (member.userId)}
+					{@const rows = toRows(member.userId)}
+					{#if rows.length > 0 || data.canManage}
+						<RiderCorner
+							bandId={data.bandId}
+							ownerUserId={member.userId}
+							title={member.name}
+							subtitle={data.canManage
+								? msg.band_slug_rider_can_edit_as_admin_but_body()
+								: undefined}
+							initial={rows}
+							{roster}
+							canEdit={data.canManage}
+							onsaved={refresh}
+						/>
+					{/if}
+				{/each}
+
+				{#if toRows(null).length > 0 || data.canManage}
+					<RiderCorner
+						bandId={data.bandId}
+						ownerUserId={null}
+						title={msg.band_slug_rider_band_s_own_gear_title()}
+						subtitle={msg.band_slug_rider_shared_kit_belongs_nobody_particular_body()}
+						initial={toRows(null)}
 						{roster}
 						canEdit={data.canManage}
 						onsaved={refresh}
 					/>
 				{/if}
-			{/each}
-
-			{#if toRows(null).length > 0 || data.canManage}
-				<RiderCorner
-					bandId={data.bandId}
-					ownerUserId={null}
-					title={msg.band_slug_rider_band_s_own_gear_title()}
-					subtitle={msg.band_slug_rider_shared_kit_belongs_nobody_particular_body()}
-					initial={toRows(null)}
-					{roster}
-					canEdit={data.canManage}
-					onsaved={refresh}
-				/>
-			{/if}
-		{/key}
-
-		<InfoCard title={msg.band_stage_plot_title()}>
-			<p class="mb-3 text-xs text-base-content/60">
-				{msg.band_slug_rider_where_everything_stands_drag_use_text()}
-			</p>
-			<Form
-				remote={saveRiderPlacements}
-				guard
-				successToast={msg.band_slug_rider_stage_plot_saved_toast()}
-				onsuccess={refresh}
-				class="space-y-3"
-			>
-				<input {...placementFields.bandId.as('hidden', data.bandId)} />
-				<StagePlot items={plotItems} field={placementFields.placements} readonly={!canPlaceAny} />
-				{#if canPlaceAny}
-					<div class="flex justify-end">
-						<SubmitButton label={msg.band_slug_rider_save_plot_label()} />
-					</div>
-				{/if}
-			</Form>
-		</InfoCard>
-
-		<InfoCard title={msg.band_slug_rider_rest_rider_title()}>
-			{#if data.canManage}
+			{/key}
+		</div>
+	{:else if tab === 'stagePlot'}
+		<div class="space-y-6">
+			<InfoCard title={msg.band_stage_plot_title()}>
+				<p class="mb-3 text-xs text-base-content/60">
+					{msg.band_slug_rider_where_everything_stands_drag_use_text()}
+				</p>
 				<Form
-					remote={saveRiderDetails}
+					remote={saveRiderPlacements}
 					guard
-					successToast={msg.band_saved_toast()}
+					successToast={msg.band_slug_rider_stage_plot_saved_toast()}
 					onsuccess={refresh}
-					class="space-y-4"
+					class="space-y-3"
 				>
-					<input {...detailFields.bandId.as('hidden', data.bandId)} />
-					<div class="grid gap-4 md:grid-cols-2">
-						<Field
-							field={detailFields.techContactUserId}
-							type="select"
-							label={msg.band_slug_rider_who_engineer_should_call_label()}
-							options={contactOptions}
-							value={rider.techContactUserId ?? ''}
-							description={msg.band_slug_rider_every_rider_guide_asks_one_body()}
-						/>
-						<Field
-							field={detailFields.monitorFormat}
-							type="select"
-							label={msg.band_monitors_label()}
-							options={[
-								{ value: '', label: msg.band_slug_rider_no_preference_label() },
-								...riderMonitorFormatOptions
-							]}
-							value={rider.monitorFormat ?? ''}
-						/>
-					</div>
-					<Field
-						field={detailFields.notes}
-						type="textarea"
-						label={msg.band_slug_rider_anything_else_label()}
-						value={rider.notes ?? ''}
-						maxlength={RIDER_NOTES_MAX}
-						description={msg.band_slug_rider_power_load_anything_not_piece_body()}
-					/>
-					<div class="flex justify-end"><SubmitButton label={msg.band_save_label()} /></div>
-				</Form>
-			{:else}
-				<DefinitionList>
-					<Fact label={msg.band_slug_rider_who_engineer_should_call_label()}>
-						{roster.find((m) => m.userId === rider.techContactUserId)?.name ??
-							msg.band_nobody_yet_text()}
-					</Fact>
-					{#if rider.notes}
-						<Fact label={msg.band_notes_label()} class="whitespace-pre-line">{rider.notes}</Fact>
+					<input {...placementFields.bandId.as('hidden', data.bandId)} />
+					<StagePlot items={plotItems} field={placementFields.placements} readonly={!canPlaceAny} />
+					{#if canPlaceAny}
+						<div class="flex justify-end">
+							<SubmitButton label={msg.band_slug_rider_save_plot_label()} />
+						</div>
 					{/if}
-				</DefinitionList>
-			{/if}
-		</InfoCard>
+				</Form>
+			</InfoCard>
+		</div>
+	{:else}
+		<div class="space-y-6">
+			<InfoCard title={msg.band_slug_rider_rest_rider_title()}>
+				{#if data.canManage}
+					<Form
+						remote={saveRiderDetails}
+						guard
+						successToast={msg.band_saved_toast()}
+						onsuccess={refresh}
+						class="space-y-4"
+					>
+						<input {...detailFields.bandId.as('hidden', data.bandId)} />
+						<div class="grid gap-4 md:grid-cols-2">
+							<Field
+								field={detailFields.techContactUserId}
+								type="select"
+								label={msg.band_slug_rider_who_engineer_should_call_label()}
+								options={contactOptions}
+								value={rider.techContactUserId ?? ''}
+								description={msg.band_slug_rider_every_rider_guide_asks_one_body()}
+							/>
+							<Field
+								field={detailFields.monitorFormat}
+								type="select"
+								label={msg.band_monitors_label()}
+								options={[
+									{ value: '', label: msg.band_slug_rider_no_preference_label() },
+									...riderMonitorFormatOptions
+								]}
+								value={rider.monitorFormat ?? ''}
+							/>
+						</div>
+						<Field
+							field={detailFields.notes}
+							type="textarea"
+							label={msg.band_slug_rider_anything_else_label()}
+							value={rider.notes ?? ''}
+							maxlength={RIDER_NOTES_MAX}
+							description={msg.band_slug_rider_power_load_anything_not_piece_body()}
+						/>
+						<div class="flex justify-end"><SubmitButton label={msg.band_save_label()} /></div>
+					</Form>
+				{:else}
+					<DefinitionList>
+						<Fact label={msg.band_slug_rider_who_engineer_should_call_label()}>
+							{roster.find((m) => m.userId === rider.techContactUserId)?.name ??
+								msg.band_nobody_yet_text()}
+						</Fact>
+						{#if rider.notes}
+							<Fact label={msg.band_notes_label()} class="whitespace-pre-line">{rider.notes}</Fact>
+						{/if}
+					</DefinitionList>
+				{/if}
+			</InfoCard>
 
-		<InfoCard title={msg.band_slug_rider_hand_over_one_already_have_title()}>
-			<p class="mb-4 text-xs text-base-content/60">
-				{msg.band_slug_rider_filling_list_above_not_compulsory_text()}
-			</p>
-			<RiderUploads
-				bandId={data.bandId}
-				uploads={data.uploads}
-				canManage={data.canManage}
-				onchanged={refresh}
-			/>
-		</InfoCard>
-	</div>
+			<InfoCard title={msg.band_slug_rider_hand_over_one_already_have_title()}>
+				<p class="mb-4 text-xs text-base-content/60">
+					{msg.band_slug_rider_filling_list_above_not_compulsory_text()}
+				</p>
+				<RiderUploads
+					bandId={data.bandId}
+					uploads={data.uploads}
+					canManage={data.canManage}
+					onchanged={refresh}
+				/>
+			</InfoCard>
+		</div>
+	{/if}
 </PageContent>
