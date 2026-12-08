@@ -19,6 +19,7 @@
 	// async-gated, which would compile `.as()` into an async derived.
 	const saveFields = saveGiftLink.fields;
 	const amountFields = setGiftAmount.fields;
+	const newAddress = saveGiftLink.for('new-address');
 
 	const data = $derived(await getMyGiftLink());
 	const link = $derived(data.link);
@@ -73,7 +74,7 @@
 
 		<div class="mt-4 flex flex-wrap gap-2">
 			<Action
-				action={saveGiftLink}
+				action={newAddress}
 				label={m.member_membership_gift_link_new_label()}
 				modalTitle={m.member_membership_gift_link_new_title()}
 				variant="default"
@@ -83,7 +84,10 @@
 			>
 				{#snippet form()}
 					<p class="py-4">{m.member_membership_gift_link_new_text()}</p>
-					<input {...saveFields.monthlyCents.as('number', link.monthlyCents)} type="hidden" />
+					<input
+						{...newAddress.fields.monthlyCents.as('number', link.monthlyCents)}
+						type="hidden"
+					/>
 				{/snippet}
 			</Action>
 			<Action
