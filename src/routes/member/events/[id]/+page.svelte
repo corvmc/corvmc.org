@@ -168,6 +168,8 @@
 	<div class="edet">
 		<div class="edet__poster">
 			<PosterCard
+				priority
+				sizes="(max-width: 860px) 90vw, 320px"
 				href={resolve(`member/events/${evt.id}`)}
 				title={evt.title}
 				posterUrl={evt.posterUrl}
