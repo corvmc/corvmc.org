@@ -582,7 +582,7 @@ query of its own, so a Stripe outage leaves the page up.
 - Not a refund after 30 days, because a gift waits until claimed (owner, #3514). Staff refund on
   request.
 - Not a link per member, because the link named a member to the gifter and had to be shared by
-  the member (#3514). `membership_gift_link` stays in the schema until a later PR drops it.
+  the member (#3514). The `membership_gift_link` table is dropped.
 - Not a part refund, because a gift is a mistake corrected whole; credit an invoice has spent is
   the member's.
 - Credit left on the page counts months by the current contribution: a gift to a sustaining member

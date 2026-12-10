@@ -202,10 +202,8 @@ export const moneyColumns = {
 		issue: 3464
 	},
 	'membership_gift.monthly_cents': {
-		notAccounting: "the link's monthly amount when the gift was made; it sets months, not money"
-	},
-	'membership_gift_link.monthly_cents': {
-		notAccounting: "the recipient's chosen monthly amount; a gift is measured in it"
+		notAccounting:
+			"the recipient's monthly amount when the gift was made; it sets months, not money"
 	}
 } satisfies Record<string, MoneyColumn>;
 

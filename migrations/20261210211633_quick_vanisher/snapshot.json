@@ -1,10 +1,10 @@
 {
-  "id": "26c19bff-b5cd-4d91-b26a-1053fe724799",
-  "prevIds": [
-    "12bdbed6-efd5-4ea3-aa5d-df4106e53245"
-  ],
   "version": "7",
   "dialect": "sqlite",
+  "id": "aa9d0e48-81bb-47e6-b77b-923341ef6e5f",
+  "prevIds": [
+    "72102d48-e57c-4542-9a37-b9eb8329f34b"
+  ],
   "ddl": [
     {
       "name": "account",
@@ -623,7 +623,7 @@
       "entityType": "tables"
     },
     {
-      "name": "membership_gift_link",
+      "name": "membership_gift_reminder",
       "entityType": "tables"
     },
     {
@@ -16768,21 +16768,11 @@
     },
     {
       "type": "text",
-      "notNull": false,
+      "notNull": true,
       "autoincrement": false,
       "default": null,
       "generated": null,
       "name": "recipient_email",
-      "entityType": "columns",
-      "table": "membership_gift"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "link_id",
       "entityType": "columns",
       "table": "membership_gift"
     },
@@ -16887,12 +16877,12 @@
       "table": "membership_gift"
     },
     {
-      "type": "integer",
+      "type": "text",
       "notNull": false,
       "autoincrement": false,
       "default": null,
       "generated": null,
-      "name": "paid_at",
+      "name": "resend_token_hash",
       "entityType": "columns",
       "table": "membership_gift"
     },
@@ -16902,7 +16892,7 @@
       "autoincrement": false,
       "default": null,
       "generated": null,
-      "name": "held_until",
+      "name": "paid_at",
       "entityType": "columns",
       "table": "membership_gift"
     },
@@ -16934,7 +16924,7 @@
       "generated": null,
       "name": "id",
       "entityType": "columns",
-      "table": "membership_gift_link"
+      "table": "membership_gift_reminder"
     },
     {
       "type": "text",
@@ -16942,9 +16932,9 @@
       "autoincrement": false,
       "default": null,
       "generated": null,
-      "name": "user_id",
+      "name": "gift_id",
       "entityType": "columns",
-      "table": "membership_gift_link"
+      "table": "membership_gift_reminder"
     },
     {
       "type": "text",
@@ -16952,29 +16942,9 @@
       "autoincrement": false,
       "default": null,
       "generated": null,
-      "name": "token",
+      "name": "kind",
       "entityType": "columns",
-      "table": "membership_gift_link"
-    },
-    {
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "monthly_cents",
-      "entityType": "columns",
-      "table": "membership_gift_link"
-    },
-    {
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "revoked_at",
-      "entityType": "columns",
-      "table": "membership_gift_link"
+      "table": "membership_gift_reminder"
     },
     {
       "type": "integer",
@@ -16982,9 +16952,9 @@
       "autoincrement": false,
       "default": "(unixepoch())",
       "generated": null,
-      "name": "created_at",
+      "name": "sent_at",
       "entityType": "columns",
-      "table": "membership_gift_link"
+      "table": "membership_gift_reminder"
     },
     {
       "columns": [
@@ -22103,33 +22073,18 @@
     },
     {
       "columns": [
-        "link_id"
+        "gift_id"
       ],
-      "tableTo": "membership_gift_link",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "SET NULL",
-      "nameExplicit": false,
-      "name": "fk_membership_gift_link_id_membership_gift_link_id_fk",
-      "entityType": "fks",
-      "table": "membership_gift"
-    },
-    {
-      "columns": [
-        "user_id"
-      ],
-      "tableTo": "user",
+      "tableTo": "membership_gift",
       "columnsTo": [
         "id"
       ],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
-      "name": "fk_membership_gift_link_user_id_user_id_fk",
+      "name": "fk_membership_gift_reminder_gift_id_membership_gift_id_fk",
       "entityType": "fks",
-      "table": "membership_gift_link"
+      "table": "membership_gift_reminder"
     },
     {
       "columns": [
@@ -23519,8 +23474,8 @@
         "id"
       ],
       "nameExplicit": false,
-      "name": "membership_gift_link_pk",
-      "table": "membership_gift_link",
+      "name": "membership_gift_reminder_pk",
+      "table": "membership_gift_reminder",
       "entityType": "pks"
     },
     {
@@ -28738,6 +28693,20 @@
     {
       "columns": [
         {
+          "value": "resend_token_hash",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "origin": "manual",
+      "name": "uq_membership_gift_resend_token",
+      "entityType": "indexes",
+      "table": "membership_gift"
+    },
+    {
+      "columns": [
+        {
           "value": "recipient_user_id",
           "isExpression": false
         }
@@ -28770,7 +28739,7 @@
           "isExpression": false
         },
         {
-          "value": "held_until",
+          "value": "paid_at",
           "isExpression": false
         }
       ],
@@ -28780,6 +28749,24 @@
       "name": "idx_membership_gift_held",
       "entityType": "indexes",
       "table": "membership_gift"
+    },
+    {
+      "columns": [
+        {
+          "value": "gift_id",
+          "isExpression": false
+        },
+        {
+          "value": "kind",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "origin": "manual",
+      "name": "uq_membership_gift_reminder",
+      "entityType": "indexes",
+      "table": "membership_gift_reminder"
     },
     {
       "columns": [
@@ -29080,24 +29067,6 @@
       "name": "local_resource_category_name_unique",
       "entityType": "uniques",
       "table": "local_resource_category"
-    },
-    {
-      "columns": [
-        "user_id"
-      ],
-      "nameExplicit": false,
-      "name": "membership_gift_link_user_id_unique",
-      "entityType": "uniques",
-      "table": "membership_gift_link"
-    },
-    {
-      "columns": [
-        "token"
-      ],
-      "nameExplicit": false,
-      "name": "membership_gift_link_token_unique",
-      "entityType": "uniques",
-      "table": "membership_gift_link"
     },
     {
       "value": "ends_at > starts_at",
