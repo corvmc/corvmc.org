@@ -1,14 +1,20 @@
 import type Stripe from 'stripe';
-import { and, count, desc, eq, ne } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, ne, or } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { user } from '#lib/server/db/schema/authentication.js';
-import { membershipGift, membershipGiftLink } from '#lib/server/db/schema/membership-gift.js';
+import {
+	membershipGift,
+	membershipGiftLink,
+	membershipGiftReminder,
+	type MembershipGiftReminderKind
+} from '#lib/server/db/schema/membership-gift.js';
 import { stripe } from '#lib/server/stripe.js';
 import { DomainError } from '#lib/server/domain-error.js';
 import { captureException } from '#lib/server/sentry.js';
 import { paginate, type PaginationInput } from '#lib/server/db/paginate.js';
 import { recordAuditEntry, memberSubject } from '#lib/server/audit/audit-service.js';
 import { domainEvents } from '#lib/server/event-bus/event-bus.js';
+import { verifiedAccountIdForEmail } from '#lib/server/user/email-accounts.js';
 import { calculateProcessingFee } from '#lib/finance/fees.js';
 import { checkout } from './payment-service';
 import { ensureStripeCustomer } from './stripe-customer-service';
@@ -17,9 +23,10 @@ import { getMemberSubscription, isSustainingMember } from './subscription-servic
 import { listForSubject, recordEntries, reverseEntriesForSubject } from './financial-entry-service';
 
 /**
- * Membership gifts (#3464). One person pays once, with no account, and the
- * amount lands as credit on a member's Stripe customer balance, which Stripe
- * draws down on each contribution invoice before it charges a card.
+ * Membership gifts (#3464, #3514). One person pays once, with no account, and
+ * the amount lands as credit on a member's Stripe customer balance, which
+ * Stripe draws down on each contribution invoice before it charges a card. A
+ * gift addressed by email is held until a verified account holds the address.
  */
 
 /** The gift cannot go ahead, in words the gifter can act on. */
@@ -151,6 +158,26 @@ export async function listGiftsForRecipient(userId: string) {
 // The gifter's checkout
 // ---------------------------------------------------------------------------
 
+function checkGifterName(raw: string): string {
+	const gifterName = raw.trim();
+	if (!gifterName || gifterName.length > MAX_GIFTER_NAME_LENGTH) {
+		throw new MembershipGiftError(`Enter a name of up to ${MAX_GIFTER_NAME_LENGTH} characters`);
+	}
+	return gifterName;
+}
+
+function checkAmount(amountCents: number, minimumCents: number): void {
+	if (!Number.isInteger(amountCents) || amountCents % 100 !== 0) {
+		throw new MembershipGiftError('Gifts are in whole dollars');
+	}
+	if (amountCents < minimumCents) {
+		throw new MembershipGiftError('A gift covers at least one month');
+	}
+	if (amountCents > MAX_GIFT_CENTS) {
+		throw new MembershipGiftError('Gifts are at most $1,000');
+	}
+}
+
 export interface StartGiftCheckoutInput {
 	token: string;
 	gifterName: string;
@@ -171,20 +198,9 @@ export async function startGiftCheckout(
 	const link = await getLinkByToken(input.token);
 	if (!link) throw new MembershipGiftError('This gift link is not active', 404);
 
-	const gifterName = input.gifterName.trim();
-	if (!gifterName || gifterName.length > MAX_GIFTER_NAME_LENGTH) {
-		throw new MembershipGiftError(`Enter a name of up to ${MAX_GIFTER_NAME_LENGTH} characters`);
-	}
+	const gifterName = checkGifterName(input.gifterName);
+	checkAmount(input.amountCents, link.monthlyCents);
 	const { amountCents } = input;
-	if (!Number.isInteger(amountCents) || amountCents % 100 !== 0) {
-		throw new MembershipGiftError('Gifts are in whole dollars');
-	}
-	if (amountCents < link.monthlyCents) {
-		throw new MembershipGiftError('A gift covers at least one month');
-	}
-	if (amountCents > MAX_GIFT_CENTS) {
-		throw new MembershipGiftError('Gifts are at most $1,000');
-	}
 
 	const giftId = crypto.randomUUID();
 	const result = await checkout({
@@ -228,6 +244,76 @@ export async function startGiftCheckout(
 	return { checkoutUrl: result.checkoutUrl, giftId };
 }
 
+export interface StartEmailGiftInput {
+	recipientEmail: string;
+	gifterName: string;
+	gifterEmail: string;
+	amountCents: number;
+	successUrl: string;
+	cancelUrl: string;
+}
+
+/**
+ * Guest checkout for a gift addressed by email. It never reads the user
+ * table, so a member's address and a stranger's run the same code with the
+ * same response and timing; the match is made when the payment lands.
+ * The months stored here are placeholders, measured again on attach.
+ * The gifter's resend token goes to Stripe's metadata, so the receipt can
+ * carry it, and only its hash is stored.
+ */
+export async function startEmailGift(
+	input: StartEmailGiftInput
+): Promise<{ checkoutUrl: string; giftId: string }> {
+	const recipientEmail = input.recipientEmail.trim().toLowerCase();
+	if (!recipientEmail) throw new MembershipGiftError('Enter their email');
+	const gifterName = checkGifterName(input.gifterName);
+	const unitCents = (await getProductConfig('contribution')).unitAmountCents;
+	checkAmount(input.amountCents, unitCents);
+	const { amountCents } = input;
+
+	const giftId = crypto.randomUUID();
+	const resendToken = newToken();
+	const result = await checkout({
+		customerEmail: input.gifterEmail,
+		mode: 'payment',
+		lineItems: [
+			{
+				price_data: {
+					currency: 'usd',
+					product_data: { name: 'Membership gift' },
+					unit_amount: amountCents
+				},
+				quantity: 1
+			}
+		],
+		metadata: {
+			type: GIFT_CHECKOUT_TYPE,
+			gift_id: giftId,
+			recipient_email: recipientEmail,
+			gifter_name: gifterName,
+			resend_token: resendToken
+		},
+		successUrl: input.successUrl,
+		cancelUrl: input.cancelUrl
+	});
+	if (!result.checkoutUrl || !result.sessionId) {
+		throw new Error('Stripe did not return a checkout session');
+	}
+
+	await db.insert(membershipGift).values({
+		id: giftId,
+		recipientEmail,
+		gifterName,
+		gifterEmail: input.gifterEmail,
+		amountCents,
+		monthlyCents: unitCents,
+		monthsCovered: Math.floor(amountCents / unitCents),
+		checkoutSessionId: result.sessionId,
+		resendTokenHash: await hashToken(resendToken)
+	});
+	return { checkoutUrl: result.checkoutUrl, giftId };
+}
+
 // ---------------------------------------------------------------------------
 // Fulfilment
 // ---------------------------------------------------------------------------
@@ -253,7 +339,8 @@ function paymentIntentIdOf(session: Stripe.Checkout.Session): string {
 /** The gift as earned membership revenue, and the card fee as spent, keyed on the gift. */
 export function membershipGiftEntries(params: {
 	giftId: string;
-	recipientUserId: string;
+	/** Null while the gift is held: the address has no verified account yet. */
+	recipientUserId: string | null;
 	paymentIntentId: string;
 	chargeCents: number;
 	occurredAt: Date;
@@ -302,9 +389,9 @@ async function loadGift(checkoutSessionId: string) {
 /**
  * `checkout.session.completed` for a gift. The webhook route does not dedupe by
  * event id, so every write has its own guard and a redelivery resumes at the
- * first empty step: the `pending` to `paid` claim, the balance credit and the
- * subscription (stored ids, Stripe keys `gift-credit:<id>`, `gift-sub:<id>`),
- * then the ledger rows. The call that writes the ledger tells the recipient.
+ * first empty step: the `pending` to `held` claim, the ledger rows (the call
+ * that writes them sends the gifter's receipt, and the invitation when no
+ * verified account holds the address), then `attachHeldGift` for a match.
  */
 export async function fulfillMembershipGift(session: Stripe.Checkout.Session): Promise<void> {
 	if (session.metadata?.type !== GIFT_CHECKOUT_TYPE) return;
@@ -313,7 +400,7 @@ export async function fulfillMembershipGift(session: Stripe.Checkout.Session): P
 	const paymentIntentId = paymentIntentIdOf(session);
 	await db
 		.update(membershipGift)
-		.set({ status: 'paid', paidAt: new Date(), paymentIntentId })
+		.set({ status: 'held', paidAt: new Date(), paymentIntentId })
 		.where(
 			and(eq(membershipGift.checkoutSessionId, session.id), eq(membershipGift.status, 'pending'))
 		);
@@ -328,35 +415,110 @@ export async function fulfillMembershipGift(session: Stripe.Checkout.Session): P
 		return;
 	}
 	// A staff correction already reversed it; nothing here may credit again.
-	if (gift.status !== 'paid') return;
-	// Held gifts have no recipient and nothing writes them yet; attaching comes later.
-	if (!gift.recipientUserId) {
-		captureException(new Error('Membership gift has no recipient'), {
-			event: 'membership-gift.no-recipient',
-			giftId: gift.id
+	if (gift.status === 'pending' || gift.status === 'refunded') return;
+
+	// A link-era gift names its recipient; an address matches only a verified account.
+	const recipientId =
+		gift.status === 'held'
+			? (gift.recipientUserId ?? (await verifiedAccountIdForEmail(gift.recipientEmail)))
+			: null;
+
+	const paidAt = gift.paidAt ?? new Date();
+	if ((await listForSubject('membership', gift.id)).length === 0) {
+		await recordEntries(
+			membershipGiftEntries({
+				giftId: gift.id,
+				recipientUserId: recipientId,
+				paymentIntentId,
+				chargeCents: gift.amountCents,
+				occurredAt: paidAt
+			})
+		);
+		await domainEvents.emit('membership.gift_paid', {
+			giftId: gift.id,
+			gifterName: gift.gifterName,
+			gifterEmail: gift.gifterEmail,
+			recipientEmail: gift.recipientEmail,
+			amountCents: gift.amountCents,
+			resendToken: session.metadata?.resend_token ?? null
 		});
-		return;
+		if (!recipientId) {
+			await domainEvents.emit('membership.gift_held', {
+				giftId: gift.id,
+				recipientEmail: gift.recipientEmail,
+				gifterName: gift.gifterName,
+				amountCents: gift.amountCents
+			});
+		}
 	}
+
+	if (recipientId) await attachHeldGift(gift.id, recipientId);
+}
+
+/** Midnight UTC, so a retried subscription call carries the same `cancel_at` all day. */
+function startOfUtcDay(at: Date): Date {
+	return new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()));
+}
+
+/**
+ * Give a held gift to a verified account: the recipient is set, months are
+ * measured against what the member contributes now, the balance is credited
+ * and a subscription started when the member is not sustaining. Every step
+ * repeats safely and `held` to `paid` flips last, so a run that failed
+ * part-way is finished by the next; only the call that wins the flip tells
+ * the recipient. Returns whether this call did.
+ */
+export async function attachHeldGift(giftId: string, userId: string): Promise<boolean> {
+	const [found] = await db
+		.select()
+		.from(membershipGift)
+		.where(eq(membershipGift.id, giftId))
+		.limit(1);
+	if (!found || found.status !== 'held') return false;
+	if (found.recipientUserId && found.recipientUserId !== userId) return false;
 
 	const [recipient] = await db
 		.select({ id: user.id, name: user.name, email: user.email })
 		.from(user)
-		.where(eq(user.id, gift.recipientUserId))
+		.where(and(eq(user.id, userId), isNull(user.deletedAt)))
 		.limit(1);
 	if (!recipient) {
 		captureException(new Error('Membership gift recipient no longer exists'), {
 			event: 'membership-gift.no-recipient',
-			giftId: gift.id
+			giftId
 		});
-		return;
+		return false;
 	}
+
+	if (!found.recipientUserId) {
+		const monthlyCents = await defaultMonthlyCents(userId);
+		await db
+			.update(membershipGift)
+			.set({
+				recipientUserId: userId,
+				monthlyCents,
+				monthsCovered: Math.floor(found.amountCents / monthlyCents)
+			})
+			.where(
+				and(
+					eq(membershipGift.id, giftId),
+					eq(membershipGift.status, 'held'),
+					isNull(membershipGift.recipientUserId)
+				)
+			);
+	}
+	const [gift] = await db
+		.select()
+		.from(membershipGift)
+		.where(eq(membershipGift.id, giftId))
+		.limit(1);
+	if (gift?.status !== 'held' || gift.recipientUserId !== userId) return false;
 
 	// Only this creates the customer: a bare `customers.create` is unlinked from
 	// the user, and every webhook for it is dropped.
 	const customerId = await ensureStripeCustomer(recipient.id, recipient.email, recipient.name);
 
-	let balanceTransactionId = gift.balanceTransactionId;
-	if (!balanceTransactionId) {
+	if (!gift.balanceTransactionId) {
 		const credit = await stripe.customers.createBalanceTransaction(
 			customerId,
 			{
@@ -367,31 +529,26 @@ export async function fulfillMembershipGift(session: Stripe.Checkout.Session): P
 			},
 			{ idempotencyKey: `gift-credit:${gift.id}` }
 		);
-		balanceTransactionId = credit.id;
 		await db
 			.update(membershipGift)
-			.set({ balanceTransactionId })
+			.set({ balanceTransactionId: credit.id })
 			.where(eq(membershipGift.id, gift.id));
 	}
 
-	const paidAt = gift.paidAt ?? new Date();
+	const startedAt = startOfUtcDay(new Date());
 	let subscriptionId = gift.subscriptionId;
-	if (!subscriptionId && !(await isSustainingMember(recipient.id))) {
-		const subscription = await createGiftSubscription(customerId, gift, paidAt);
+	if (!subscriptionId && gift.monthsCovered >= 1 && !(await isSustainingMember(recipient.id))) {
+		const subscription = await createGiftSubscription(customerId, gift, startedAt);
 		subscriptionId = subscription.id;
 		await db.update(membershipGift).set({ subscriptionId }).where(eq(membershipGift.id, gift.id));
 	}
 
-	if ((await listForSubject('membership', gift.id)).length > 0) return;
-	await recordEntries(
-		membershipGiftEntries({
-			giftId: gift.id,
-			recipientUserId: recipient.id,
-			paymentIntentId,
-			chargeCents: gift.amountCents,
-			occurredAt: paidAt
-		})
-	);
+	const won = await db
+		.update(membershipGift)
+		.set({ status: 'paid' })
+		.where(and(eq(membershipGift.id, gift.id), eq(membershipGift.status, 'held')))
+		.returning({ id: membershipGift.id });
+	if (won.length === 0) return false;
 
 	await domainEvents.emit('membership.gift_received', {
 		giftId: gift.id,
@@ -404,7 +561,192 @@ export async function fulfillMembershipGift(session: Stripe.Checkout.Session): P
 		monthlyCents: gift.monthlyCents,
 		monthsCovered: gift.monthsCovered,
 		startsMembership: subscriptionId != null,
-		coversUntil: subscriptionId ? addMonths(paidAt, gift.monthsCovered).toISOString() : null
+		coversUntil: subscriptionId ? addMonths(startedAt, gift.monthsCovered).toISOString() : null
+	});
+	return true;
+}
+
+/**
+ * Attach every held gift addressed to an address the account has just
+ * verified. Called from `claimVerifiedEmail`, the one place that claims by
+ * address. A gift that fails stays held for the sweep to finish.
+ */
+export async function claimHeldGifts(userId: string, email: string): Promise<number> {
+	const held = await db
+		.select({ id: membershipGift.id })
+		.from(membershipGift)
+		.where(
+			and(
+				eq(membershipGift.status, 'held'),
+				eq(membershipGift.recipientEmail, email.trim().toLowerCase()),
+				or(isNull(membershipGift.recipientUserId), eq(membershipGift.recipientUserId, userId))
+			)
+		);
+	let attached = 0;
+	for (const { id } of held) {
+		try {
+			if (await attachHeldGift(id, userId)) attached++;
+		} catch (err) {
+			captureException(err, { event: 'membership-gift.claim', giftId: id });
+		}
+	}
+	return attached;
+}
+
+/**
+ * Daily pass over held gifts. A held gift with a recipient set had its attach
+ * fail part-way, so it is resumed; one whose address now has a verified
+ * account (a missed claim) is attached; the rest are reminded at 7 and 30
+ * days after payment, once each. A gift is never refunded here: it waits
+ * until claimed. `now` is injected so a spec fixes the clock.
+ */
+export async function sweepHeldGifts(
+	now = new Date()
+): Promise<{ attached: number; reminded: number }> {
+	const held = await db
+		.select()
+		.from(membershipGift)
+		.where(eq(membershipGift.status, 'held'))
+		.orderBy(membershipGift.paidAt)
+		.limit(500);
+
+	let attached = 0;
+	let reminded = 0;
+	for (const gift of held) {
+		try {
+			const owner = gift.recipientUserId ?? (await verifiedAccountIdForEmail(gift.recipientEmail));
+			if (owner) {
+				if (await attachHeldGift(gift.id, owner)) attached++;
+				continue;
+			}
+			if (await remindHeldGift(gift, now)) reminded++;
+		} catch (err) {
+			captureException(err, {
+				event: 'membership-gift.sweep',
+				giftId: gift.id
+			});
+		}
+	}
+	return { attached, reminded };
+}
+
+const DAY_MS = 86_400_000;
+const REMINDER_KINDS: [MembershipGiftReminderKind, number][] = [
+	['day_7', 7],
+	['day_30', 30]
+];
+
+function elapsedDays(since: Date | null, now: Date): number {
+	return since ? (now.getTime() - since.getTime()) / DAY_MS : 0;
+}
+
+/** The reminder a gift is owed at `now`: the latest one whose day has come. */
+function reminderDue(paidAt: Date | null, now: Date): MembershipGiftReminderKind | null {
+	const days = elapsedDays(paidAt, now);
+	return REMINDER_KINDS.filter(([, d]) => days >= d).at(-1)?.[0] ?? null;
+}
+
+/** The unique (gift, kind) row is the once-guard; a failed send gives it back. */
+async function remindHeldGift(
+	gift: typeof membershipGift.$inferSelect,
+	now: Date
+): Promise<boolean> {
+	const kind = reminderDue(gift.paidAt, now);
+	if (!kind) return false;
+	const claimed = await db
+		.insert(membershipGiftReminder)
+		.values({ giftId: gift.id, kind, sentAt: now })
+		.onConflictDoNothing()
+		.returning({ id: membershipGiftReminder.id });
+	if (claimed.length === 0) return false;
+	try {
+		await domainEvents.emit('membership.gift_reminder', {
+			giftId: gift.id,
+			recipientEmail: gift.recipientEmail,
+			gifterName: gift.gifterName,
+			amountCents: gift.amountCents,
+			kind
+		});
+	} catch (err) {
+		await db.delete(membershipGiftReminder).where(eq(membershipGiftReminder.id, claimed[0].id));
+		throw err;
+	}
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// The gifter's resend link
+// ---------------------------------------------------------------------------
+
+async function hashToken(value: string): Promise<string> {
+	const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+	return Buffer.from(digest).toString('hex');
+}
+
+/**
+ * The gift behind a resend token, for the page the receipt links to. It says
+ * nothing about whether the address was claimed, so the page reads the same
+ * for a member and a stranger. Null for an unknown token or an unpaid gift.
+ */
+export async function getGiftForResend(token: string) {
+	const [row] = await db
+		.select({
+			id: membershipGift.id,
+			recipientEmail: membershipGift.recipientEmail,
+			amountCents: membershipGift.amountCents,
+			gifterName: membershipGift.gifterName
+		})
+		.from(membershipGift)
+		.where(
+			and(
+				eq(membershipGift.resendTokenHash, await hashToken(token)),
+				inArray(membershipGift.status, ['held', 'paid'])
+			)
+		)
+		.limit(1);
+	return row ?? null;
+}
+
+/**
+ * Correct the address on a gift nobody has claimed and send the invitation
+ * again. A gift already attached answers the same and changes nothing, so the
+ * call reveals nothing about whether the first address belonged to a member.
+ * A verified account at the new address is not attached here, which would
+ * take longer than an invitation: the sweep attaches it, and it gets no invite.
+ */
+export async function resendGift(token: string, recipientEmail: string): Promise<void> {
+	const found = await getGiftForResend(token);
+	if (!found) throw new MembershipGiftError('This link is not active', 404);
+
+	const email = recipientEmail.trim().toLowerCase();
+	const [gift] = await db
+		.update(membershipGift)
+		.set({ recipientEmail: email })
+		.where(
+			and(
+				eq(membershipGift.id, found.id),
+				eq(membershipGift.status, 'held'),
+				isNull(membershipGift.recipientUserId)
+			)
+		)
+		.returning();
+	if (!gift) return;
+
+	// The invitation is this send, so reminders already due are marked done for the new address.
+	const now = new Date();
+	await db.delete(membershipGiftReminder).where(eq(membershipGiftReminder.giftId, gift.id));
+	const due = REMINDER_KINDS.filter(([, days]) => elapsedDays(gift.paidAt, now) >= days);
+	if (due.length > 0) {
+		await db
+			.insert(membershipGiftReminder)
+			.values(due.map(([kind]) => ({ giftId: gift.id, kind, sentAt: now })));
+	}
+	if (await verifiedAccountIdForEmail(email)) return;
+	await domainEvents.emit('membership.gift_held', {
+		giftId: gift.id,
+		recipientEmail: email,
+		gifterName: gift.gifterName,
+		amountCents: gift.amountCents
 	});
 }
 
@@ -442,7 +784,6 @@ async function createGiftSubscription(
 		{ idempotencyKey: `gift-sub:${gift.id}` }
 	);
 }
-
 // ---------------------------------------------------------------------------
 // What is left
 // ---------------------------------------------------------------------------
@@ -495,9 +836,10 @@ export async function getGiftCredit(
 // ---------------------------------------------------------------------------
 
 /**
- * Every gift that reached payment, newest first. The balance left is the
- * recipient's, shared by all their gifts, so a row shows at most its own
- * amount; a Stripe read that fails leaves it null.
+ * Every gift that reached payment, newest first, held ones included. The
+ * balance left is the recipient's, shared by all their gifts, so a row shows
+ * at most its own amount; a Stripe read that fails leaves it null. A held
+ * gift has no recipient account, so its name and id are null.
  */
 export async function listGiftsForStaff(input: PaginationInput) {
 	const paid = ne(membershipGift.status, 'pending');
@@ -508,6 +850,7 @@ export async function listGiftsForStaff(input: PaginationInput) {
 				gifterName: membershipGift.gifterName,
 				gifterEmail: membershipGift.gifterEmail,
 				recipientUserId: membershipGift.recipientUserId,
+				recipientEmail: membershipGift.recipientEmail,
 				recipientName: user.name,
 				recipientStripeId: user.stripeId,
 				amountCents: membershipGift.amountCents,
@@ -517,7 +860,7 @@ export async function listGiftsForStaff(input: PaginationInput) {
 				refundedAt: membershipGift.refundedAt
 			})
 			.from(membershipGift)
-			.innerJoin(user, eq(user.id, membershipGift.recipientUserId))
+			.leftJoin(user, eq(user.id, membershipGift.recipientUserId))
 			.where(paid)
 			.orderBy(desc(membershipGift.paidAt))
 			.$dynamic(),
@@ -542,8 +885,8 @@ export async function listGiftsForStaff(input: PaginationInput) {
 }
 
 /**
- * Staff correction for a gift that should not have happened. Money already
- * moved, so only a gift that is not paid refuses. Every step repeats safely
+ * Staff correction for a gift that should not have happened, held or paid. Money
+ * already moved, so only a gift nobody paid for refuses. Every step repeats safely
  * and the status flips last, so a run that failed part-way is finished by
  * the next: the charge once (it says what is outstanding, and the Stripe key
  * repeats), the unspent credit taken back, a subscription the gift made
@@ -557,8 +900,9 @@ export async function refundGift(giftId: string): Promise<void> {
 		.limit(1);
 	if (!gift) throw new MembershipGiftError('That gift does not exist', 404);
 	if (gift.status === 'refunded') return;
-	if (gift.status !== 'paid')
+	if (gift.status === 'pending') {
 		throw new MembershipGiftError('Only a paid gift can be refunded', 409);
+	}
 	if (!gift.paymentIntentId?.startsWith('pi_')) {
 		throw new MembershipGiftError('This gift has no Stripe payment on file to refund', 409);
 	}
@@ -607,16 +951,17 @@ export async function refundGift(giftId: string): Promise<void> {
 	const claimed = await db
 		.update(membershipGift)
 		.set({ status: 'refunded', refundedAt: new Date() })
-		.where(and(eq(membershipGift.id, gift.id), eq(membershipGift.status, 'paid')))
+		.where(and(eq(membershipGift.id, gift.id), inArray(membershipGift.status, ['held', 'paid'])))
 		.returning({ id: membershipGift.id });
 	if (claimed.length === 0) return;
 
 	await reverseEntriesForSubject('membership', gift.id);
-	// No held gift is refunded yet; a recipient-less row has no member to audit against.
-	if (!gift.recipientUserId) return;
 	await recordAuditEntry({
 		action: 'membership_gift.refunded',
-		subject: await memberSubject(gift.recipientUserId),
+		// A held gift has no member to audit against.
+		subject: gift.recipientUserId
+			? await memberSubject(gift.recipientUserId)
+			: { type: 'membership_gift', id: gift.id, label: gift.recipientEmail },
 		details: { giftId: gift.id, gifterName: gift.gifterName, amountCents: gift.amountCents }
 	});
 }

@@ -50,6 +50,8 @@ export const CRON_SCHEDULE: Record<string, string[]> = {
 		// The same job for music: a row written pending before the buyer left for
 		// Stripe, whose checkout was never completed.
 		'/api/cron/sweep-audio-purchases',
+		// Held membership gifts (#3514): attach the claimable, remind the rest.
+		'/api/cron/sweep-membership-gifts',
 		// Seven-year incident retention (#1468). Owns no media.
 		'/api/cron/sweep-incidents',
 		// Contacts past their retain_until (#2622). Owns no media.
@@ -102,6 +104,7 @@ export const CRON_MONITORS: Record<string, 'live' | RetiredMonitor> = {
 	'lock-access': 'live',
 	'cancel-stale-tickets': 'live',
 	'sweep-audio-purchases': 'live',
+	'sweep-membership-gifts': 'live',
 	'sweep-incidents': 'live',
 	'sweep-contacts': 'live',
 	'open-tasks': 'live',

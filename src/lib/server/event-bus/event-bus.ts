@@ -925,9 +925,10 @@ export interface MembershipPaymentEvent {
 }
 
 /**
- * Somebody paid for a member's membership (#3464). The recipient is told who,
- * and the gifter gets a receipt. `startsMembership` is true when the gift
- * created the recipient's subscription, which then ends at `coversUntil`.
+ * A gift reached its recipient's account (#3464). The recipient is told who
+ * paid; the gifter's receipt is `MembershipGiftPaidEvent`. `startsMembership`
+ * is true when the gift created the recipient's subscription, which then ends
+ * at `coversUntil`.
  */
 export interface MembershipGiftReceivedEvent {
 	giftId: string;
@@ -942,6 +943,33 @@ export interface MembershipGiftReceivedEvent {
 	startsMembership: boolean;
 	/** ISO; only when the gift created the subscription. */
 	coversUntil: string | null;
+}
+
+/**
+ * A gift was paid (#3514). The gifter's receipt names the address they typed,
+ * in the same words whether or not it matched a member. `resendToken` is set
+ * on gifts started by email: the receipt links to the page that corrects it.
+ */
+export interface MembershipGiftPaidEvent {
+	giftId: string;
+	gifterName: string;
+	gifterEmail: string;
+	recipientEmail: string;
+	amountCents: number;
+	resendToken: string | null;
+}
+
+/** A paid gift has no verified account behind its address, so the address is invited. */
+export interface MembershipGiftHeldEvent {
+	giftId: string;
+	recipientEmail: string;
+	gifterName: string;
+	amountCents: number;
+}
+
+/** A held gift is still unclaimed 7 or 30 days after it was paid. */
+export interface MembershipGiftReminderEvent extends MembershipGiftHeldEvent {
+	kind: 'day_7' | 'day_30';
 }
 
 /**
@@ -1016,6 +1044,9 @@ export type DomainEvents = {
 	'membership.started': MembershipPaymentEvent;
 	'membership.renewed': MembershipPaymentEvent;
 	'membership.gift_received': MembershipGiftReceivedEvent;
+	'membership.gift_paid': MembershipGiftPaidEvent;
+	'membership.gift_held': MembershipGiftHeldEvent;
+	'membership.gift_reminder': MembershipGiftReminderEvent;
 	'membership.payment_failed': MembershipPaymentFailedEvent;
 	'membership.cancellation_scheduled': MembershipLifecycleEvent;
 	'membership.ended': MembershipLifecycleEvent;

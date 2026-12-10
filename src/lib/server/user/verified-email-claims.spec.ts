@@ -19,6 +19,11 @@ vi.mock('#lib/server/ticket/ticket-service.js', () => ({
 	linkGuestTicketsToUser: (...a: unknown[]) => linkGuestTicketsToUser(...(a as []))
 }));
 
+const claimHeldGifts = vi.fn(async () => 0);
+vi.mock('#lib/server/finance/membership-gift-service.js', () => ({
+	claimHeldGifts: (...a: unknown[]) => claimHeldGifts(...(a as []))
+}));
+
 const { claimVerifiedEmail, verifiedAccountIdForEmail, purchaseOwnerId, hasAccountForEmail } =
 	await import('./verified-email-claims');
 
@@ -42,6 +47,25 @@ describe('claimVerifiedEmail', () => {
 
 		expect(linkExistingSubscriberToUser).toHaveBeenCalledWith('user-1', 'alice@example.com');
 		expect(linkGuestTicketsToUser).toHaveBeenCalledWith('user-1', 'alice@example.com');
+		expect(claimHeldGifts).toHaveBeenCalledWith('user-1', 'alice@example.com');
+	});
+
+	it('still runs the other claims when the gift claim throws', async () => {
+		claimHeldGifts.mockRejectedValueOnce(new Error('boom'));
+
+		await expect(claimVerifiedEmail('user-1', 'alice@example.com')).resolves.toBeUndefined();
+
+		expect(linkExistingSubscriberToUser).toHaveBeenCalledOnce();
+		expect(linkGuestTicketsToUser).toHaveBeenCalledOnce();
+		expect(captureException).toHaveBeenCalledOnce();
+	});
+
+	it('still claims the gifts when the ticket link throws', async () => {
+		linkGuestTicketsToUser.mockRejectedValueOnce(new Error('boom'));
+
+		await claimVerifiedEmail('user-1', 'alice@example.com');
+
+		expect(claimHeldGifts).toHaveBeenCalledOnce();
 	});
 
 	it('still links tickets when the subscriber link throws', async () => {

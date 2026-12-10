@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 /**
@@ -221,6 +222,120 @@ describe('startGift', () => {
 
 		await expect(remote.startGift(form(link.token, extra), issue)).rejects.toBeDefined();
 		expect(giftRows()).toEqual([]);
+	});
+});
+
+describe('startEmailGift', () => {
+	const emailForm = (extra: Record<string, unknown> = {}) => ({
+		recipientEmail: 'Ada@Example.com',
+		gifterName: 'Pat Parent',
+		gifterEmail: 'Pat@Example.com',
+		amountCents: 5000,
+		turnstileToken: 'tok',
+		...extra
+	});
+
+	it('needs no session, and answers a member address and a stranger address alike', async () => {
+		session.memberId = null;
+
+		const forMember = await remote.startEmailGift(
+			emailForm({ recipientEmail: 'member-a@private.example' }),
+			issue
+		);
+		const forStranger = await remote.startEmailGift(
+			emailForm({ recipientEmail: 'nobody@example.org' }),
+			issue
+		);
+
+		expect(Object.keys(forMember)).toEqual(Object.keys(forStranger));
+		expect(forMember.redirectUrl).toMatch(/^\/checkout\//);
+		expect(forStranger.redirectUrl).toMatch(/^\/checkout\//);
+		expect(giftRows()).toEqual([
+			expect.objectContaining({
+				recipient_user_id: null,
+				recipient_email: 'member-a@private.example',
+				status: 'pending',
+				gifter_email: 'pat@example.com'
+			}),
+			expect.objectContaining({
+				recipient_user_id: null,
+				recipient_email: 'nobody@example.org',
+				status: 'pending'
+			})
+		]);
+	});
+
+	it('refuses a failed Turnstile check, and a gifter who asks too often, before any session', async () => {
+		turnstile.ok = false;
+		await expect(remote.startEmailGift(emailForm(), issue)).rejects.toBeDefined();
+
+		turnstile.ok = true;
+		rate.ok = false;
+		await expect(remote.startEmailGift(emailForm(), issue)).rejects.toMatchObject({ status: 429 });
+
+		expect(giftRows()).toEqual([]);
+	});
+
+	it.each([
+		['under one unit', { amountCents: 400 }],
+		['over the limit', { amountCents: 100100 }],
+		['in part dollars', { amountCents: 3050 }],
+		['with no name', { gifterName: '   ' }],
+		['with a bad recipient email', { recipientEmail: 'not-an-email' }],
+		['with a bad gifter email', { gifterEmail: 'not-an-email' }]
+	])('refuses a gift %s and writes nothing', async (_, extra) => {
+		await expect(remote.startEmailGift(emailForm(extra), issue)).rejects.toBeDefined();
+		expect(giftRows()).toEqual([]);
+	});
+});
+
+describe('the resend remotes', () => {
+	const TOKEN = 'resend-token-for-the-spec';
+	function heldGift() {
+		sqlite
+			.prepare(
+				`insert into membership_gift (id, recipient_email, gifter_name, gifter_email, amount_cents,
+					monthly_cents, months_covered, status, checkout_session_id, resend_token_hash, paid_at)
+				 values ('g1', 'typo@example.com', 'Pat', 'pat@example.com', 5000, 500, 10, 'held', 'cs_g1', ?, unixepoch())`
+			)
+			.run(createHash('sha256').update(TOKEN).digest('hex'));
+	}
+
+	it('show the gifter the typed address and nothing else, to anyone holding the token', async () => {
+		heldGift();
+		session.memberId = null;
+
+		expect(await remote.getGiftToResend(TOKEN)).toEqual({
+			recipientEmail: 'typo@example.com',
+			amountCents: 5000,
+			gifterName: 'Pat'
+		});
+		await expect(remote.getGiftToResend('wrong')).rejects.toMatchObject({ status: 404 });
+	});
+
+	it('correct the address of a held gift, and refuse a try over the daily limit', async () => {
+		heldGift();
+
+		await remote.resendGift({ token: TOKEN, recipientEmail: 'right@example.com' }, issue);
+		expect(giftRows()).toEqual([expect.objectContaining({ recipient_email: 'right@example.com' })]);
+
+		rate.ok = false;
+		await expect(
+			remote.resendGift({ token: TOKEN, recipientEmail: 'again@example.com' }, issue)
+		).rejects.toMatchObject({ status: 429 });
+		expect(giftRows()).toEqual([expect.objectContaining({ recipient_email: 'right@example.com' })]);
+	});
+
+	it('answer an unknown token 404 and a bad address as an issue, changing nothing', async () => {
+		heldGift();
+
+		await expect(
+			remote.resendGift({ token: 'wrong', recipientEmail: 'right@example.com' }, issue)
+		).rejects.toMatchObject({ status: 404 });
+		await expect(
+			remote.resendGift({ token: TOKEN, recipientEmail: 'not-an-email' }, issue)
+		).rejects.toBeDefined();
+		expect(giftRows()).toEqual([expect.objectContaining({ recipient_email: 'typo@example.com' })]);
 	});
 });
 
