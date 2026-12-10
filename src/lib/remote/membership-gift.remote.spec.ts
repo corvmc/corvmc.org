@@ -97,9 +97,9 @@ function member(id: string) {
 function paidGift(id: string, recipient: string, status = 'paid') {
 	sqlite
 		.prepare(
-			`insert into membership_gift (id, recipient_user_id, gifter_name, gifter_email, amount_cents,
-				monthly_cents, months_covered, status, checkout_session_id, paid_at)
-			 values (?, ?, ?, 'gifter@private.example', 7500, 2500, 3, ?, ?, unixepoch())`
+			`insert into membership_gift (id, recipient_user_id, recipient_email, gifter_name, gifter_email,
+				amount_cents, monthly_cents, months_covered, status, checkout_session_id, paid_at)
+			 values (?, ?, 'recipient@example.com', ?, 'gifter@private.example', 7500, 2500, 3, ?, ?, unixepoch())`
 		)
 		.run(id, recipient, `Gifter ${id}`, status, `cs_${id}`);
 }
