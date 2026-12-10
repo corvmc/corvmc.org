@@ -375,8 +375,7 @@ The `reconcile-ledger` cron compares the `stripe`-settled sum with Stripe's bala
 what someone paid toward a member's contribution (#3464, #3514). Every row carries the
 `recipientEmail` it was sent to; `recipientUserId` stays null while the gift is `held`, until a
 verified account holds that address. `membership_gift_reminder` records the 7- and 30-day
-reminders sent for a held gift. `membership_gift_link`, the earlier per-member link, is no longer
-read or written. The credit itself lives on the Stripe
+reminders sent for a held gift. The credit itself lives on the Stripe
 customer balance, and a gift is booked as `earned`/`membership` with `subjectId` the gift's id.
 
 - Not a local mirror of each Stripe charge, because Stripe holds a charge's lifecycle. The

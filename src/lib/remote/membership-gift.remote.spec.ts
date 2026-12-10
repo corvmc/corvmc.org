@@ -105,7 +105,7 @@ function paidGift(id: string, recipient: string, status = 'paid') {
 const giftRows = () => sqlite.prepare('select * from membership_gift').all();
 
 beforeEach(() => {
-	for (const table of ['membership_gift', 'membership_gift_link', 'user']) {
+	for (const table of ['membership_gift', 'user']) {
 		sqlite.exec(`delete from ${table}`);
 	}
 	resetFakeGateway();

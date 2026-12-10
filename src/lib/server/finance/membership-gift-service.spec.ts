@@ -172,7 +172,6 @@ beforeEach(() => {
 		'audit_log',
 		'membership_gift_reminder',
 		'membership_gift',
-		'membership_gift_link',
 		'user'
 	])
 		sqlite.exec(`delete from ${table}`);

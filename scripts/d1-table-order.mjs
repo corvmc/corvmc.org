@@ -192,9 +192,7 @@ export const tableOrder = [
 	'group_invite',
 	// References only `user`, three times, all set null.
 	'member_invite',
-	// A member's gift link, and the gifts paid through it: the gift references
-	// the link and the recipient, so it follows both.
-	'membership_gift_link',
+	// A gift references its recipient, so it follows `user`.
 	'membership_gift',
 	// One row per reminder sent for a gift; references the gift only.
 	'membership_gift_reminder',

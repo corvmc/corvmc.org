@@ -6,28 +6,6 @@ export const membershipGiftStatuses = ['pending', 'held', 'paid', 'refunded'] as
 export type MembershipGiftStatus = (typeof membershipGiftStatuses)[number];
 
 /**
- * A member's public link for receiving gifted membership (#3464). The token
- * is stored plain: the member must see the link again, and it only lets
- * someone pay. One row per member; "New link" rotates the token in place.
- */
-export const membershipGiftLink = sqliteTable('membership_gift_link', {
-	id: text('id')
-		.primaryKey()
-		.$defaultFn(() => crypto.randomUUID()),
-	userId: text('user_id')
-		.notNull()
-		.unique()
-		.references(() => user.id, { onDelete: 'cascade' }),
-	token: text('token').notNull().unique(),
-	// The monthly contribution a gift is measured in; the recipient sets it.
-	monthlyCents: integer('monthly_cents').notNull(),
-	revokedAt: integer('revoked_at', { mode: 'timestamp' }),
-	createdAt: integer('created_at', { mode: 'timestamp' })
-		.notNull()
-		.default(sql`(unixepoch())`)
-});
-
-/**
  * One gift: `pending` at checkout, `held` once the webhook sees it paid with
  * no recipient account, `paid` once attached to a verified account. A held
  * gift waits until claimed, with no time limit. `recipientEmail` is the
@@ -42,11 +20,10 @@ export const membershipGift = sqliteTable(
 			.$defaultFn(() => crypto.randomUUID()),
 		recipientUserId: text('recipient_user_id').references(() => user.id, { onDelete: 'cascade' }),
 		recipientEmail: text('recipient_email').notNull(),
-		linkId: text('link_id').references(() => membershipGiftLink.id, { onDelete: 'set null' }),
 		gifterName: text('gifter_name').notNull(),
 		gifterEmail: text('gifter_email').notNull(),
 		amountCents: integer('amount_cents').notNull(),
-		// The link's amount when the gift was made, so months stay what was promised.
+		// The recipient's amount when the gift was made, so months stay what was promised.
 		monthlyCents: integer('monthly_cents').notNull(),
 		monthsCovered: integer('months_covered').notNull(),
 		status: text('status', { enum: membershipGiftStatuses }).notNull().default('pending'),
@@ -54,7 +31,7 @@ export const membershipGift = sqliteTable(
 		paymentIntentId: text('payment_intent_id'),
 		balanceTransactionId: text('balance_transaction_id'),
 		subscriptionId: text('subscription_id'),
-		// SHA-256 of the token in the gifter's receipt link; null on link-era gifts.
+		// SHA-256 of the token in the gifter's receipt link.
 		resendTokenHash: text('resend_token_hash'),
 		paidAt: integer('paid_at', { mode: 'timestamp' }),
 		refundedAt: integer('refunded_at', { mode: 'timestamp' }),
@@ -95,6 +72,5 @@ export const membershipGiftReminder = sqliteTable(
 	(t) => [uniqueIndex('uq_membership_gift_reminder').on(t.giftId, t.kind)]
 );
 
-export type MembershipGiftLink = typeof membershipGiftLink.$inferSelect;
 export type MembershipGift = typeof membershipGift.$inferSelect;
 export type MembershipGiftReminder = typeof membershipGiftReminder.$inferSelect;

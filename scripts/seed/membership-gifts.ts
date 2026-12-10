@@ -1,13 +1,12 @@
 import { financialEntry } from '../../src/lib/server/db/schema/financial';
 import {
 	membershipGift,
-	membershipGiftLink,
 	membershipGiftReminder
 } from '../../src/lib/server/db/schema/membership-gift';
 import { batchInsert } from './db';
 
 /**
- * Gift links and gifts for the sustaining personas (#3464).
+ * Gifts for the sustaining personas (#3464).
  *
  * `seed-sus-active` already has a subscription, so its gifts draw it down;
  * `seed-sus-lapsed` has none, so its paid gift created one. Refunded gifts carry
@@ -18,32 +17,10 @@ const ACTIVE = 'seed-sus-active';
 const LAPSED = 'seed-sus-lapsed';
 const EMAIL = { [ACTIVE]: 'sustaining@corvallismusic.org', [LAPSED]: 'lapsed@corvallismusic.org' };
 
-export const SEED_GIFT_TOKENS = {
-	active: 'seed-gift-token-active',
-	lapsed: 'seed-gift-token-lapsed'
-} as const;
-
 export async function seedMembershipGifts() {
 	console.log('Seeding membership gifts...');
 	const day = 86_400_000;
 	const ago = (days: number) => new Date(Date.now() - days * day);
-
-	await batchInsert(membershipGiftLink, [
-		{
-			id: 'seed-gift-link-active',
-			userId: ACTIVE,
-			token: SEED_GIFT_TOKENS.active,
-			monthlyCents: 2500,
-			createdAt: ago(40)
-		},
-		{
-			id: 'seed-gift-link-lapsed',
-			userId: LAPSED,
-			token: SEED_GIFT_TOKENS.lapsed,
-			monthlyCents: 1500,
-			createdAt: ago(30)
-		}
-	]);
 
 	const gifter = (n: number) => ({
 		gifterName: `Gifter ${n}`,
@@ -55,7 +32,6 @@ export async function seedMembershipGifts() {
 			id: 'seed-gift-pending',
 			recipientUserId: ACTIVE,
 			recipientEmail: EMAIL[ACTIVE],
-			linkId: 'seed-gift-link-active',
 			...gifter(1),
 			amountCents: 2500,
 			monthlyCents: 2500,
@@ -69,7 +45,6 @@ export async function seedMembershipGifts() {
 			id: 'seed-gift-paid',
 			recipientUserId: ACTIVE,
 			recipientEmail: EMAIL[ACTIVE],
-			linkId: 'seed-gift-link-active',
 			...gifter(2),
 			amountCents: 7500,
 			monthlyCents: 2500,
@@ -86,7 +61,6 @@ export async function seedMembershipGifts() {
 			id: 'seed-gift-subscribed',
 			recipientUserId: LAPSED,
 			recipientEmail: EMAIL[LAPSED],
-			linkId: 'seed-gift-link-lapsed',
 			...gifter(3),
 			amountCents: 4500,
 			monthlyCents: 1500,
@@ -104,7 +78,6 @@ export async function seedMembershipGifts() {
 			id: 'seed-gift-refunded',
 			recipientUserId: LAPSED,
 			recipientEmail: EMAIL[LAPSED],
-			linkId: 'seed-gift-link-lapsed',
 			...gifter(4),
 			amountCents: 1500,
 			monthlyCents: 1500,
@@ -218,5 +191,5 @@ export async function seedMembershipGifts() {
 		});
 	await batchInsert(financialEntry, ledger);
 
-	return { links: 2, gifts: gifts.length };
+	return { gifts: gifts.length };
 }
