@@ -46,13 +46,6 @@ const CONTEXT = /^(id|.*Id|.*Ids|slug|token|intent|turnstileToken)$/;
 
 const GRANDFATHERED: string[] = JSON.parse(readFileSync('src/form-coverage.json', 'utf8'));
 
-/**
- * Forms whose page lands in a stacked phase PR of a feature branch (#3514).
- * Delete each entry in the PR that renders it; the check below fails once
- * a component names one.
- */
-const UNHOSTED_PENDING = ['startEmailGift', 'resendGift'];
-
 function resolveSpec(file: string, spec: string): string {
 	return /^[$#]lib\//.test(spec)
 		? posix.join('src/lib', spec.slice(5))
@@ -233,23 +226,13 @@ describe('form field coverage', () => {
 	it('names every form() from some component', async () => {
 		const svelte = [...(await componentFiles()).values()].join('\n');
 		const hostless = [...(await remoteForms()).keys()].filter(
-			(name) => !UNHOSTED_PENDING.includes(name) && !new RegExp(`\\b${name}\\b`).test(svelte)
+			(name) => !new RegExp(`\\b${name}\\b`).test(svelte)
 		);
 
 		expect(
 			hostless,
 			`No component names these forms, so no page can submit them. Render ` +
 				`each one, or delete it:\n${hostless.map((f) => `  ${f}`).join('\n')}\n`
-		).toEqual([]);
-	});
-
-	it('drops a pending form once a component names it', async () => {
-		const svelte = [...(await componentFiles()).values()].join('\n');
-		const stale = UNHOSTED_PENDING.filter((name) => new RegExp(`\\b${name}\\b`).test(svelte));
-
-		expect(
-			stale,
-			`A component names these now. Delete them from UNHOSTED_PENDING:\n${stale.map((f) => `  ${f}`).join('\n')}\n`
 		).toEqual([]);
 	});
 

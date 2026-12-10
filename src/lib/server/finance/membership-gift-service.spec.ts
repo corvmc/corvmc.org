@@ -81,12 +81,9 @@ const { createFakeGateway, resetFakeGateway, completeFakeCheckout } =
 	await import('#lib/server/finance/gateway/fake-gateway.js');
 const { calculateProcessingFee } = await import('#lib/finance/fees.js');
 const {
-	createOrRotateLink,
-	getLinkByToken,
-	revokeLink,
-	startGiftCheckout,
 	startEmailGift,
 	attachHeldGift,
+	defaultMonthlyCents,
 	claimHeldGifts,
 	sweepHeldGifts,
 	getGiftForResend,
@@ -130,14 +127,23 @@ const emitted = () => emit.mock.calls.map((c) => (c as unknown as [string])[0]);
 
 const urls = { successUrl: 'https://x.test/gift/thanks', cancelUrl: 'https://x.test/gift' };
 
-async function gift(token: string, amountCents = 6000) {
-	const started = await startGiftCheckout({
-		token,
+/**
+ * A gift from the link era: a pending row that already names its recipient
+ * and the monthly amount its link carried. The link is gone; the rows remain.
+ */
+async function gift(recipientId: string, amountCents = 6000, monthlyCents = 1000) {
+	const started = await startEmailGift({
+		recipientEmail: `${recipientId}@example.com`,
 		gifterName: 'Pat Parent',
 		gifterEmail: 'pat@example.com',
 		amountCents,
 		...urls
 	});
+	sqlite
+		.prepare(
+			'update membership_gift set recipient_user_id = ?, monthly_cents = ?, months_covered = ? where id = ?'
+		)
+		.run(recipientId, monthlyCents, Math.floor(amountCents / monthlyCents), started.giftId);
 	const sessionId = started.checkoutUrl.split('/').pop() as string;
 	return { ...started, session: completeFakeCheckout(sessionId) };
 }
@@ -177,86 +183,19 @@ beforeEach(() => {
 	vi.setSystemTime(NOW);
 });
 
-describe('the gift link', () => {
-	it('is found by token while live, and not once revoked or unknown', async () => {
-		member('rec');
-		const link = await createOrRotateLink('rec', 1000);
-		expect(await getLinkByToken(link.token)).toMatchObject({
-			userId: 'rec',
-			monthlyCents: 1000,
-			recipientName: 'Member rec'
-		});
-		expect(await getLinkByToken('nope')).toBeNull();
-		await revokeLink('rec');
-		expect(await getLinkByToken(link.token)).toBeNull();
-	});
-
-	it('rotates the token in place and switches a revoked link back on', async () => {
-		member('rec');
-		const first = await createOrRotateLink('rec', 1000);
-		await revokeLink('rec');
-		const second = await createOrRotateLink('rec');
-		expect(second.id).toBe(first.id);
-		expect(second.token).not.toBe(first.token);
-		expect(second.revokedAt).toBeNull();
-		expect(await getLinkByToken(first.token)).toBeNull();
-	});
-
-	it('defaults to the sliding scale minimum, or the current contribution', async () => {
+describe('what a gift is measured in', () => {
+	it('is the sliding scale minimum, or the current contribution', async () => {
 		member('new');
 		member('sus', { sustaining: true });
-		expect((await createOrRotateLink('new')).monthlyCents).toBe(500);
-		expect((await createOrRotateLink('sus')).monthlyCents).toBe(2500);
-	});
-});
-
-describe('starting a gift checkout', () => {
-	it('mints a pending gift under the session, with no user on the session', async () => {
-		member('rec');
-		const link = await createOrRotateLink('rec', 1000);
-		const { giftId, session } = await gift(link.token, 6000);
-
-		expect(row(giftId)).toMatchObject({
-			status: 'pending',
-			recipient_user_id: 'rec',
-			amount_cents: 6000,
-			monthly_cents: 1000,
-			months_covered: 6,
-			checkout_session_id: session.id
-		});
-		expect(session.metadata).toMatchObject({ type: 'membership_gift', gift_id: giftId });
-		expect(session.metadata?.user_id).toBeUndefined();
-		expect(session.customer_email).toBe('pat@example.com');
-		expect(await listGiftsForRecipient('rec')).toEqual([]);
-	});
-
-	it('refuses a revoked or unknown link, and an amount under one month', async () => {
-		member('rec');
-		const link = await createOrRotateLink('rec', 1000);
-		const input = { gifterName: 'Pat', gifterEmail: 'p@example.com', ...urls };
-
-		await expect(
-			startGiftCheckout({ ...input, token: 'nope', amountCents: 1000 })
-		).rejects.toBeInstanceOf(MembershipGiftError);
-		await expect(
-			startGiftCheckout({ ...input, token: link.token, amountCents: 900 })
-		).rejects.toBeInstanceOf(MembershipGiftError);
-		await expect(
-			startGiftCheckout({ ...input, token: link.token, amountCents: 1050 })
-		).rejects.toBeInstanceOf(MembershipGiftError);
-		await revokeLink('rec');
-		await expect(
-			startGiftCheckout({ ...input, token: link.token, amountCents: 1000 })
-		).rejects.toBeInstanceOf(MembershipGiftError);
-		expect(sqlite.prepare('select count(*) as n from membership_gift').get()).toEqual({ n: 0 });
+		expect(await defaultMonthlyCents('new')).toBe(500);
+		expect(await defaultMonthlyCents('sus')).toBe(2500);
 	});
 });
 
 describe('fulfilling a paid gift', () => {
 	it('credits the balance, books the gift once and tells the recipient, however often it is delivered', async () => {
 		member('rec', { sustaining: true });
-		const link = await createOrRotateLink('rec', 1000);
-		const { giftId, session } = await gift(link.token, 6000);
+		const { giftId, session } = await gift('rec', 6000);
 
 		await fulfillMembershipGift(session);
 		await fulfillMembershipGift(session);
@@ -281,8 +220,7 @@ describe('fulfilling a paid gift', () => {
 
 	it('books the full charge as membership revenue and the card fee as spend, keyed on the gift', async () => {
 		member('rec', { sustaining: true });
-		const link = await createOrRotateLink('rec', 1000);
-		const { giftId, session } = await gift(link.token, 6000);
+		const { giftId, session } = await gift('rec', 6000);
 		await fulfillMembershipGift(session);
 		await fulfillMembershipGift(session);
 
@@ -306,8 +244,7 @@ describe('fulfilling a paid gift', () => {
 
 	it('is not booked a second time by the generic checkout ledger listener', async () => {
 		member('rec', { sustaining: true });
-		const link = await createOrRotateLink('rec', 1000);
-		const { giftId, session } = await gift(link.token);
+		const { giftId, session } = await gift('rec');
 		await fulfillMembershipGift(session);
 		await handleCheckoutEntries(session);
 
@@ -317,8 +254,7 @@ describe('fulfilling a paid gift', () => {
 
 	it('gives a recipient with no Stripe customer one linked to their user id', async () => {
 		member('rec', { sustaining: true });
-		const link = await createOrRotateLink('rec', 500);
-		const { session } = await gift(link.token, 500);
+		const { session } = await gift('rec', 500, 500);
 		await fulfillMembershipGift(session);
 
 		const customer = await stripe.customers.retrieve(customerFor('rec'));
@@ -327,8 +263,7 @@ describe('fulfilling a paid gift', () => {
 
 	it('starts a subscription for a recipient who is not sustaining, ending where the gift runs out', async () => {
 		member('rec');
-		const link = await createOrRotateLink('rec', 1000);
-		const { giftId, session } = await gift(link.token, 6500);
+		const { giftId, session } = await gift('rec', 6500);
 		await fulfillMembershipGift(session);
 		await fulfillMembershipGift(session);
 
@@ -351,8 +286,7 @@ describe('fulfilling a paid gift', () => {
 
 	it('creates no subscription for a sustaining recipient', async () => {
 		member('rec', { sustaining: true });
-		const link = await createOrRotateLink('rec', 1000);
-		const { giftId, session } = await gift(link.token);
+		const { giftId, session } = await gift('rec');
 		await fulfillMembershipGift(session);
 
 		expect(row(giftId).subscription_id).toBeNull();
@@ -360,8 +294,7 @@ describe('fulfilling a paid gift', () => {
 
 	it('completes the ledger on a retry after it failed, with no second credit or receipt', async () => {
 		member('rec', { sustaining: true });
-		const link = await createOrRotateLink('rec', 1000);
-		const { giftId, session } = await gift(link.token);
+		const { giftId, session } = await gift('rec');
 
 		recordEntriesSpy.mockImplementationOnce(() => {
 			throw new Error('d1 unavailable');
@@ -380,8 +313,7 @@ describe('fulfilling a paid gift', () => {
 
 	it('finishes the attach on a retry after the credit failed, with the ledger and receipt written once', async () => {
 		member('rec', { sustaining: true });
-		const link = await createOrRotateLink('rec', 1000);
-		const { giftId, session } = await gift(link.token);
+		const { giftId, session } = await gift('rec');
 
 		const fail = vi
 			.spyOn(stripe.customers, 'createBalanceTransaction')
@@ -400,8 +332,7 @@ describe('fulfilling a paid gift', () => {
 
 	it('does not credit twice when the stored credit id was lost after Stripe took it', async () => {
 		member('rec', { sustaining: true });
-		const link = await createOrRotateLink('rec', 1000);
-		const { giftId, session } = await gift(link.token);
+		const { giftId, session } = await gift('rec');
 		await fulfillMembershipGift(session);
 		sqlite
 			.prepare('update membership_gift set balance_transaction_id = null where id = ?')
@@ -414,8 +345,7 @@ describe('fulfilling a paid gift', () => {
 
 	it('ignores sessions that are not gifts, are unpaid, or have no gift on record', async () => {
 		member('rec', { sustaining: true });
-		const link = await createOrRotateLink('rec', 1000);
-		const { giftId, session } = await gift(link.token);
+		const { giftId, session } = await gift('rec');
 
 		await fulfillMembershipGift({ ...session, metadata: { type: 'ticket' } });
 		await fulfillMembershipGift({ ...session, payment_status: 'unpaid' });
@@ -430,8 +360,7 @@ describe('fulfilling a paid gift', () => {
 /** A paid gift to `rec`, delivered once. */
 async function paidGift(recipient = 'rec', amountCents = 6000, sustaining = true) {
 	member(recipient, { sustaining });
-	const link = await createOrRotateLink(recipient, 1000);
-	const made = await gift(link.token, amountCents);
+	const made = await gift(recipient, amountCents);
 	await fulfillMembershipGift(made.session);
 	return made;
 }
@@ -521,8 +450,7 @@ describe('refunding a gift', () => {
 
 	it('refuses a gift nobody paid for, and one that does not exist', async () => {
 		member('rec');
-		const link = await createOrRotateLink('rec', 1000);
-		const { giftId } = await gift(link.token);
+		const { giftId } = await gift('rec');
 
 		await expect(refundGift(giftId)).rejects.toMatchObject({ httpStatus: 409 });
 		await expect(refundGift('nope')).rejects.toMatchObject({ httpStatus: 404 });
@@ -553,8 +481,7 @@ describe('the staff list', () => {
 	it('shows paid and refunded gifts, not abandoned checkouts, with the balance left per gift', async () => {
 		const a = await paidGift('rec', 6000);
 		member('other');
-		const link = await createOrRotateLink('other', 1000);
-		await gift(link.token);
+		await gift('other');
 		await refundGift(a.giftId);
 		const b = await paidGift('rec2', 3000);
 
@@ -734,8 +661,7 @@ describe('fulfilling a gift by email', () => {
 	it('leaves a gift from the link era alone when it is delivered again', async () => {
 		const { giftId, session } = await (async () => {
 			member('rec', { sustaining: true });
-			const link = await createOrRotateLink('rec', 1000);
-			return gift(link.token);
+			return gift('rec');
 		})();
 		await fulfillMembershipGift(session);
 		emit.mockClear();
