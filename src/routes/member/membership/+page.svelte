@@ -12,7 +12,6 @@
 		CancelledBanner,
 		PaymentMethodsCard,
 		InvoiceHistoryCard,
-		GiftLinkCard,
 		GiftsReceivedCard
 	} from '#lib/components/member/membership/index.js';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -76,7 +75,6 @@
 {#snippet gifts()}
 	<!-- Their own boundary, as billing has: a failed read here must not take the page down. -->
 	<svelte:boundary pending={null}>
-		<GiftLinkCard />
 		<GiftsReceivedCard />
 
 		{#snippet failed()}

@@ -22,6 +22,7 @@ const ALL_ENDPOINTS = [
 	'/api/cron/sweep-media',
 	'/api/cron/schedule-radio',
 	'/api/cron/sweep-audio-purchases',
+	'/api/cron/sweep-membership-gifts',
 	'/api/cron/sweep-incidents',
 	'/api/cron/sweep-contacts',
 	'/api/cron/open-tasks',
@@ -89,6 +90,7 @@ describe('CRON_SCHEDULE', () => {
 			'/api/cron/lock-access',
 			'/api/cron/cancel-stale-tickets',
 			'/api/cron/sweep-audio-purchases',
+			'/api/cron/sweep-membership-gifts',
 			// Seven-year incident retention (#1468). Owns no media.
 			'/api/cron/sweep-incidents',
 			'/api/cron/sweep-contacts',

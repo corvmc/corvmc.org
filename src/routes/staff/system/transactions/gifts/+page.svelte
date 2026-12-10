@@ -39,6 +39,8 @@
 						<td class="w-px">
 							{#if g.status === 'refunded'}
 								<Badge variant="warning">{m.staff_refunded_label()}</Badge>
+							{:else if g.status === 'held'}
+								<Badge variant="info">{m.staff_gifts_held_label()}</Badge>
 							{:else}
 								<Badge variant="success">{m.staff_paid_label()}</Badge>
 							{/if}
@@ -48,9 +50,14 @@
 							<div class="text-xs text-base-content/60">{g.gifterEmail}</div>
 						</td>
 						<td>
-							<Button href="/staff/members/{g.recipientUserId}" variant="link" size="xs">
-								{g.recipientName}
-							</Button>
+							{#if g.recipientUserId}
+								<Button href="/staff/members/{g.recipientUserId}" variant="link" size="xs">
+									{g.recipientName}
+								</Button>
+							{:else}
+								{g.recipientEmail}
+								<div class="text-xs text-base-content/60">{m.staff_gifts_unclaimed_text()}</div>
+							{/if}
 						</td>
 						<td class="cell-num font-medium">{formatCents(g.amountCents)}</td>
 						<td class="col-support cell-num">{g.monthsCovered}</td>
@@ -63,8 +70,10 @@
 							{g.paidAt ? formatDateTimeShort(new Date(g.paidAt)) : ''}
 						</td>
 						<td class="w-px">
-							{#if (await result).canRefund && g.status === 'paid'}
-								<RefundGiftAction gift={g} />
+							{#if (await result).canRefund && (g.status === 'paid' || g.status === 'held')}
+								<RefundGiftAction
+									gift={{ ...g, recipientName: g.recipientName ?? g.recipientEmail }}
+								/>
 							{/if}
 						</td>
 					</tr>

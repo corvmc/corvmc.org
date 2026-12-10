@@ -164,7 +164,11 @@
 		"panel": "public"
 	},
 	{
-		"route": "/gift/[token]",
+		"route": "/gift",
+		"panel": "public"
+	},
+	{
+		"route": "/gift/resend/[token]",
 		"panel": "public"
 	},
 	{

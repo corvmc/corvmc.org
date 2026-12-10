@@ -133,7 +133,8 @@ export const auditSubjectTypes = [
 	'classified',
 	'suggestion',
 	'clearance',
-	'venue'
+	'venue',
+	'membership_gift'
 ] as const;
 export type AuditSubjectType = (typeof auditSubjectTypes)[number];
 

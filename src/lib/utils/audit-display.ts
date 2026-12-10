@@ -192,7 +192,8 @@ const SUBJECT_LABELS: Record<Exclude<AuditSubjectType, 'production'>, string> = 
 	classified: 'Classified',
 	suggestion: 'Suggestion',
 	clearance: 'Clearance',
-	venue: 'Venue'
+	venue: 'Venue',
+	membership_gift: 'Membership gift'
 };
 
 /** The record types the log can filter by, labelled. */

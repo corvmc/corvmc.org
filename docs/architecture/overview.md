@@ -423,6 +423,7 @@ an hour with DST). The schedule spec pins this table to `CRON_SCHEDULE`:
 | `/api/cron/lock-access`                     | Provision/clean up U-Tec door lock access for the day's reservations                                                                          | `0 16 * * *`   |
 | `/api/cron/cancel-stale-tickets`            | Cancel `pending` tickets whose Stripe Checkout was abandoned                                                                                  | `0 16 * * *`   |
 | `/api/cron/sweep-audio-purchases`           | Clear `pending` music purchases whose checkout was never completed                                                                            | `0 16 * * *`   |
+| `/api/cron/sweep-membership-gifts`          | Attach held membership gifts whose address is now verified; remind unclaimed ones at 7 and 30 days                                            | `0 16 * * *`   |
 | `/api/cron/sweep-incidents`                 | Delete incidents over seven years old not marked `retain`; audit each deletion                                                                | `0 16 * * *`   |
 | `/api/cron/sweep-contacts`                  | Delete contacts whose `retain_until` has passed                                                                                               | `0 16 * * *`   |
 | `/api/cron/open-tasks`                      | Open and close the tasks records call for (repair, restock, orders, 8282, insurance)                                                          | `0 16 * * *`   |

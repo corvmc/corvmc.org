@@ -6,7 +6,7 @@
 	import Button from '#lib/components/ui/Button.svelte';
 </script>
 
-<!-- Names no member and reads nothing: a gifter lands here from Stripe, and the link may have been turned off since. -->
+<!-- Reads nothing and names no one: the page is the same for a member's address and a stranger's. -->
 <svelte:head>
 	<title>{pageTitle('Thank you')}</title>
 	<meta name="robots" content="noindex" />
