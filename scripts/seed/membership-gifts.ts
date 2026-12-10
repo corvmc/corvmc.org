@@ -6,11 +6,9 @@ import { batchInsert } from './db';
  * Gift links and gifts for the sustaining personas (#3464).
  *
  * `seed-sus-active` already has a subscription, so its gifts draw it down;
- * `seed-sus-lapsed` has none, so its paid gift created one. A paid gift is
- * booked as membership revenue with its card fee; the refunded one carries
- * the reversing pair. Held gifts (#3514) are paid by email with no recipient
- * yet, and the expired one was refunded. Runs after `seedSustainingPersonas`
- * and `seedDirectoryPersonas`.
+ * `seed-sus-lapsed` has none, so its paid gift created one. The refunded gifts
+ * carry the reversing ledger pair; held gifts (#3514) have no recipient yet.
+ * Runs after `seedSustainingPersonas` and `seedDirectoryPersonas`.
  */
 const ACTIVE = 'seed-sus-active';
 const LAPSED = 'seed-sus-lapsed';

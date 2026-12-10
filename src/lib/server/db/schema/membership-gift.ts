@@ -28,13 +28,11 @@ export const membershipGiftLink = sqliteTable('membership_gift_link', {
 });
 
 /**
- * One gift, minted `pending` when the gifter's checkout is created. The
- * webhook claims it to `held` (paid, no recipient yet), and attaching it to
- * a verified account flips it to `paid`. A held gift with no recipient is
- * refunded after `heldUntil`. A gift cannot be declined: it is booked as
- * membership revenue when paid. `refunded` is a refund by staff or expiry.
- * `recipientUserId` is null while held; `recipientEmail` is the typed
- * address, lower-cased, and null on link-era rows.
+ * One gift: `pending` at checkout, `held` once the webhook sees it paid with
+ * no recipient account, `paid` once attached to a verified account. A held
+ * gift is refunded after `heldUntil`. A gift cannot be declined: it is booked
+ * as membership revenue when paid. `recipientUserId` is null while held;
+ * `recipientEmail` is lower-cased and null on link-era rows.
  */
 export const membershipGift = sqliteTable(
 	'membership_gift',
