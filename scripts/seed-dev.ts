@@ -484,7 +484,7 @@ async function main() {
 	console.log(`  ${personas.users} volunteer demo personas`);
 	console.log(`  ${sustainingPersonas.users} sustaining demo personas`);
 	console.log(
-		`  ${membershipGifts.links} membership gift links, ${membershipGifts.gifts} gifts (pending, paid, paid with a subscription, refunded)`
+		`  ${membershipGifts.links} membership gift links, ${membershipGifts.gifts} gifts (pending, paid, paid with a subscription, refunded, 2 held by email, 1 expired)`
 	);
 	console.log(`  ${bannedPersona.users} banned persona (banned@, cannot sign in)`);
 	console.log(

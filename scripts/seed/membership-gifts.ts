@@ -8,7 +8,9 @@ import { batchInsert } from './db';
  * `seed-sus-active` already has a subscription, so its gifts draw it down;
  * `seed-sus-lapsed` has none, so its paid gift created one. A paid gift is
  * booked as membership revenue with its card fee; the refunded one carries
- * the reversing pair. Runs after `seedSustainingPersonas`.
+ * the reversing pair. Held gifts (#3514) are paid by email with no recipient
+ * yet, and the expired one was refunded. Runs after `seedSustainingPersonas`
+ * and `seedDirectoryPersonas`.
  */
 const ACTIVE = 'seed-sus-active';
 const LAPSED = 'seed-sus-lapsed';
@@ -107,6 +109,58 @@ export async function seedMembershipGifts() {
 			paidAt: ago(45),
 			refundedAt: ago(44),
 			createdAt: ago(45)
+		},
+		// By email to an address with no account: paid, held, invited to join.
+		{
+			id: 'seed-gift-held-stranger',
+			recipientUserId: null,
+			recipientEmail: 'new-neighbour@example.com',
+			...gifter(5),
+			amountCents: 3000,
+			monthlyCents: 1500,
+			monthsCovered: 2,
+			status: 'held' as const,
+			checkoutSessionId: 'cs_seed_gift_held_stranger',
+			paymentIntentId: 'pi_seed_gift_held_stranger',
+			balanceTransactionId: 'cbtxn_seed_gift_held_stranger',
+			paidAt: ago(5),
+			heldUntil: ago(-25),
+			createdAt: ago(5)
+		},
+		// By email to an account whose address is not verified: held like a stranger's.
+		{
+			id: 'seed-gift-held-unverified',
+			recipientUserId: null,
+			recipientEmail: 'undecided@corvallismusic.org',
+			...gifter(6),
+			amountCents: 2500,
+			monthlyCents: 1500,
+			monthsCovered: 1,
+			status: 'held' as const,
+			checkoutSessionId: 'cs_seed_gift_held_unverified',
+			paymentIntentId: 'pi_seed_gift_held_unverified',
+			balanceTransactionId: 'cbtxn_seed_gift_held_unverified',
+			paidAt: ago(12),
+			heldUntil: ago(-18),
+			createdAt: ago(12)
+		},
+		// Nobody claimed it in 30 days: refunded to the gifter, ledger reversed.
+		{
+			id: 'seed-gift-expired',
+			recipientUserId: null,
+			recipientEmail: 'never-replied@example.com',
+			...gifter(7),
+			amountCents: 4000,
+			monthlyCents: 1500,
+			monthsCovered: 2,
+			status: 'refunded' as const,
+			checkoutSessionId: 'cs_seed_gift_expired',
+			paymentIntentId: 'pi_seed_gift_expired',
+			balanceTransactionId: 'cbtxn_seed_gift_expired',
+			paidAt: ago(40),
+			heldUntil: ago(10),
+			refundedAt: ago(10),
+			createdAt: ago(40)
 		}
 	];
 	await batchInsert(membershipGift, gifts);

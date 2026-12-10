@@ -327,6 +327,14 @@ export async function fulfillMembershipGift(session: Stripe.Checkout.Session): P
 	}
 	// A staff correction already reversed it; nothing here may credit again.
 	if (gift.status !== 'paid') return;
+	// Held gifts have no recipient and nothing writes them yet; attaching comes later.
+	if (!gift.recipientUserId) {
+		captureException(new Error('Membership gift has no recipient'), {
+			event: 'membership-gift.no-recipient',
+			giftId: gift.id
+		});
+		return;
+	}
 
 	const [recipient] = await db
 		.select({ id: user.id, name: user.name, email: user.email })
@@ -565,11 +573,13 @@ export async function refundGift(giftId: string): Promise<void> {
 		);
 	}
 
-	const [recipient] = await db
-		.select({ stripeId: user.stripeId })
-		.from(user)
-		.where(eq(user.id, gift.recipientUserId))
-		.limit(1);
+	const [recipient] = gift.recipientUserId
+		? await db
+				.select({ stripeId: user.stripeId })
+				.from(user)
+				.where(eq(user.id, gift.recipientUserId))
+				.limit(1)
+		: [];
 	if (recipient?.stripeId) {
 		// Credit that already paid an invoice stays spent: take back what is left, at most the gift.
 		const reverseCents = Math.min(gift.amountCents, await creditCents(recipient.stripeId));
@@ -600,6 +610,8 @@ export async function refundGift(giftId: string): Promise<void> {
 	if (claimed.length === 0) return;
 
 	await reverseEntriesForSubject('membership', gift.id);
+	// No held gift is refunded yet; a recipient-less row has no member to audit against.
+	if (!gift.recipientUserId) return;
 	await recordAuditEntry({
 		action: 'membership_gift.refunded',
 		subject: await memberSubject(gift.recipientUserId),
