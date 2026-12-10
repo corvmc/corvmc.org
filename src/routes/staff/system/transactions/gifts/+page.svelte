@@ -39,6 +39,8 @@
 						<td class="w-px">
 							{#if g.status === 'refunded'}
 								<Badge variant="warning">{m.staff_refunded_label()}</Badge>
+							{:else if g.status === 'held'}
+								<Badge variant="info">{m.staff_gifts_held_label()}</Badge>
 							{:else}
 								<Badge variant="success">{m.staff_paid_label()}</Badge>
 							{/if}
@@ -54,6 +56,7 @@
 								</Button>
 							{:else}
 								{g.recipientEmail}
+								<div class="text-xs text-base-content/60">{m.staff_gifts_unclaimed_text()}</div>
 							{/if}
 						</td>
 						<td class="cell-num font-medium">{formatCents(g.amountCents)}</td>

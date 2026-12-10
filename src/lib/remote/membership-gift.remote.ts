@@ -12,54 +12,23 @@ import {
 	MAX_GIFT_CENTS,
 	MAX_GIFTER_NAME_LENGTH,
 	MembershipGiftError,
-	createOrRotateLink,
-	defaultMonthlyCents,
 	getGiftCredit,
-	getLinkByToken,
 	getGiftForResend,
-	getLinkForMember,
 	listGiftsForRecipient,
 	listGiftsForStaff,
 	refundGift,
 	resendGift as resendGiftService,
-	revokeLink,
-	setLinkMonthlyCents,
-	startEmailGift as startEmailGiftService,
-	startGiftCheckout
+	startEmailGift as startEmailGiftService
 } from '#lib/server/finance/membership-gift-service.js';
 
 /**
- * Membership gifts (#3464). The member's own remotes guard with
- * `requireMember` and read the caller's id from the session, never from the
- * request. The two public ones take a link token and nothing else: the token
- * is the only way in, and what comes back is the recipient's display name and
- * the amount a month costs, never an id, an email or a subscription.
+ * Membership gifts (#3464, #3514). The member's own remotes guard with
+ * `requireMember` and read the caller's id from the session. The public ones
+ * take an email or a receipt token and nothing else, and answer the same
+ * whether or not a member holds the address.
  */
 
 const token = z.string().min(1).max(128);
-const monthlyCents = z.number().int().min(1, 'Enter a monthly amount').max(MAX_GIFT_CENTS);
-
-/** The member's link: whether there is one, what it is, and what a new one would measure in. */
-export const getMyGiftLink = query(async () => {
-	const user = await requireMember();
-	const [link, unitCents, suggestedMonthlyCents] = await Promise.all([
-		getLinkForMember(user.id),
-		getProductConfig('contribution').then((c) => c.unitAmountCents),
-		defaultMonthlyCents(user.id)
-	]);
-	return {
-		unitCents,
-		suggestedMonthlyCents,
-		link: link
-			? {
-					token: link.token,
-					path: `/gift/${link.token}`,
-					monthlyCents: link.monthlyCents,
-					active: link.revokedAt == null
-				}
-			: null
-	};
-});
 
 /** Gifts the member has received. A checkout nobody finished is left out. */
 export const listMyGifts = query(async () => {
@@ -73,40 +42,6 @@ export const listMyGifts = query(async () => {
 		refunded: g.status === 'refunded',
 		paidAt: g.paidAt
 	}));
-});
-
-/** Make the link, switch it back on, or give it a new address. The old address stops working. */
-export const saveGiftLink = form(z.object({ monthlyCents }), async (data, issue) => {
-	const user = await requireMember();
-	try {
-		await createOrRotateLink(user.id, data.monthlyCents);
-	} catch (err) {
-		if (err instanceof MembershipGiftError) invalid(issue.monthlyCents(err.message));
-		throw err;
-	}
-	void getMyGiftLink().refresh();
-	return { success: true };
-});
-
-/** Change the monthly amount on the link, keeping its address. */
-export const setGiftAmount = form(z.object({ monthlyCents }), async (data, issue) => {
-	const user = await requireMember();
-	try {
-		const link = await setLinkMonthlyCents(user.id, data.monthlyCents);
-		if (!link) error(404, 'You have no gift link');
-	} catch (err) {
-		if (err instanceof MembershipGiftError) invalid(issue.monthlyCents(err.message));
-		throw err;
-	}
-	void getMyGiftLink().refresh();
-	return { success: true };
-});
-
-export const revokeGiftLink = form('unchecked', async () => {
-	const user = await requireMember();
-	await revokeLink(user.id);
-	void getMyGiftLink().refresh();
-	return { success: true };
 });
 
 /**
@@ -123,7 +58,7 @@ export const getMyGiftCredit = query(async () => {
 // Staff
 // ---------------------------------------------------------------------------
 
-/** Every paid gift with its balance left. Refunding is a separate capability, so the page learns it here. */
+/** Every paid or held gift, with the balance left on a paid one. Refunding is a separate capability, so the page learns it here. */
 export const getStaffGifts = query(
 	z.object({ page: z.number().int().min(1).optional() }),
 	async (f) => {
@@ -149,70 +84,6 @@ export const refundGiftForm = form(
 		void getStaffGifts({}).refresh();
 		return { success: true };
 	})
-);
-
-// ---------------------------------------------------------------------------
-// Public: the gifter has no account
-// ---------------------------------------------------------------------------
-
-/**
- * What the gift page shows. An unknown and a turned-off token answer the same
- * 404, so the page cannot be used to tell which links ever existed.
- */
-export const getGiftPage = query(token, async (value) => {
-	const link = await getLinkByToken(value);
-	if (!link) error(404, 'This gift link is not active');
-	return {
-		recipientName: link.recipientName,
-		monthlyCents: link.monthlyCents,
-		maxCents: MAX_GIFT_CENTS
-	};
-});
-
-/**
- * Start the gifter's payment. Turnstile and a per-address limit stand in for
- * an account, as on the guest pledge. Each call mints a Stripe session and a
- * pending row, so both run before the service does.
- */
-export const startGift = form(
-	z.object({
-		token,
-		gifterName: z
-			.string()
-			.trim()
-			.min(1, 'Enter your name')
-			.max(MAX_GIFTER_NAME_LENGTH, `Use ${MAX_GIFTER_NAME_LENGTH} characters or fewer`),
-		gifterEmail: z.string().trim().email('Enter an email for your receipt').max(320),
-		amountCents: z.number().int().min(1, 'Enter an amount').max(MAX_GIFT_CENTS),
-		turnstileToken: z.string().min(1)
-	}),
-	async ({ turnstileToken, ...data }, issue) => {
-		const { request, url } = getRequestEvent();
-		if (!(await verifyTurnstile(turnstileToken, request.headers.get('CF-Connecting-IP')))) {
-			invalid(issue.turnstileToken('Verification failed. Please try again.'));
-		}
-		const email = data.gifterEmail.toLowerCase();
-		if (!(await allowRateLimited(`membership-gift:${email}`, 5, 86_400))) {
-			error(429, 'Too many gifts from this address today. Try again tomorrow.');
-		}
-		try {
-			const { checkoutUrl } = await startGiftCheckout({
-				token: data.token,
-				gifterName: data.gifterName,
-				gifterEmail: email,
-				amountCents: data.amountCents,
-				successUrl: `${url.origin}/gift/thanks`,
-				cancelUrl: `${url.origin}/gift/${data.token}`
-			});
-			return { redirectUrl: checkoutUrl };
-		} catch (err) {
-			// A bad token is a 404 and reaches the caller as one; only the amount is the gifter's to fix.
-			if (err instanceof MembershipGiftError && err.httpStatus === 400) {
-				invalid(issue.amountCents(err.message));
-			}
-			throw err;
-		}
-	}
 );
 
 // ---------------------------------------------------------------------------

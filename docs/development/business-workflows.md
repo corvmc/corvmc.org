@@ -534,34 +534,61 @@ Subscription/Invoice objects.
 - **Wrong credit amount when member covers fees** → the fee line was mistaken for the
   contribution line; that's exactly what `findContributionLine()` guards against.
 
-### Membership gifts (#3464)
+### Membership gifts (#3464, #3514)
 
-A member's gift link (`membership_gift_link`) takes a payment from someone with no account. The
-gifter pays once through guest Checkout; the webhook claims the `pending` `membership_gift` row
-(`fulfillMembershipGift`, `finance/membership-gift-service.ts`) and credits the recipient's Stripe
-customer balance. Each contribution invoice draws the balance down before a card is charged, so
-`invoice.paid` allocates full hours for a $0.00 card charge. A recipient with no subscription gets
-one that ends where the balance runs out (`cancel_at`). The gift is booked as membership revenue
-when paid, with its card fee; later invoices paid from balance book only what the card paid.
-A gift cannot be declined.
+`/gift` takes a payment for an email address from someone with no account. `startEmailGift`
+(`finance/membership-gift-service.ts`) reads no user: a verified member's address and a stranger's
+get the same checkout (product "Membership gift", no name), the same `pending` row and the same
+response, so the form cannot show who is a member. The webhook claims `pending` to `held`
+(`fulfillMembershipGift`), writes the ledger once and emails the gifter's receipt
+(`membership.gift_paid`); an address with a verified account is attached at once, any other is
+emailed an invitation (`membership.gift_held`). `attachHeldGift` sets the recipient, measures the
+months against the member's current contribution, credits the Stripe customer balance and, for a
+member who is not sustaining, starts a subscription that ends where the balance runs out
+(`cancel_at`), then flips `held` to `paid` and tells the recipient. Each contribution invoice
+draws the balance down before a card is charged, so `invoice.paid` allocates full hours for a
+$0.00 card charge. The gift is booked as membership revenue when paid, with its card fee, whether
+or not it is attached yet.
+
+**Claiming.** `claimVerifiedEmail` calls `claimHeldGifts` when an address is verified (the link
+click or a confirmed email change), so a gift attaches the moment its address belongs to an
+account. The daily `sweep-membership-gifts` cron finishes any attach that failed part-way and sends
+the 7- and 30-day reminders (`membership_gift_reminder`, one row per gift and kind). A held gift
+has no expiry.
+
+**Correcting the address.** The receipt carries `/gift/resend/<token>`. Only the token's hash is
+stored (`resend_token_hash`). `resendGift` changes the address of a gift that is still held and
+unclaimed and sends the invitation again; for any other gift it does nothing and answers the same,
+so the gifter learns nothing about whether the address was a member. Three sends a day per token.
 
 **Refund (staff, `finance.refund`).** `refundGift` refunds the gifter's charge, takes back the
-unspent credit (at most the gift; credit an invoice already drew stays spent), ends a subscription
+unspent credit (at most the gift; credit an invoice already drew stays spent; a held gift has none), ends a subscription
 the gift made, flips the gift to `refunded` and reverses its ledger rows, then writes
 `membership_gift.refunded`. Each Stripe call is safe to repeat and the status flips last, so a
 run that failed part-way is finished by running it again; only the call that wins the status
-claim writes the ledger and audit rows. The gifts list is the `gifts` tab of Transactions.
+claim writes the ledger and audit rows. The gifts list is the `gifts` tab of Transactions, held
+gifts included with their address.
 The Membership page reads credit left and the date it covers until through `getMyGiftCredit`, a
 query of its own, so a Stripe outage leaves the page up.
 
 - Not a decline, because the money is paid for a service and booked as membership revenue
-  when paid (owner, #3464).
+  when paid (owner, #3464). A gift cannot be declined.
+- Not a lookup at checkout, because the form would show who is a member (#3514). The match is
+  made when the payment lands.
+- Not a claim at sign-up, because typing an address into the form proves nothing; a gift
+  attaches when the address is verified (#3514, #757).
+- Not a ledger write on claim, because the weekly reconciliation would see an unrecorded Stripe
+  charge until the address was claimed (#3514).
+- Not a refund after 30 days, because a gift waits until claimed (owner, #3514). Staff refund on
+  request.
+- Not a link per member, because the link named a member to the gifter and had to be shared by
+  the member (#3514). `membership_gift_link` stays in the schema until a later PR drops it.
 - Not a part refund, because a gift is a mistake corrected whole; credit an invoice has spent is
   the member's.
 - Credit left on the page counts months by the current contribution: a gift to a sustaining member
   covers `floor(credit / monthly)` invoices after the next one is due.
-- **Gift paid but no credit** → `membership_gift` row still `pending` or no
-  `balance_transaction_id`: re-send `checkout.session.completed`; every step resumes where it
+- **Gift paid but no credit** → `membership_gift` row still `pending`, or `held` with a verified
+  account for its address: run the cron, or re-send `checkout.session.completed`; every step resumes where it
   stopped.
 
 ---

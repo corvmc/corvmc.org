@@ -4,7 +4,6 @@ import { db } from '#lib/server/db/index.js';
 import { user } from '#lib/server/db/schema/authentication.js';
 import {
 	membershipGift,
-	membershipGiftLink,
 	membershipGiftReminder,
 	type MembershipGiftReminderKind
 } from '#lib/server/db/schema/membership-gift.js';
@@ -46,96 +45,22 @@ export const MAX_GIFTER_NAME_LENGTH = 100;
 const GIFT_CHECKOUT_TYPE = 'membership_gift';
 
 // ---------------------------------------------------------------------------
-// The link
+// The recipient
 // ---------------------------------------------------------------------------
 
 function newToken(): string {
 	return Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString('base64url');
 }
 
-/** The member's own link, revoked or not. */
-export async function getLinkForMember(userId: string) {
-	const [row] = await db
-		.select()
-		.from(membershipGiftLink)
-		.where(eq(membershipGiftLink.userId, userId))
-		.limit(1);
-	return row ?? null;
-}
-
-/** A live link and the one fact the public page shows about its owner. Null when revoked or unknown. */
-export async function getLinkByToken(token: string) {
-	const [row] = await db
-		.select({
-			id: membershipGiftLink.id,
-			userId: membershipGiftLink.userId,
-			monthlyCents: membershipGiftLink.monthlyCents,
-			revokedAt: membershipGiftLink.revokedAt,
-			recipientName: user.name,
-			recipientEmail: user.email
-		})
-		.from(membershipGiftLink)
-		.innerJoin(user, eq(user.id, membershipGiftLink.userId))
-		.where(eq(membershipGiftLink.token, token))
-		.limit(1);
-	if (!row || row.revokedAt) return null;
-	return row;
-}
-
 /**
- * The amount a new link measures gifts in: the member's current contribution,
- * else one unit of the contribution product (the sliding scale's minimum).
+ * What a gift to this member is measured in: their current contribution, else
+ * one unit of the contribution product (the sliding scale's minimum).
  */
 export async function defaultMonthlyCents(userId: string): Promise<number> {
 	const subscription = await getMemberSubscription(userId);
 	const unit = (await getProductConfig('contribution')).unitAmountCents;
 	const hours = subscription?.hoursPerReset;
 	return hours ? Math.max(unit, Math.round(hours / 2) * unit) : unit;
-}
-
-async function checkMonthlyCents(monthlyCents: number): Promise<number> {
-	const unit = (await getProductConfig('contribution')).unitAmountCents;
-	if (!Number.isInteger(monthlyCents) || monthlyCents < unit || monthlyCents % unit !== 0) {
-		throw new MembershipGiftError('Pick a monthly amount in whole units of the sliding scale');
-	}
-	return monthlyCents;
-}
-
-/**
- * Make the member's link, or give it a new token and switch it back on. The
- * row is kept either way, so the gifts that point at it keep their link.
- */
-export async function createOrRotateLink(userId: string, monthlyCents?: number) {
-	const monthly = await checkMonthlyCents(monthlyCents ?? (await defaultMonthlyCents(userId)));
-	const token = newToken();
-	const [row] = await db
-		.insert(membershipGiftLink)
-		.values({ userId, token, monthlyCents: monthly })
-		.onConflictDoUpdate({
-			target: membershipGiftLink.userId,
-			set: { token, monthlyCents: monthly, revokedAt: null }
-		})
-		.returning();
-	return row;
-}
-
-/** Change what a gift is measured in, keeping the same token. */
-export async function setLinkMonthlyCents(userId: string, monthlyCents: number) {
-	const monthly = await checkMonthlyCents(monthlyCents);
-	const [row] = await db
-		.update(membershipGiftLink)
-		.set({ monthlyCents: monthly })
-		.where(eq(membershipGiftLink.userId, userId))
-		.returning();
-	return row ?? null;
-}
-
-/** Turn the link off. A page already open can no longer start a payment. */
-export async function revokeLink(userId: string): Promise<void> {
-	await db
-		.update(membershipGiftLink)
-		.set({ revokedAt: new Date() })
-		.where(eq(membershipGiftLink.userId, userId));
 }
 
 /** The gifts a member has received, newest first. A checkout nobody finished is not a gift. */
@@ -176,72 +101,6 @@ function checkAmount(amountCents: number, minimumCents: number): void {
 	if (amountCents > MAX_GIFT_CENTS) {
 		throw new MembershipGiftError('Gifts are at most $1,000');
 	}
-}
-
-export interface StartGiftCheckoutInput {
-	token: string;
-	gifterName: string;
-	gifterEmail: string;
-	amountCents: number;
-	/** Where Stripe's elements checkout returns the gifter to. */
-	successUrl: string;
-	cancelUrl: string;
-}
-
-/**
- * Guest checkout for a gift. The `pending` row is minted under the session id
- * as soon as the session exists, so the webhook always has a row to claim.
- */
-export async function startGiftCheckout(
-	input: StartGiftCheckoutInput
-): Promise<{ checkoutUrl: string; giftId: string }> {
-	const link = await getLinkByToken(input.token);
-	if (!link) throw new MembershipGiftError('This gift link is not active', 404);
-
-	const gifterName = checkGifterName(input.gifterName);
-	checkAmount(input.amountCents, link.monthlyCents);
-	const { amountCents } = input;
-
-	const giftId = crypto.randomUUID();
-	const result = await checkout({
-		customerEmail: input.gifterEmail,
-		mode: 'payment',
-		lineItems: [
-			{
-				price_data: {
-					currency: 'usd',
-					product_data: { name: `Membership gift for ${link.recipientName}` },
-					unit_amount: amountCents
-				},
-				quantity: 1
-			}
-		],
-		metadata: {
-			type: GIFT_CHECKOUT_TYPE,
-			gift_id: giftId,
-			recipient_user_id: link.userId,
-			gifter_name: gifterName
-		},
-		successUrl: input.successUrl,
-		cancelUrl: input.cancelUrl
-	});
-	if (!result.checkoutUrl || !result.sessionId) {
-		throw new Error('Stripe did not return a checkout session');
-	}
-
-	await db.insert(membershipGift).values({
-		id: giftId,
-		recipientUserId: link.userId,
-		recipientEmail: link.recipientEmail.toLowerCase(),
-		linkId: link.id,
-		gifterName,
-		gifterEmail: input.gifterEmail,
-		amountCents,
-		monthlyCents: link.monthlyCents,
-		monthsCovered: Math.floor(amountCents / link.monthlyCents),
-		checkoutSessionId: result.sessionId
-	});
-	return { checkoutUrl: result.checkoutUrl, giftId };
 }
 
 export interface StartEmailGiftInput {

@@ -3735,6 +3735,8 @@
 	"staff_gifts_recipient_label": "Recipient",
 	"staff_gifts_months_label": "Months",
 	"staff_gifts_balance_left_label": "Balance left",
+	"staff_gifts_held_label": "Held",
+	"staff_gifts_unclaimed_text": "No verified account has this address",
 	"staff_media_title": "Media",
 	"staff_media_body": "Removed files are kept until the date shown.",
 	"staff_media_source_label": "Source",
