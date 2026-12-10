@@ -241,6 +241,7 @@ function subjectRef(row: SubjectRow): EntityRef {
 		case 'clearance':
 			return { type: 'role', id: null, title };
 		case 'venue':
+		case 'membership_gift':
 			return { type: 'setting', id: null, title };
 		// The id is the key prefix (`reservation`, `feature`); settings span several pages.
 		case 'setting': {

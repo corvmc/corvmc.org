@@ -97,6 +97,52 @@ function groupInvitationEmail(
 }
 
 /**
+ * The invitation to claim a held gift, sent to the address only. Whether an
+ * account holds it picks the wording and the link, which reveals nothing to
+ * the gifter. An unverified account is asked to verify; the gift attaches then.
+ */
+async function sendGiftInvitation(
+	event: { giftId: string; recipientEmail: string; gifterName: string; amountCents: number },
+	reminder?: 'day_7' | 'day_30'
+): Promise<void> {
+	let hasAccount = false;
+	try {
+		hasAccount = await hasAccountForEmail(event.recipientEmail);
+	} catch (err) {
+		captureException(err, { scope: 'membership.gift_invitation.account-lookup' });
+	}
+	const amount = formatCents(event.amountCents);
+	await dispatchEmailOnly({
+		type: reminder ? 'membership_gift_reminder' : 'membership_gift_invite',
+		toEmail: event.recipientEmail,
+		email: {
+			subject: reminder
+				? `Your CorvMC membership gift from ${event.gifterName} is waiting`
+				: `${event.gifterName} gave you a CorvMC membership gift`,
+			heading: reminder ? 'Your gift is waiting' : 'A membership gift',
+			paragraphs: [
+				{ text: `${event.gifterName} paid ${amount} toward your CorvMC membership.` },
+				{
+					text: hasAccount
+						? 'Verify your email address and the gift is added to your membership.'
+						: 'Create an account with this email address and the gift is added to your membership.'
+				}
+			],
+			details: [
+				{ label: 'From', value: event.gifterName },
+				{ label: 'Amount', value: amount }
+			],
+			cta: {
+				url: hasAccount
+					? '/member/account'
+					: accountOfferPath(event.recipientEmail, '/member/membership'),
+				label: hasAccount ? 'Verify your email' : 'Create your account'
+			}
+		}
+	});
+}
+
+/**
  * Staff inviting somebody to CMC itself (#1830). With a group, the link carries
  * its invite token so the sign-up page names it; `resolvePendingInvites` seats
  * them on every chosen group whichever way they sign up.
@@ -1028,15 +1074,21 @@ export function registerAllNotificationListeners(): void {
 		});
 	});
 
-	// A gift is payment for a service, so neither email carries donation or tax
-	// wording (#3464). The recipient's names the gifter; the gifter's is the receipt.
+	// A gift is payment for a service, so none of these emails carries donation or
+	// tax wording (#3464). The recipient's names the gifter; the gifter's is the receipt.
 	domainEvents.on('membership.gift_received', async ({ data: event }) => {
 		const months = `${event.monthsCovered} ${event.monthsCovered === 1 ? 'month' : 'months'}`;
 		const details: NotificationEmailDetail[] = [
 			{ label: 'From', value: event.gifterName },
-			{ label: 'Amount', value: formatCents(event.amountCents) },
-			{ label: 'Covers', value: `${months} at ${formatCents(event.monthlyCents)} a month` }
+			{ label: 'Amount', value: formatCents(event.amountCents) }
 		];
+		// A gift smaller than the member's contribution covers no whole month.
+		if (event.monthsCovered > 0) {
+			details.push({
+				label: 'Covers',
+				value: `${months} at ${formatCents(event.monthlyCents)} a month`
+			});
+		}
 		if (event.coversUntil) {
 			details.push({ label: 'Runs until', value: formatClubDay(event.coversUntil) });
 		}
@@ -1045,7 +1097,10 @@ export function registerAllNotificationListeners(): void {
 			userId: event.recipientUserId,
 			userEmail: event.recipientEmail,
 			title: `${event.gifterName} gave you a membership gift`,
-			body: `${formatCents(event.amountCents)}, covering ${months}`,
+			body:
+				event.monthsCovered > 0
+					? `${formatCents(event.amountCents)}, covering ${months}`
+					: formatCents(event.amountCents),
 			href: '/member/membership',
 			email: {
 				recipientName: event.recipientName,
@@ -1053,7 +1108,10 @@ export function registerAllNotificationListeners(): void {
 				heading: 'A membership gift',
 				paragraphs: [
 					{
-						text: `${event.gifterName} paid ${formatCents(event.amountCents)} toward your membership. It covers ${months} of your monthly contribution.`
+						text:
+							event.monthsCovered > 0
+								? `${event.gifterName} paid ${formatCents(event.amountCents)} toward your membership. It covers ${months} of your monthly contribution.`
+								: `${event.gifterName} paid ${formatCents(event.amountCents)} toward your membership. It is less than one month of your contribution, so it is applied to your next invoice.`
 					},
 					{
 						text: event.startsMembership
@@ -1065,26 +1123,41 @@ export function registerAllNotificationListeners(): void {
 				cta: { label: 'View my membership' }
 			}
 		});
+	});
 
+	// The receipt is the same words whether or not the address matched a member.
+	domainEvents.on('membership.gift_paid', async ({ data: event }) => {
 		await dispatchEmailOnly({
 			type: 'membership_gift_receipt',
 			toEmail: event.gifterEmail,
 			email: {
-				subject: `Your CorvMC membership gift for ${event.recipientName}`,
+				subject: 'Your CorvMC membership gift',
 				heading: 'Your gift has been received',
 				paragraphs: [
 					{
-						text: `Your payment of ${formatCents(event.amountCents)} for ${event.recipientName}'s membership went through. It covers ${months} of their monthly contribution.`
+						text: `Your payment of ${formatCents(event.amountCents)} for ${event.recipientEmail} went through. We are emailing them now to say it came from you.`
 					},
-					{ text: 'We have told them it came from you.' }
+					...(event.resendToken
+						? [{ text: 'If you typed the wrong address, you can correct it and send it again.' }]
+						: [])
 				],
 				details: [
 					{ label: 'Amount', value: formatCents(event.amountCents) },
-					{ label: 'For', value: event.recipientName },
-					{ label: 'Covers', value: `${months} at ${formatCents(event.monthlyCents)} a month` }
-				]
+					{ label: 'For', value: event.recipientEmail }
+				],
+				...(event.resendToken
+					? { cta: { url: `/gift/resend/${event.resendToken}`, label: 'Correct the address' } }
+					: {})
 			}
 		});
+	});
+
+	domainEvents.on('membership.gift_held', async ({ data: event }) => {
+		await sendGiftInvitation(event);
+	});
+
+	domainEvents.on('membership.gift_reminder', async ({ data: event }) => {
+		await sendGiftInvitation(event, event.kind);
 	});
 
 	domainEvents.on('membership.payment_failed', async ({ data: event }) => {

@@ -206,6 +206,9 @@ describe('registerAllNotificationListeners', () => {
 			'membership.started',
 			'membership.renewed',
 			'membership.gift_received',
+			'membership.gift_paid',
+			'membership.gift_held',
+			'membership.gift_reminder',
 			'membership.payment_failed',
 			'membership.cancellation_scheduled',
 			'membership.ended'
@@ -1509,7 +1512,7 @@ describe('membership notifications', () => {
 		expect(call.title).not.toContain('$0.00');
 	});
 
-	it('names the gifter to the recipient and mails the gifter a receipt', async () => {
+	it('names the gifter to the recipient, and leaves the receipt to the paid event', async () => {
 		await emit('membership.gift_received', {
 			giftId: 'g1',
 			recipientUserId: 'user-1',
@@ -1527,9 +1530,103 @@ describe('membership notifications', () => {
 		const call = callFor('membership_gift_received');
 		expect(call.userId).toBe('user-1');
 		expect(call.email.details).toContainEqual({ label: 'From', value: 'Pat Parent' });
-		expect(mockDispatchEmailOnly).toHaveBeenCalledWith(
-			expect.objectContaining({ type: 'membership_gift_receipt', toEmail: 'pat@test.com' })
-		);
+		expect(mockDispatchEmailOnly).not.toHaveBeenCalled();
+	});
+
+	it('words a gift under one month of contribution without a months line', async () => {
+		await emit('membership.gift_received', {
+			giftId: 'g1',
+			recipientUserId: 'user-1',
+			recipientName: 'Ada',
+			recipientEmail: 'ada@test.com',
+			gifterName: 'Pat Parent',
+			gifterEmail: 'pat@test.com',
+			amountCents: 500,
+			monthlyCents: 2500,
+			monthsCovered: 0,
+			startsMembership: false,
+			coversUntil: null
+		});
+
+		const call = callFor('membership_gift_received');
+		expect(detailLabels(call.email)).not.toContain('Covers');
+		expect(call.body).not.toContain('month');
+	});
+
+	describe('a gift addressed by email', () => {
+		const paidEvent = {
+			giftId: 'g1',
+			gifterName: 'Pat Parent',
+			gifterEmail: 'pat@test.com',
+			recipientEmail: 'ada@test.com',
+			amountCents: 6000,
+			resendToken: 'tok123'
+		};
+		const heldEvent = {
+			giftId: 'g1',
+			gifterName: 'Pat Parent',
+			recipientEmail: 'ada@test.com',
+			amountCents: 6000
+		};
+		const sent = () => mockDispatchEmailOnly.mock.calls[0][0];
+
+		it('sends the gifter a receipt that names the address and links to the resend page', async () => {
+			await emit('membership.gift_paid', paidEvent);
+
+			expect(sent()).toMatchObject({ type: 'membership_gift_receipt', toEmail: 'pat@test.com' });
+			expect(detailText(sent().email)).toContain('ada@test.com');
+			expect(sent().email.cta.url).toBe('/gift/resend/tok123');
+		});
+
+		it('words the receipt the same whether or not the address belongs to a member', async () => {
+			mockHasAccountForEmail.mockResolvedValue(true);
+			await emit('membership.gift_paid', paidEvent);
+			const withAccount = sent();
+			vi.clearAllMocks();
+			mockHasAccountForEmail.mockResolvedValue(false);
+			await emit('membership.gift_paid', paidEvent);
+
+			expect(sent()).toEqual(withAccount);
+			expect(mockHasAccountForEmail).not.toHaveBeenCalled();
+		});
+
+		it('leaves the correction link off a receipt with no token', async () => {
+			await emit('membership.gift_paid', { ...paidEvent, resendToken: null });
+			expect(sent().email.cta).toBeUndefined();
+		});
+
+		it('invites an address with no account to create one, returning to the membership page', async () => {
+			mockHasAccountForEmail.mockResolvedValue(false);
+			await emit('membership.gift_held', heldEvent);
+
+			expect(sent()).toMatchObject({ type: 'membership_gift_invite', toEmail: 'ada@test.com' });
+			const url = new URL(sent().email.cta.url, 'https://x.test');
+			expect(url.pathname).toBe('/login');
+			expect(url.searchParams.get('email')).toBe('ada@test.com');
+			expect(url.searchParams.has('register')).toBe(true);
+			expect(url.searchParams.get('redirect')).toBe('/member/membership');
+		});
+
+		it('asks an address with an account to verify it instead', async () => {
+			mockHasAccountForEmail.mockResolvedValue(true);
+			await emit('membership.gift_held', heldEvent);
+
+			expect(sent().email.cta.url).toBe('/member/account');
+		});
+
+		it('still sends the invitation when the account lookup fails', async () => {
+			mockHasAccountForEmail.mockRejectedValue(new Error('d1 down'));
+			await emit('membership.gift_held', heldEvent);
+
+			expect(sent()).toMatchObject({ type: 'membership_gift_invite' });
+		});
+
+		it('sends a reminder under its own type to the address', async () => {
+			mockHasAccountForEmail.mockResolvedValue(false);
+			await emit('membership.gift_reminder', { ...heldEvent, kind: 'day_7' });
+
+			expect(sent()).toMatchObject({ type: 'membership_gift_reminder', toEmail: 'ada@test.com' });
+		});
 	});
 
 	function callFor(type: string) {
