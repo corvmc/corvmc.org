@@ -196,6 +196,8 @@ export const tableOrder = [
 	// the link and the recipient, so it follows both.
 	'membership_gift_link',
 	'membership_gift',
+	// One row per reminder sent for a gift; references the gift only.
+	'membership_gift_reminder',
 	// Group documents: child of group and user, nothing is a child of it.
 	'file',
 	// The tech rider, three deep: `rider` is a child of group and user,
