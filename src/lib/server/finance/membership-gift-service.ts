@@ -64,7 +64,8 @@ export async function getLinkByToken(token: string) {
 			userId: membershipGiftLink.userId,
 			monthlyCents: membershipGiftLink.monthlyCents,
 			revokedAt: membershipGiftLink.revokedAt,
-			recipientName: user.name
+			recipientName: user.name,
+			recipientEmail: user.email
 		})
 		.from(membershipGiftLink)
 		.innerJoin(user, eq(user.id, membershipGiftLink.userId))
@@ -215,6 +216,7 @@ export async function startGiftCheckout(
 	await db.insert(membershipGift).values({
 		id: giftId,
 		recipientUserId: link.userId,
+		recipientEmail: link.recipientEmail.toLowerCase(),
 		linkId: link.id,
 		gifterName,
 		gifterEmail: input.gifterEmail,

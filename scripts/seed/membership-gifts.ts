@@ -1,17 +1,22 @@
 import { financialEntry } from '../../src/lib/server/db/schema/financial';
-import { membershipGift, membershipGiftLink } from '../../src/lib/server/db/schema/membership-gift';
+import {
+	membershipGift,
+	membershipGiftLink,
+	membershipGiftReminder
+} from '../../src/lib/server/db/schema/membership-gift';
 import { batchInsert } from './db';
 
 /**
  * Gift links and gifts for the sustaining personas (#3464).
  *
  * `seed-sus-active` already has a subscription, so its gifts draw it down;
- * `seed-sus-lapsed` has none, so its paid gift created one. The refunded gifts
- * carry the reversing ledger pair; held gifts (#3514) have no recipient yet.
+ * `seed-sus-lapsed` has none, so its paid gift created one. Refunded gifts carry
+ * the reversing ledger pair; held gifts (#3514) have no recipient yet.
  * Runs after `seedSustainingPersonas` and `seedDirectoryPersonas`.
  */
 const ACTIVE = 'seed-sus-active';
 const LAPSED = 'seed-sus-lapsed';
+const EMAIL = { [ACTIVE]: 'sustaining@corvallismusic.org', [LAPSED]: 'lapsed@corvallismusic.org' };
 
 export const SEED_GIFT_TOKENS = {
 	active: 'seed-gift-token-active',
@@ -49,6 +54,7 @@ export async function seedMembershipGifts() {
 		{
 			id: 'seed-gift-pending',
 			recipientUserId: ACTIVE,
+			recipientEmail: EMAIL[ACTIVE],
 			linkId: 'seed-gift-link-active',
 			...gifter(1),
 			amountCents: 2500,
@@ -62,6 +68,7 @@ export async function seedMembershipGifts() {
 		{
 			id: 'seed-gift-paid',
 			recipientUserId: ACTIVE,
+			recipientEmail: EMAIL[ACTIVE],
 			linkId: 'seed-gift-link-active',
 			...gifter(2),
 			amountCents: 7500,
@@ -78,6 +85,7 @@ export async function seedMembershipGifts() {
 		{
 			id: 'seed-gift-subscribed',
 			recipientUserId: LAPSED,
+			recipientEmail: EMAIL[LAPSED],
 			linkId: 'seed-gift-link-lapsed',
 			...gifter(3),
 			amountCents: 4500,
@@ -95,6 +103,7 @@ export async function seedMembershipGifts() {
 		{
 			id: 'seed-gift-refunded',
 			recipientUserId: LAPSED,
+			recipientEmail: EMAIL[LAPSED],
 			linkId: 'seed-gift-link-lapsed',
 			...gifter(4),
 			amountCents: 1500,
@@ -122,7 +131,6 @@ export async function seedMembershipGifts() {
 			paymentIntentId: 'pi_seed_gift_held_stranger',
 			balanceTransactionId: 'cbtxn_seed_gift_held_stranger',
 			paidAt: ago(5),
-			heldUntil: ago(-25),
 			createdAt: ago(5)
 		},
 		// By email to an account whose address is not verified: held like a stranger's.
@@ -139,29 +147,34 @@ export async function seedMembershipGifts() {
 			paymentIntentId: 'pi_seed_gift_held_unverified',
 			balanceTransactionId: 'cbtxn_seed_gift_held_unverified',
 			paidAt: ago(12),
-			heldUntil: ago(-18),
 			createdAt: ago(12)
 		},
-		// Nobody claimed it in 30 days: refunded to the gifter, ledger reversed.
+		// Held since the day-7 reminder went out; the day-30 one is not due yet.
 		{
-			id: 'seed-gift-expired',
+			id: 'seed-gift-held-reminded',
 			recipientUserId: null,
 			recipientEmail: 'never-replied@example.com',
 			...gifter(7),
 			amountCents: 4000,
 			monthlyCents: 1500,
 			monthsCovered: 2,
-			status: 'refunded' as const,
-			checkoutSessionId: 'cs_seed_gift_expired',
-			paymentIntentId: 'pi_seed_gift_expired',
-			balanceTransactionId: 'cbtxn_seed_gift_expired',
-			paidAt: ago(40),
-			heldUntil: ago(10),
-			refundedAt: ago(10),
-			createdAt: ago(40)
+			status: 'held' as const,
+			checkoutSessionId: 'cs_seed_gift_held_reminded',
+			paymentIntentId: 'pi_seed_gift_held_reminded',
+			balanceTransactionId: 'cbtxn_seed_gift_held_reminded',
+			paidAt: ago(9),
+			createdAt: ago(9)
 		}
 	];
 	await batchInsert(membershipGift, gifts);
+	await batchInsert(membershipGiftReminder, [
+		{
+			id: 'seed-gift-reminder-7',
+			giftId: 'seed-gift-held-reminded',
+			kind: 'day_7' as const,
+			sentAt: ago(2)
+		}
+	]);
 
 	// Stripe's fee is 2.9% + 30 cents, as `fees.ts` computes it.
 	const fee = (cents: number) => Math.round(cents * 0.029) + 30;
