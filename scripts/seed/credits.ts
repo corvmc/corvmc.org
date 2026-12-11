@@ -92,10 +92,12 @@ export async function seedOpeningBalances() {
 			amount: 0,
 			balanceAfter: m.cache,
 			source: 'opening_balance',
-			description: 'Opening balance',
+			description: resetAt
+				? 'Opening balance'
+				: 'Opening balance, carried over without a subscription',
 			metadata: {},
-			origin: 'subscription',
-			expiresAt: resetAt ? new Date(resetAt) : new Date(Date.now() + 30 * 86400000)
+			origin: resetAt ? 'subscription' : 'gift',
+			expiresAt: resetAt ? new Date(resetAt) : null
 		});
 		opened++;
 	}

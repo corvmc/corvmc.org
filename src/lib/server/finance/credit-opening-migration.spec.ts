@@ -96,10 +96,16 @@ describe('opening rows', () => {
 		expect(openingRows('equipment-only')).toEqual([]);
 	});
 
-	it('lapses hours with no subscription at the moment of the migration', () => {
-		const ran = sqlite.prepare('select unixepoch() as t').get() as { t: number };
-		const { expiresAt } = openingRows('lapsed-with-hours')[0] as { expiresAt: number };
-		expect(Math.abs(expiresAt - ran.t)).toBeLessThanOrEqual(5);
+	it('carries hours with no subscription as a gift that never expires', () => {
+		expect(openingRows('lapsed-with-hours')).toEqual([
+			{ amount: 0, balanceAfter: 3, origin: 'gift', expiresAt: null }
+		]);
+		const { description } = sqlite
+			.prepare(
+				`select description from credit_transaction where user_id = ? and source = 'opening_balance'`
+			)
+			.get('lapsed-with-hours') as { description: string };
+		expect(description).toContain('carried over');
 	});
 
 	it('leaves every cached balance and every ledger sum as it was', () => {
@@ -134,17 +140,20 @@ describe('replay from the opening rows', () => {
 		});
 	});
 
-	it('shows hours with no subscription as gone, as the booking rule already did', async () => {
-		// The migration stamped them with the database's clock; read a minute later.
-		const ran = sqlite.prepare('select unixepoch() as t').get() as { t: number };
-		vi.setSystemTime(new Date((ran.t + 60) * 1000));
-		expect(await getBalance('lapsed-with-hours', 'free_hours')).toBe(0);
+	it('keeps hours with no subscription through replay, a replayed migration and the sweep', async () => {
+		sqlite.exec(openingSql);
+		expect(openingRows('lapsed-with-hours')).toHaveLength(1);
 
-		// The first sweep writes them off, and the cache follows the replay.
-		expect(await sweepExpiredHours(new Date((ran.t + 60) * 1000))).toMatchObject({ settled: 1 });
+		const later = new Date((NOW + 400 * DAY) * 1000);
+		vi.setSystemTime(later);
+		expect(await getBalance('lapsed-with-hours', 'free_hours')).toBe(3);
+		expect(await sweepExpiredHours(later)).toMatchObject({ settled: 0 });
 		expect(
 			sqlite.prepare(`select credit_free_hours as c from user where id = 'lapsed-with-hours'`).get()
-		).toEqual({ c: 0 });
+		).toEqual({ c: 3 });
+		expect(await spendHours('lapsed-with-hours', 2, { source: 'checkout', description: 'x' })).toBe(
+			1
+		);
 	});
 
 	it('spends from the opening lot, and it lapses at the member’s old reset date', async () => {
