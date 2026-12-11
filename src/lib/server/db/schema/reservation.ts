@@ -69,9 +69,8 @@ export const reservation = sqliteTable(
 		status: text('status', { enum: reservationStatuses }).notNull().default('confirmed'),
 		startsAt: integer('starts_at', { mode: 'timestamp' }).notNull(),
 		endsAt: integer('ends_at', { mode: 'timestamp' }).notNull(),
-		// Minutes at the start of the window for a new member's tour. The room is
-		// held for them; the charge and free hours cover only the rest. Stored so a
-		// later change to `volunteer.orientationMinutes` moves no existing booking.
+		// Retired: a tour is its own row now (#3511). Always 0, and dropped once
+		// the release that stopped reading it has deployed.
 		tourMinutes: integer('tour_minutes').notNull().default(0),
 		// A show holds the room outright; a member booking does not. Explicit
 		// rather than inferred from `booker_type`, which asked "was this created

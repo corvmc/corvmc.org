@@ -30,3 +30,43 @@ async function isProgram(groupId: string): Promise<boolean> {
 		.limit(1);
 	return !!row && row.kind !== 'band';
 }
+
+/**
+ * The tour a new member walks through before a booking: its own confirmed
+ * reservation for the `tourMinutes` before `practice` starts, linked to it,
+ * with no charge. Returned unexecuted so a caller can batch it with the write
+ * that makes the booking real (#3511). The booker is the toured member.
+ */
+export function tourInsert(
+	practice: { id: string; createdByUserId: string; startsAt: Date },
+	tourMinutes: number
+) {
+	return db.insert(reservation).values({
+		bookerType: 'user',
+		bookerId: practice.createdByUserId,
+		createdByUserId: practice.createdByUserId,
+		status: 'confirmed',
+		startsAt: new Date(practice.startsAt.getTime() - tourMinutes * 60_000),
+		endsAt: practice.startsAt,
+		cashDueCents: 0,
+		creditsUsed: 0,
+		tourForReservationId: practice.id
+	});
+}
+
+/** A booking and its tour, written together or not at all. */
+export async function insertReservationWithTour(values: NewReservation, tourMinutes: number) {
+	if (!values.bookerId) throw new Error('A reservation needs a booker id');
+	const id = values.id ?? crypto.randomUUID();
+	const [rows] = await db.batch([
+		db
+			.insert(reservation)
+			.values({ ...values, id })
+			.returning(),
+		tourInsert(
+			{ id, createdByUserId: values.createdByUserId, startsAt: values.startsAt },
+			tourMinutes
+		)
+	]);
+	return rows[0];
+}

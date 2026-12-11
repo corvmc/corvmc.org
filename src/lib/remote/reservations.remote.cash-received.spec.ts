@@ -147,7 +147,6 @@ describe('cashReceivedReservation', () => {
 					createdByUserId: member.id,
 					startsAt,
 					endsAt: new Date(startsAt.getTime() + 2 * HOUR),
-					tourMinutes: 0,
 					bookerType: 'user'
 				}
 			],

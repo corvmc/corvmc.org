@@ -226,6 +226,21 @@ describe('reservation.created', () => {
 		expect(sqlite.prepare(`SELECT count(*) AS n FROM work_task`).get()).toEqual({ n: 0 });
 	});
 
+	it('meets the member for their tour, which is booked before the booking (#3511)', async () => {
+		seedList();
+		sqlite.exec(
+			`INSERT INTO reservation (id, booker_type, booker_id, created_by_user_id, status, starts_at, ends_at, tour_for_reservation_id)
+			 VALUES ('res-tour','user','u-member','u-member','confirmed', ${STARTS - 1800}, ${STARTS}, 'res-1')`
+		);
+
+		await fire('reservation.created', createdEvent());
+
+		const rows = shifts();
+		expect(rows).toHaveLength(1);
+		expect(rows[0].starts_at).toBe(STARTS - 1800 - 10 * 60);
+		expect(rows[0].reservation_id).toBe('res-1');
+	});
+
 	it('creates one set of work orders when the same event is delivered twice', async () => {
 		seedList();
 

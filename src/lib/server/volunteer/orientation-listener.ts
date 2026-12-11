@@ -1,6 +1,7 @@
 import { domainEvents } from '#lib/server/event-bus/index.js';
 import { CLEARANCE_BOOKER } from '#lib/config.js';
 import { priorBookingCount } from '#lib/server/reservation/reservation-service.js';
+import { tourOf } from '#lib/server/reservation/tour.js';
 import { practiceSpaceClearance, recordClearedThroughBand } from './practice-space-clearance';
 import {
 	cancelOrientationFor,
@@ -42,7 +43,12 @@ export function registerOrientationListeners(): void {
 
 			// Reuses a live orientation shift already on the booking — a re-delivered
 			// event, or one staff made by hand — so the roster is never doubled.
-			const shift = await raiseOrientationShift(event.reservationId, new Date(event.startsAt));
+			// The shift meets them for the tour, which is its own booking before this one.
+			const tour = await tourOf(event.reservationId);
+			const shift = await raiseOrientationShift(
+				event.reservationId,
+				tour?.startsAt ?? new Date(event.startsAt)
+			);
 			if (!shift?.startsAt) return;
 
 			// `scheduleOrientation` upserts on `user_id`, so a re-delivery rewrites

@@ -94,7 +94,6 @@ function eightHourRow(overrides: Record<string, unknown> = {}) {
 		status: 'confirmed',
 		startsAt,
 		endsAt,
-		tourMinutes: 0,
 		cashDueCents: null,
 		...overrides
 	};
@@ -182,7 +181,6 @@ describe('getReservations payableWithCredits', () => {
 			status: 'confirmed',
 			startsAt,
 			endsAt: new Date(startsAt.getTime() + 2 * HOUR),
-			tourMinutes: 0,
 			cashDueCents: null,
 			...overrides
 		};

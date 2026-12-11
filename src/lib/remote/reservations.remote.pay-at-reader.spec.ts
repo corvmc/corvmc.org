@@ -137,7 +137,6 @@ function booking(over: Record<string, unknown> = {}) {
 		cashDueCents: null,
 		startsAt: new Date(Date.now() + HOUR),
 		endsAt: new Date(Date.now() + 3 * HOUR),
-		tourMinutes: 0,
 		...over
 	};
 }

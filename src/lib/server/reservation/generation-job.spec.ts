@@ -206,6 +206,29 @@ describe('generateRecurringReservations', () => {
 		expect(mockAnnounceConfirmed).toHaveBeenCalledTimes(1);
 	});
 
+	it('repeats the whole practice window, which holds no tour (#3511)', async () => {
+		booking('proto-1', PROTO_START, PROTO_END, { seriesId: 'series-1' });
+		booking('proto-tour', new Date(PROTO_START.getTime() - HOUR / 2), PROTO_START);
+		sqlite.exec(
+			`update reservation set tour_for_reservation_id = 'proto-1' where id = 'proto-tour'`
+		);
+		series('series-1', 'proto-1');
+
+		await generateRecurringReservations();
+
+		const rows = generated();
+		expect(rows).toEqual([
+			expect.objectContaining({ startsAt: secs(OCC1), endsAt: secs(OCC1_END) })
+		]);
+		expect(
+			sqlite
+				.prepare(
+					`select count(*) as n from reservation where tour_for_reservation_id is not null and id != 'proto-tour'`
+				)
+				.get()
+		).toEqual({ n: 0 });
+	});
+
 	it('skips occurrences that already exist (dedup)', async () => {
 		reservationSeries();
 		booking('existing', OCC1, OCC1_END, { seriesId: 'series-1' });

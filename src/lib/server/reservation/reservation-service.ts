@@ -19,9 +19,10 @@ import {
 	sql,
 	type AnyColumn
 } from 'drizzle-orm';
-import { validateBooking, hasConflict, getConflictDetails } from './conflict-service';
+import { validateBooking, hasConflict, getConflictDetails, noticeFor } from './conflict-service';
+import { getReservationConfig } from './config';
 import { notAProgramHold } from './program-hold';
-import { insertReservation } from './insert-reservation';
+import { insertReservation, insertReservationWithTour, tourInsert } from './insert-reservation';
 import { heldBySameBooker } from './same-booker-hold';
 import { tourOf } from './tour';
 import { owesMoneySql, paymentDueSql, payableStatusSql } from './payment-due';
@@ -119,7 +120,6 @@ export interface ReservationRow {
 	status: string;
 	startsAt: Date;
 	endsAt: Date;
-	tourMinutes: number;
 	tourForReservationId: string | null;
 	notes: string | null;
 	cancellationReason: string | null;
@@ -137,9 +137,10 @@ export async function create(params: CreateReservationParams): Promise<Reservati
 	if (!validation.valid) {
 		throw new ReservationValidationError(validation.error!);
 	}
-	// A new member's tour is held before the time they asked for (#2568).
+	// A new member's tour is its own booking in the half hour before the time they
+	// asked for (#2568, #3511); the room is held from its start.
 	const tourMinutes = validation.tourMinutes ?? 0;
-	const startsAt = new Date(params.startsAt.getTime() - tourMinutes * 60_000);
+	const heldFrom = new Date(params.startsAt.getTime() - tourMinutes * 60_000);
 
 	// Conflict check then insert (D1 doesn't support interactive transactions)
 	const conflicts = await db
@@ -149,7 +150,7 @@ export async function create(params: CreateReservationParams): Promise<Reservati
 			and(
 				notInArray(reservation.status, ['cancelled', 'waitlisted']),
 				lt(reservation.startsAt, endsAt),
-				gt(reservation.endsAt, startsAt)
+				gt(reservation.endsAt, heldFrom)
 			)
 		);
 
@@ -160,18 +161,19 @@ export async function create(params: CreateReservationParams): Promise<Reservati
 	// Booking is the confirmation: there is no later step that asks the member
 	// to re-assert it (#2502). `cash_due_cents` stays null until priced, so any
 	// cash owed settles at the desk or by paying ahead.
-	const status = 'confirmed';
-
-	const row = await insertReservation({
+	const values = {
 		bookerType,
 		bookerId,
 		createdByUserId: userId,
-		status,
-		startsAt,
+		status: 'confirmed' as const,
+		startsAt: params.startsAt,
 		endsAt,
-		tourMinutes,
 		notes: notes ?? null
-	});
+	};
+	const row =
+		tourMinutes > 0
+			? await insertReservationWithTour(values, tourMinutes)
+			: await insertReservation(values);
 
 	// Post-insert re-check narrows the check-then-insert race: two concurrent
 	// bookings can both pass the check above, but at least one of them sees the
@@ -182,14 +184,18 @@ export async function create(params: CreateReservationParams): Promise<Reservati
 		.where(
 			and(
 				ne(reservation.id, row.id),
+				ne(sql`coalesce(${reservation.tourForReservationId}, '')`, row.id),
 				notInArray(reservation.status, ['cancelled', 'waitlisted']),
 				lt(reservation.startsAt, endsAt),
-				gt(reservation.endsAt, startsAt)
+				gt(reservation.endsAt, heldFrom)
 			)
 		);
 
 	if (raced.length > 0) {
-		await db.delete(reservation).where(eq(reservation.id, row.id));
+		await db.batch([
+			db.delete(reservation).where(eq(reservation.tourForReservationId, row.id)),
+			db.delete(reservation).where(eq(reservation.id, row.id))
+		]);
 		throw new ReservationConflictError();
 	}
 
@@ -251,8 +257,8 @@ export async function createWaitlisted(params: CreateReservationParams): Promise
 	if (!validation.valid) {
 		throw new ReservationValidationError(validation.error!);
 	}
-	const tourMinutes = validation.tourMinutes ?? 0;
-	const startsAt = new Date(params.startsAt.getTime() - tourMinutes * 60_000);
+	// The queue holds no tour: confirming the place books it (#3511).
+	const startsAt = params.startsAt;
 
 	if (await heldBySameBooker({ bookerType, bookerId, startsAt, endsAt })) {
 		throw new DuplicateBookingError();
@@ -265,11 +271,73 @@ export async function createWaitlisted(params: CreateReservationParams): Promise
 		status: 'waitlisted',
 		startsAt,
 		endsAt,
-		tourMinutes,
 		notes: notes ?? null
 	});
 
 	return row;
+}
+
+/**
+ * A member takes the place the queue offered them. The tour a new member owes
+ * is booked now, with the confirmation, since the queue held none (#3511): the
+ * slot has to be free from the tour's start, and the status change and the
+ * tour are one batch.
+ */
+export async function confirmWaitlistedBooking(row: {
+	id: string;
+	createdByUserId: string;
+	bookerType: string;
+	startsAt: Date;
+	endsAt: Date;
+}): Promise<void> {
+	const notice = await noticeFor(await getReservationConfig(), {
+		userId: row.createdByUserId,
+		bookerType: row.bookerType as BookerType
+	});
+	const heldFrom = new Date(row.startsAt.getTime() - notice.tourMinutes * 60_000);
+	const overlapping = () =>
+		db
+			.select({ id: reservation.id })
+			.from(reservation)
+			.where(
+				and(
+					notInArray(reservation.status, ['cancelled', 'waitlisted']),
+					lt(reservation.startsAt, row.endsAt),
+					gt(reservation.endsAt, heldFrom),
+					ne(reservation.id, row.id),
+					or(isNull(reservation.tourForReservationId), ne(reservation.tourForReservationId, row.id))
+				)
+			)
+			.limit(1);
+
+	if ((await overlapping()).length > 0) throw new ReservationConflictError();
+
+	const confirm = db
+		.update(reservation)
+		.set({
+			status: 'confirmed',
+			waitlistNotifiedAt: null,
+			waitlistExpiresAt: null,
+			updatedAt: new Date()
+		})
+		.where(eq(reservation.id, row.id));
+	await db.batch(
+		notice.tourMinutes > 0 ? [confirm, tourInsert(row, notice.tourMinutes)] : [confirm]
+	);
+
+	// Post-write re-check narrows the check-then-write race (no transactions on
+	// D1): back out to waitlisted, and drop the tour, rather than leave a
+	// double-booked slot.
+	if ((await overlapping()).length > 0) {
+		await db.batch([
+			db.delete(reservation).where(eq(reservation.tourForReservationId, row.id)),
+			db
+				.update(reservation)
+				.set({ status: 'waitlisted', updatedAt: new Date() })
+				.where(eq(reservation.id, row.id))
+		]);
+		throw new ReservationConflictError();
+	}
 }
 
 /**

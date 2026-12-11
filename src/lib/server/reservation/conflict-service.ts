@@ -368,7 +368,7 @@ export async function validateBooking(
 			code: 'BEFORE_OPENING',
 			error:
 				notice.tourMinutes > 0
-					? `Your first booking starts with a ${notice.tourMinutes}-minute tour, so it cannot start before ${addMinutes(config.operatingHoursStart, notice.tourMinutes)}`
+					? `A ${notice.tourMinutes}-minute tour is booked before your first booking, so it cannot start before ${addMinutes(config.operatingHoursStart, notice.tourMinutes)}`
 					: `Cannot start before ${config.operatingHoursStart}`
 		};
 	}
