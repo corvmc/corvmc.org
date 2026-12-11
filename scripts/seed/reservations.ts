@@ -13,6 +13,9 @@ import { claimRoomNear, holdRoom } from './room';
 import { pick, ptDate, random, randomInt } from './util';
 import { randomUUID } from 'crypto';
 
+/** The orientation tour before a new member's first booking. */
+const TOUR_MS = 30 * 60_000;
+
 /** A slot for a row of this status: cancelled ones take the time they asked for. */
 function bookRoom(startsAt: Date, durationHours: number, status: string) {
 	if (status === 'cancelled' || status === 'waitlisted') {
@@ -185,7 +188,11 @@ export async function seedReservations(users: SeedUser[]): Promise<SeedReservati
 
 	// A named booking a walkthrough is pointed at, so it takes the room rather
 	// than asking for it — `findRoomConflicts` is what says if that hurt.
-	const newcomerSlot = holdRoom(ptDate(2, 18), ptDate(2, 20), 'newcomer');
+	// The tour is its own reservation (#3511): the half hour before the booking,
+	// held in the same claim so nothing lands between the two.
+	const newcomerHold = holdRoom(ptDate(2, 17, 30), ptDate(2, 20), 'newcomer');
+	const tourEndsAt = new Date(newcomerHold.startsAt.getTime() + TOUR_MS);
+	const newcomerSlot = { startsAt: tourEndsAt, endsAt: newcomerHold.endsAt };
 
 	const [firstEver] = await db
 		.insert(reservation)
@@ -199,11 +206,52 @@ export async function seedReservations(users: SeedUser[]): Promise<SeedReservati
 		})
 		.returning();
 	rows.push(firstEver);
+	await db.insert(reservation).values({
+		bookerType: 'user',
+		bookerId: newcomer.id,
+		createdByUserId: newcomer.id,
+		status: 'confirmed',
+		startsAt: newcomerHold.startsAt,
+		endsAt: tourEndsAt,
+		cashDueCents: 0,
+		creditsUsed: 0,
+		tourForReservationId: firstEver.id
+	});
 
 	rows.push(...(await seedCancellationKinds(users)));
+	await seedCancelledTour(users);
 	await seedTrackKinds();
 
 	return rows;
+}
+
+/**
+ * A cancelled booking and its cancelled tour: cancelling the booking takes the
+ * tour with it. Neither holds the room, so neither needs a slot.
+ */
+async function seedCancelledTour(users: SeedUser[]) {
+	const member = users[1];
+	const startsAt = ptDate(6, 18);
+	const cancelled = {
+		bookerType: 'user' as const,
+		bookerId: member.id,
+		createdByUserId: member.id,
+		status: 'cancelled' as const,
+		cancellationReason: 'Changed plans',
+		cancelledBy: 'member' as const,
+		cancelledByUserId: member.id,
+		cancelledAt: ptDate(-1, 12)
+	};
+	const [practice] = await db
+		.insert(reservation)
+		.values({ ...cancelled, startsAt, endsAt: new Date(startsAt.getTime() + 2 * 3_600_000) })
+		.returning();
+	await db.insert(reservation).values({
+		...cancelled,
+		startsAt: new Date(startsAt.getTime() - TOUR_MS),
+		endsAt: startsAt,
+		tourForReservationId: practice.id
+	});
 }
 
 /**

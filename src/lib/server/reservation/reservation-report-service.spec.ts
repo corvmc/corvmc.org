@@ -81,6 +81,17 @@ describe('getRoomUseTotals', () => {
 		expect(totals.hours).toBe(2);
 	});
 
+	it('holds the hours of a tour but does not count it as a session (#3511)', async () => {
+		await booking({ hours: 2 });
+		await booking({ hours: 0.5 });
+		sqlite.exec(`update reservation set tour_for_reservation_id = 'res-1' where id = 'res-2'`);
+
+		const totals = await getRoomUseTotals(YEAR);
+
+		expect(totals.sessions).toBe(1);
+		expect(totals.hours).toBe(3);
+	});
+
 	it('counts a no-show as time the room was held, and says how much', async () => {
 		await booking({ hours: 2 });
 		await booking({ hours: 2, status: 'no_show' });

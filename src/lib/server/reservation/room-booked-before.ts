@@ -18,7 +18,12 @@ export async function roomBookedBefore(
 	const to = new Date(Math.max(...starts));
 
 	const others = await db
-		.select({ id: reservation.id, startsAt: reservation.startsAt, endsAt: reservation.endsAt })
+		.select({
+			id: reservation.id,
+			startsAt: reservation.startsAt,
+			endsAt: reservation.endsAt,
+			tourForReservationId: reservation.tourForReservationId
+		})
 		.from(reservation)
 		.where(
 			and(
@@ -29,7 +34,11 @@ export async function roomBookedBefore(
 		);
 
 	for (const r of rows) {
-		const until = bookedUntilBefore(r, others);
+		// The member's own tour ends as their booking starts; it is not somebody else.
+		const until = bookedUntilBefore(
+			r,
+			others.filter((o) => o.tourForReservationId !== r.id)
+		);
 		if (until) out.set(r.id, until);
 	}
 	return out;

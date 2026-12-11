@@ -75,6 +75,7 @@ const asBooking = (r: { startsAt: Date }) => ({
 	startsAt: r.startsAt,
 	endsAt: new Date(r.startsAt.getTime() + 2 * HOUR),
 	tourMinutes: 0,
+	tourForReservationId: null,
 	bookerType: 'user' as const
 });
 

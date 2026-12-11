@@ -5,7 +5,8 @@ import {
 	uniqueIndex,
 	check,
 	integer,
-	real
+	real,
+	type AnySQLiteColumn
 } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -111,6 +112,13 @@ export const reservation = sqliteTable(
 		recurringSeriesId: text('recurring_series_id').references(() => recurringSeries.id, {
 			onDelete: 'set null'
 		}),
+		// Set on the tour row only: the practice booking it precedes. A tour is its own
+		// reservation (no door code, no charge, no events); readers that count or
+		// message bookings skip rows where this is set.
+		tourForReservationId: text('tour_for_reservation_id').references(
+			(): AnySQLiteColumn => reservation.id,
+			{ onDelete: 'cascade' }
+		),
 		waitlistNotifiedAt: integer('waitlist_notified_at', { mode: 'timestamp' }),
 		waitlistExpiresAt: integer('waitlist_expires_at', { mode: 'timestamp' }),
 		createdAt: integer('created_at', { mode: 'timestamp' })
@@ -127,6 +135,9 @@ export const reservation = sqliteTable(
 		uniqueIndex('uq_recurring_instance')
 			.on(t.recurringSeriesId, t.startsAt)
 			.where(sql`recurring_series_id IS NOT NULL AND status != 'cancelled'`),
+		uniqueIndex('uq_reservation_tour')
+			.on(t.tourForReservationId)
+			.where(sql`tour_for_reservation_id IS NOT NULL AND status != 'cancelled'`),
 		index('idx_reservation_waitlist_expires')
 			.on(t.waitlistExpiresAt)
 			.where(sql`status = 'waitlisted' AND waitlist_expires_at IS NOT NULL`),

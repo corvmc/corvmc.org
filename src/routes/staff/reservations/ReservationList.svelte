@@ -342,6 +342,9 @@
 												<BookerTypeIcon type={r.bookerType} size={14} />
 											</span>
 										{/if}
+										{#if r.isTour}
+											<span class="badge badge-ghost badge-sm">{m.staff_tour_2_text()}</span>
+										{/if}
 										{#if r.isFirstReservation}
 											<!--
 										The collective likes a volunteer on the desk for a member's

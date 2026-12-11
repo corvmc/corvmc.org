@@ -81,7 +81,9 @@
 		<Alert type="success">{m.member_reservations_id_paid_booking_confirmed_body()}</Alert>
 	{/if}
 
-	{#if res.status === 'confirmed'}
+	{#if data.isTour}
+		<Alert type="info">{m.member_reservations_id_tour_body()}</Alert>
+	{:else if res.status === 'confirmed'}
 		<!-- A card only when there is a code to frame. Four of the five branches
 		     were a single paragraph inside an `InfoCard` titled "Door Code",
 		     which is a box around one sentence (#1061). -->
@@ -158,7 +160,7 @@
 		do: cancelling was absent for every status, and a confirmed-but-unpaid
 		booking offered no way to pay (#1062).
 	-->
-	{#if owesBalance || (!isPast && ['waitlisted', 'confirmed'].includes(res.status))}
+	{#if !data.isTour && (owesBalance || (!isPast && ['waitlisted', 'confirmed'].includes(res.status)))}
 		<div class="flex flex-wrap items-center gap-2">
 			{#if !isPast && res.status === 'waitlisted' && res.waitlistNotifiedAt}
 				<ConfirmWaitlistedAction reservation={res} onsuccess={refresh} variant="success" />

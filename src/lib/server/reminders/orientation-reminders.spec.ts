@@ -40,13 +40,19 @@ const inHours = (h: number) => new Date(NOW.getTime() + h * HOUR);
 const byKey = (key: string) => reminders.find((r) => r.key === key)!;
 const secs = (d: Date) => Math.floor(d.getTime() / 1000);
 
-function booking(id: string, userId: string, startsAt: Date, bookerType = 'user') {
+function booking(
+	id: string,
+	userId: string,
+	startsAt: Date,
+	bookerType = 'user',
+	tourFor?: string
+) {
 	sqlite
 		.prepare(
-			`insert into reservation (id, booker_type, booker_id, created_by_user_id, status, starts_at, ends_at)
-			 values (?, ?, ?, ?, 'confirmed', ?, ?)`
+			`insert into reservation (id, booker_type, booker_id, created_by_user_id, status, starts_at, ends_at, tour_for_reservation_id)
+			 values (?, ?, ?, ?, 'confirmed', ?, ?, ?)`
 		)
-		.run(id, bookerType, userId, userId, secs(startsAt), secs(startsAt) + 3600);
+		.run(id, bookerType, userId, userId, secs(startsAt), secs(startsAt) + 3600, tourFor ?? null);
 }
 
 /** An orientation task on the booking, with one shift starting at `startsAt`. */
@@ -171,6 +177,24 @@ describe('first-visit email', () => {
 		booking('r-1', 'u-new', inHours(20));
 		const [due] = await byKey('first_visit').due(NOW);
 		expect((due.payload as { tourTime: string | null }).tourTime).toBeNull();
+	});
+
+	// A tour is announced by its booking; its own mail would be a second one (#3511).
+	it('sends nothing for a tour, which is not a visit of its own', async () => {
+		booking('r-1', 'u-new', inHours(20));
+		booking('r-tour', 'u-new', inHours(19.5), 'user', 'r-1');
+
+		const due = await byKey('first_visit').due(NOW);
+		expect(due.map((d) => d.subjectId)).toEqual(['r-1']);
+	});
+
+	it('sends no starting-soon reminder for a tour once the member is cleared', async () => {
+		clear('u-old');
+		booking('r-1', 'u-old', inHours(20));
+		booking('r-tour', 'u-old', inHours(19.5), 'user', 'r-1');
+
+		const due = await byKey('reservation_reminder').due(NOW);
+		expect(due.map((d) => d.subjectId)).toEqual(['r-1']);
 	});
 
 	it('leaves out cleared members and band bookings', async () => {

@@ -34,7 +34,8 @@ const heldIn = (range: ReportRange) =>
 export async function getRoomUseTotals(range: ReportRange = {}): Promise<RoomUseTotals> {
 	const [row] = await db
 		.select({
-			sessions: count(),
+			// A tour holds the room but is not a session (#3511); its hours stay in the total.
+			sessions: sql<number>`coalesce(sum(case when ${reservation.tourForReservationId} is null then 1 else 0 end), 0)`,
 			seconds: sumSeconds,
 			// A booker is a member or a band, so the pair is the identity — two
 			// bands sharing an id space with members would otherwise collapse.

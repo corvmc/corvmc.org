@@ -1,7 +1,7 @@
 import { db } from '#lib/server/db/index.js';
 import { reservation, closure } from '#lib/server/db/schema/reservation.js';
 import { user } from '#lib/server/db/schema/authentication.js';
-import { and, ne, eq, lt, gt, notInArray } from 'drizzle-orm';
+import { and, eq, lt, gt, notInArray } from 'drizzle-orm';
 import { CLEARANCE_BOOKER, type BookerType } from '#lib/config.js';
 import { getReservationConfig, termsFor } from './config';
 import { buildDateInTz, formatDateInTz, formatTimeInTz } from './timezone';
@@ -21,8 +21,9 @@ import { config as siteConfig } from '#lib/server/site-config/site-config-servic
 export async function hasConflict(
 	startsAt: Date,
 	endsAt: Date,
-	excludeReservationId?: string
+	excludeReservationId?: string | string[]
 ): Promise<boolean> {
+	const excluded = [excludeReservationId ?? []].flat();
 	const { bufferMinutes } = await getReservationConfig();
 	const bufferMs = bufferMinutes * 60 * 1000;
 	const bufferedStart = new Date(startsAt.getTime() - bufferMs);
@@ -37,7 +38,7 @@ export async function hasConflict(
 				notInArray(reservation.status, ['cancelled', 'waitlisted']),
 				lt(reservation.startsAt, bufferedEnd),
 				gt(reservation.endsAt, bufferedStart),
-				excludeReservationId ? ne(reservation.id, excludeReservationId) : undefined
+				excluded.length ? notInArray(reservation.id, excluded) : undefined
 			)
 		)
 		.limit(1);

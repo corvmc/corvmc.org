@@ -40,6 +40,7 @@
 		[
 			r.recurringSeriesId ? m.staff_recurring_text() : '',
 			r.bookerType === 'instructor' ? m.staff_reservations_teaching_text() : '',
+			r.isTour ? m.staff_tour_text() : '',
 			r.isFirstReservation ? m.staff_first_reservation_text() : '',
 			r.notes ? m.staff_reservations_member_left_note_text() : ''
 		].filter(Boolean)

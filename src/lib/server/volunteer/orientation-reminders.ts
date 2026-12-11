@@ -101,6 +101,7 @@ export async function listFirstVisitsBetween(
 			and(
 				eq(reservation.status, 'confirmed'),
 				eq(reservation.bookerType, CLEARANCE_BOOKER),
+				isNull(reservation.tourForReservationId),
 				gte(reservation.startsAt, from),
 				lt(reservation.startsAt, to),
 				not(clearedForPracticeSpaceSql(reservation.createdByUserId, at))

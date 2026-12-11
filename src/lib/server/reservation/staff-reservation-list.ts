@@ -151,6 +151,8 @@ async function reservationPage(f: StaffListFilters, bounds: RangeBounds, now: Da
 			creditsUsed: reservation.creditsUsed,
 			createdByUserId: reservation.createdByUserId,
 			recurringSeriesId: reservation.recurringSeriesId,
+			// Set on a tour, the booking before a new member's first practice.
+			tourForReservationId: reservation.tourForReservationId,
 			// The desk staffs a volunteer for a member's first visit.
 			isFirstReservation: isFirstReservationSql(),
 			member: memberRefColumns(),
@@ -182,6 +184,7 @@ async function reservationPage(f: StaffListFilters, bounds: RangeBounds, now: Da
 			kind: 'reservation' as const,
 			// SQLite has no booleans: the subquery lands as 0 or 1.
 			isFirstReservation: !!r.isFirstReservation,
+			isTour: r.tourForReservationId !== null,
 			booker: toBookerRef({ bookerType: r.bookerType, member, band, event })
 		})),
 		pagination

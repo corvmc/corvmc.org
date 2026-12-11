@@ -34,7 +34,14 @@ export interface ReservationCreditResult {
  * start. Every price and free-hours figure for a stored row reads this, never
  * the raw window; `billable-hours.spec.ts` enforces it.
  */
-export function billableHours(r: { startsAt: Date; endsAt: Date; tourMinutes: number }): number {
+export function billableHours(r: {
+	startsAt: Date;
+	endsAt: Date;
+	tourMinutes: number;
+	tourForReservationId: string | null;
+}): number {
+	// A tour is its own reservation and is never charged (#3511).
+	if (r.tourForReservationId) return 0;
 	const ms = r.endsAt.getTime() - r.startsAt.getTime() - r.tourMinutes * 60_000;
 	return Math.max(0, ms) / (1000 * 60 * 60);
 }
@@ -115,7 +122,13 @@ export function usableFreeHours(wallet: FreeHoursWallet, startsAt: Date): number
  * against the same hours, and the first one paid takes them.
  */
 export function coveredByFreeHours(
-	r: { startsAt: Date; endsAt: Date; tourMinutes: number; bookerType: BookerType },
+	r: {
+		startsAt: Date;
+		endsAt: Date;
+		tourMinutes: number;
+		tourForReservationId: string | null;
+		bookerType: BookerType;
+	},
 	wallet: FreeHoursWallet,
 	cfg: ReservationConfig
 ): boolean {
