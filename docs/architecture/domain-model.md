@@ -56,10 +56,13 @@ table is for, and it is why the table is named for it.
 
 The name settles a question the old name `event` kept reopening. A CMC show is a
 listing, _and_ it is a body of work, _and_ it has a back-of-house; the row you are
-looking at is only ever the first of those. From `eventKinds`' own comment: _"Work
-parties and monthly deep cleans need advertising as much as a show does, so they get
-listings too."_ A work party gets a row here for exactly the reason a gig does — it
-needs advertising — not because the table models occasions in general.
+looking at is only ever the first of those. A work party or monthly deep clean needs
+advertising as much as a show does, so it gets a listing too, and the home page's
+hero posters, "show tonight" and past strip take every `kind` alike. Not "shows
+only", because a published work party or class is as worth a visitor's attention as
+a gig, and the calendar views already list every kind (#3513). A work party gets a
+row here for exactly the reason a gig does, not because the table models occasions
+in general.
 
 The surfaces read it that way: Productions (`/staff/productions`) lists `production` rows at
 every status, each linking to its listing, and Calendar (`/staff/events`) lists every

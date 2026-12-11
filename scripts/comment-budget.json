@@ -371,7 +371,6 @@
 	"src/lib/server/event/create-group-event.spec.ts",
 	"src/lib/server/event/event-band-rekey.spec.ts",
 	"src/lib/server/event/event-group.spec.ts",
-	"src/lib/server/event/event-service.calendar.spec.ts",
 	"src/lib/server/event/event-service.lineup.spec.ts",
 	"src/lib/server/event/event-service.spec.ts",
 	"src/lib/server/event/event-service.ts",
