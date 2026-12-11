@@ -107,14 +107,16 @@ function booking(
 		lockCode?: string | null;
 		lockAccessId?: string | null;
 		lockSyncedAt?: number | null;
+		/** Makes this the tour of another booking (#3511). */
+		tourFor?: string;
 	} = {}
 ) {
 	const startsAt = cols.startsAt ?? TODAY + 19 * HOUR;
 	sqlite
 		.prepare(
 			`insert into reservation (id, booker_type, booker_id, created_by_user_id, status, starts_at, ends_at,
-			                          lock_code, lock_access_id, lock_synced_at)
-			 values (?, 'user', ?, ?, ?, ?, ?, ?, ?, ?)`
+			                          lock_code, lock_access_id, lock_synced_at, tour_for_reservation_id)
+			 values (?, 'user', ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 		)
 		.run(
 			id,
@@ -125,7 +127,8 @@ function booking(
 			cols.endsAt ?? startsAt + 2 * HOUR,
 			cols.lockCode ?? null,
 			cols.lockAccessId ?? null,
-			cols.lockSyncedAt ?? null
+			cols.lockSyncedAt ?? null,
+			cols.tourFor ?? null
 		);
 }
 
@@ -406,6 +409,20 @@ describe('syncAccessWindow', () => {
 
 		expect(result.synced).toBe(true);
 		expect(mockCreateTemporaryUser).toHaveBeenCalledOnce();
+	});
+
+	it('does not mint for a tour that moved (#3511)', async () => {
+		booking('practice', { startsAt: TODAY + 20 * HOUR });
+		booking('tour', {
+			startsAt: TODAY + 19 * HOUR,
+			endsAt: TODAY + 20 * HOUR,
+			tourFor: 'practice'
+		});
+
+		const result = await syncAccessWindow('tour', previousStart, previousEnd);
+
+		expect(result.synced).toBe(false);
+		expect(mockCreateTemporaryUser).not.toHaveBeenCalled();
 	});
 
 	// The lock's user table is finite; a standing code already opens the door.
@@ -767,6 +784,22 @@ describe('persistent member codes', () => {
 
 describe('provisioning window', () => {
 	// A single-day window meant a lock offline that morning left an evening booking with no way in.
+	// Someone lets the member in for the tour, so it never holds a code (#3511).
+	it('mints nothing for a tour, and one code for its booking', async () => {
+		booking('practice', { startsAt: TODAY + DAY + 19 * HOUR });
+		booking('tour', {
+			startsAt: TODAY + DAY + 18 * HOUR,
+			endsAt: TODAY + DAY + 19 * HOUR,
+			tourFor: 'practice'
+		});
+
+		const result = await runDailyLockJob();
+
+		expect(result.provisioned).toBe(1);
+		expect(lockCols('tour').lock_code).toBeNull();
+		expect(lockCols('practice').lock_code).toBe('4242');
+	});
+
 	it('provisions across the confirmation window, not just today', async () => {
 		booking('res-in-3-days', { startsAt: T0 + 2.5 * DAY });
 
@@ -788,6 +821,14 @@ describe('provisionOnConfirm', () => {
 			expect.objectContaining({ name: 'Alice', code: 4242 })
 		);
 		expect(lockCols('res-1').lock_code).toBe('4242');
+	});
+
+	it('mints nothing for a tour (#3511)', async () => {
+		booking('practice', { startsAt: TODAY + DAY });
+		booking('tour', { startsAt: TODAY + DAY - HOUR, endsAt: TODAY + DAY, tourFor: 'practice' });
+
+		await expect(provisionOnConfirm('tour')).resolves.toBe(false);
+		expect(mockCreateTemporaryUser).not.toHaveBeenCalled();
 	});
 
 	// A Stripe charge confirms weeks ahead; minting then would fill the lock's user table.

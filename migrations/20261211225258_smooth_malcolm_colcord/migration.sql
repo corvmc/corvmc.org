@@ -1,0 +1,2 @@
+ALTER TABLE `reservation` ADD `tour_for_reservation_id` text REFERENCES reservation(id) ON DELETE CASCADE;--> statement-breakpoint
+CREATE UNIQUE INDEX `uq_reservation_tour` ON `reservation` (`tour_for_reservation_id`) WHERE tour_for_reservation_id IS NOT NULL AND status != 'cancelled';

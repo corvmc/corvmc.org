@@ -336,6 +336,7 @@ async function provisionDailyAccess(errors: string[]): Promise<number> {
 			and(
 				eq(reservation.status, 'confirmed'),
 				isNull(reservation.lockCode),
+				isNull(reservation.tourForReservationId),
 				gte(reservation.startsAt, dayStart),
 				lt(reservation.startsAt, windowEnd)
 			)
@@ -392,6 +393,7 @@ export async function provisionOnConfirm(reservationId: string): Promise<boolean
 				startsAt: reservation.startsAt,
 				endsAt: reservation.endsAt,
 				lockCode: reservation.lockCode,
+				tourForReservationId: reservation.tourForReservationId,
 				createdByUserId: reservation.createdByUserId,
 				memberName: user.name
 			})
@@ -401,6 +403,8 @@ export async function provisionOnConfirm(reservationId: string): Promise<boolean
 			.limit(1);
 
 		if (!row || row.status !== 'confirmed' || row.lockCode) return false;
+		// Someone lets the member in for a tour, so it never holds a code (#3511).
+		if (row.tourForReservationId) return false;
 
 		const { start, end } = provisioningWindow();
 		if (row.startsAt < start || row.startsAt >= end) return false;
@@ -554,6 +558,7 @@ export async function syncAccessWindow(
 			endsAt: reservation.endsAt,
 			lockCode: reservation.lockCode,
 			lockAccessId: reservation.lockAccessId,
+			tourForReservationId: reservation.tourForReservationId,
 			createdByUserId: reservation.createdByUserId,
 			memberName: user.name
 		})
@@ -563,6 +568,7 @@ export async function syncAccessWindow(
 		.limit(1);
 
 	if (!row || row.status !== 'confirmed') return { synced: false, errors };
+	if (row.tourForReservationId) return { synced: false, errors };
 
 	const unmoved =
 		row.startsAt.getTime() === previousStartsAt.getTime() &&

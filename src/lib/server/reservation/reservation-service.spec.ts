@@ -20,6 +20,8 @@ vi.mock('#lib/server/db/index.js', async (importOriginal) => {
 			select: txSelect,
 			insert: txInsert,
 			update: vi.fn(),
+			// Each statement is already a promise of its own result in these mocks.
+			batch: vi.fn((statements: unknown[]) => Promise.all(statements)),
 			// The compensating delete the post-insert race check makes.
 			delete: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) })
 		}
@@ -744,7 +746,8 @@ describe('ReservationService', () => {
 
 		// Cancelled between the read and the write — the row must not come back.
 		it('throws when the status changed under it', async () => {
-			setupSelects([current], [{ status: 'cancelled' }]);
+			// The second read is the tour lookup: this booking has none.
+			setupSelects([current], [], [{ status: 'cancelled' }]);
 			vi.mocked(hasConflict).mockResolvedValue(false);
 			setupUpdate(0);
 

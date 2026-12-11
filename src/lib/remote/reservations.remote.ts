@@ -127,6 +127,7 @@ import {
 } from '#lib/server/finance/payment-service.js';
 import { getHourSummary } from '#lib/server/finance/credit-service.js';
 import { notAProgramHold } from '#lib/server/reservation/program-hold.js';
+import { tourOf } from '#lib/server/reservation/tour.js';
 import {
 	billableHours,
 	commitReservationCredits,
@@ -290,8 +291,11 @@ export const getReservationDetail = query(z.string(), async (id) => {
 	const fallbackCode = held ? null : await revealFallbackCodeFor(row);
 	const bookedBefore = held ? new Map<string, Date>() : await roomBookedBefore([row]);
 
+	const isTour = !!row.tourForReservationId;
+
 	return {
 		reservation: withholdDoorCode(row, held),
+		isTour,
 		/** Another booking runs into the early-open minutes until this time (#3181). */
 		bookedUntil: bookedBefore.get(row.id) ?? null,
 		/** The oldest fee's start while the door code is held for one. */
@@ -317,7 +321,7 @@ export const getReservationDetail = query(z.string(), async (id) => {
 		// outside during it.
 		inAccessWindow: isInAccessWindow(row),
 		reader: {
-			payable: terminalReaderId() !== null && readerPayable(row),
+			payable: !isTour && terminalReaderId() !== null && readerPayable(row),
 			canSimulate: readerTapCanBeSimulated()
 		}
 	};
@@ -385,7 +389,8 @@ export const getBandReservations = query(
 				paidAt: reservation.paidAt,
 				refundedAt: reservation.refundedAt,
 				cashDueCents: reservation.cashDueCents,
-				tourMinutes: reservation.tourMinutes
+				tourMinutes: reservation.tourMinutes,
+				tourForReservationId: reservation.tourForReservationId
 			})
 			.from(reservation)
 			.leftJoin(user, eq(user.id, reservation.createdByUserId))
@@ -412,7 +417,8 @@ export const getBandReservations = query(
 				paidAt: reservation.paidAt,
 				refundedAt: reservation.refundedAt,
 				cashDueCents: reservation.cashDueCents,
-				tourMinutes: reservation.tourMinutes
+				tourMinutes: reservation.tourMinutes,
+				tourForReservationId: reservation.tourForReservationId
 			})
 			.from(reservation)
 			.leftJoin(user, eq(user.id, reservation.createdByUserId))
@@ -696,9 +702,15 @@ export const getStaffReservationDetail = query(z.string(), async (id) => {
 	// the page — see `custom/no-concurrent-remote-queries`.
 	const orientation = await orientationForReservation(id);
 	const paymentReminders = await listPaymentRemindersSent(id);
+	// A practice booking links to its tour; a tour links back (#3511).
+	const tour = await tourOf(id);
 
 	return {
 		reservation: row,
+		tourFor: row.tourForReservationId ?? null,
+		tour: tour
+			? { id: tour.id, startsAt: tour.startsAt, endsAt: tour.endsAt, status: tour.status }
+			: null,
 		sameDayReservations: sameDayReservations.map((r) => ({
 			id: r.id,
 			memberName: '',
@@ -717,6 +729,7 @@ export const getStaffReservationDetail = query(z.string(), async (id) => {
 		nextId: nextRow?.id ?? null,
 		isFirstReservation:
 			row.bookerType === 'user' &&
+			!row.tourForReservationId &&
 			row.status !== 'cancelled' &&
 			row.status !== 'waitlisted' &&
 			priorCount === 0,
@@ -1328,7 +1341,14 @@ async function commitCreditsAndSettleIfCovered(opts: {
  * (idempotent) and not re-applied inside checkout.
  */
 async function payReservationRemainder(opts: {
-	row: { id: string; startsAt: Date; endsAt: Date; tourMinutes: number; bookerType: BookerType };
+	row: {
+		id: string;
+		startsAt: Date;
+		endsAt: Date;
+		tourMinutes: number;
+		tourForReservationId: string | null;
+		bookerType: BookerType;
+	};
 	/** Whose free hours settle it first. */
 	booker: Person;
 	/** Who is charged the remainder. */
@@ -1693,6 +1713,7 @@ export const bookInstructorReservation = form(instructorBookingSchema, async (da
 				startsAt: res.startsAt,
 				endsAt: res.endsAt,
 				tourMinutes: res.tourMinutes,
+				tourForReservationId: res.tourForReservationId,
 				bookerType: 'instructor'
 			},
 			booker: currentUser,
@@ -1805,6 +1826,7 @@ export const bookBandReservation = form(bandBookingSchema, async (data, issue) =
 				startsAt: res.startsAt,
 				endsAt: res.endsAt,
 				tourMinutes: res.tourMinutes,
+				tourForReservationId: res.tourForReservationId,
 				bookerType: 'group'
 			},
 			booker: currentUser,
@@ -2027,6 +2049,7 @@ export const cashReceivedReservation = form(z.object({ id: z.string() }), async 
 			startsAt: reservation.startsAt,
 			endsAt: reservation.endsAt,
 			tourMinutes: reservation.tourMinutes,
+			tourForReservationId: reservation.tourForReservationId,
 			bookerType: reservation.bookerType
 		})
 		.from(reservation)
@@ -2276,6 +2299,8 @@ type ReservationWithPrice = Reservation & {
 	payableWithCredits: boolean;
 	/** The band a group booking is for; null for every other booker. */
 	groupName: string | null;
+	/** The tour before a new member's practice booking: no charge, no door code (#3511). */
+	isTour: boolean;
 };
 export const getReservations = query(
 	z
@@ -2359,7 +2384,8 @@ export const getReservations = query(
 			// Committed rows owe their stored remainder; everything else owes full price.
 			const netCents = value.cashDueCents ?? totalCents;
 			// Credits can still apply only to an uncommitted, non-terminal booking.
-			const creditsAvailable = hasFreeHours && value.cashDueCents == null && !isTerminal;
+			const isTour = !!value.tourForReservationId;
+			const creditsAvailable = hasFreeHours && value.cashDueCents == null && !isTerminal && !isTour;
 			// The settle `payForReservation` does: any time before the next reset,
 			// which `usableFreeHours` has already applied (#2060).
 			const payableWithCredits =
@@ -2378,6 +2404,7 @@ export const getReservations = query(
 				price: netCents / 100,
 				creditsAvailable,
 				payableWithCredits,
+				isTour,
 				groupName: value.bookerType === 'group' ? (groupNames.get(value.bookerId) ?? null) : null
 			};
 		});

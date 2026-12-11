@@ -23,6 +23,7 @@ import { validateBooking, hasConflict, getConflictDetails } from './conflict-ser
 import { notAProgramHold } from './program-hold';
 import { insertReservation } from './insert-reservation';
 import { heldBySameBooker } from './same-booker-hold';
+import { tourOf } from './tour';
 import { owesMoneySql, paymentDueSql, payableStatusSql } from './payment-due';
 import { isPayableStatus } from '#lib/utils/reservation-actions.js';
 import { refund } from '#lib/server/finance/payment-service.js';
@@ -119,6 +120,7 @@ export interface ReservationRow {
 	startsAt: Date;
 	endsAt: Date;
 	tourMinutes: number;
+	tourForReservationId: string | null;
 	notes: string | null;
 	cancellationReason: string | null;
 	stripePaymentRecordId: string | null;
@@ -533,10 +535,22 @@ export async function adjustWindow(
 
 	if (!row) throw new ReservationNotFoundError();
 
-	// Excluding this reservation from its own comparison — a booking cannot
-	// conflict with the hold it is moving.
+	// A linked tour moves by the same delta, and the room is checked over both.
+	const tour = await tourOf(reservationId);
+	const shift = startsAt.getTime() - row.startsAt.getTime();
+	const tourWindow = tour
+		? {
+				startsAt: new Date(tour.startsAt.getTime() + shift),
+				endsAt: new Date(tour.endsAt.getTime() + shift)
+			}
+		: null;
+
+	// Excluding this reservation (and its tour) from its own comparison — a
+	// booking cannot conflict with the hold it is moving.
 	if (!opts?.overrideConflicts) {
-		if (await hasConflict(startsAt, endsAt, reservationId)) {
+		const from = tourWindow ? tourWindow.startsAt : startsAt;
+		const excluded = tour ? [reservationId, tour.id] : reservationId;
+		if (await hasConflict(from, endsAt, excluded)) {
 			throw new ReservationConflictError();
 		}
 	}
@@ -545,10 +559,21 @@ export async function adjustWindow(
 	// booking can be re-timed, and a row cancelled between the read and the
 	// write must not silently come back.
 	const adjustable: ReservationStatus[] = ['confirmed'];
-	const result = await db
+	const moveRow = db
 		.update(reservation)
 		.set({ startsAt, endsAt, updatedAt: new Date() })
 		.where(and(eq(reservation.id, reservationId), inArray(reservation.status, adjustable)));
+	const [result] = await db.batch(
+		tourWindow && tour
+			? [
+					moveRow,
+					db
+						.update(reservation)
+						.set({ ...tourWindow, updatedAt: new Date() })
+						.where(and(eq(reservation.id, tour.id), inArray(reservation.status, adjustable)))
+				]
+			: [moveRow]
+	);
 
 	if (getRowCount(result) === 0) {
 		const [current] = await db
@@ -639,6 +664,10 @@ export async function cancel(
 		throw new ReservationStateError('Cannot cancel a reservation that has already started');
 	}
 
+	if (row.tourForReservationId && !options?.staffOverride) {
+		throw new ReservationAuthorizationError('A tour cancels with its booking');
+	}
+
 	// A job passes '' as `userId`; nobody is recorded for it.
 	const cancelledByUserId =
 		options?.actorUserId !== undefined ? options.actorUserId : userId || null;
@@ -650,22 +679,47 @@ export async function cancel(
 
 	// Atomic conditional update — only cancels if status hasn't changed since read
 	const cancellable: ReservationStatus[] = ['confirmed', 'waitlisted'];
-	const result = await db
+	const cancelledFields = {
+		status: 'cancelled' as const,
+		cancellationReason: reason ?? null,
+		cancelledBy: actor,
+		cancelledByUserId: actor === 'system' ? null : cancelledByUserId,
+		cancelledAt: new Date(),
+		// Clear the credit-commit marker: credits are reversed below, so a stale
+		// cashDueCents/creditsUsed must not survive into any later path
+		// (commitReservationCredits treats non-null cashDueCents as committed).
+		cashDueCents: null,
+		creditsUsed: null,
+		updatedAt: new Date()
+	};
+	const cancelRow = db
 		.update(reservation)
-		.set({
-			status: 'cancelled',
-			cancellationReason: reason ?? null,
-			cancelledBy: actor,
-			cancelledByUserId: actor === 'system' ? null : cancelledByUserId,
-			cancelledAt: new Date(),
-			// Clear the credit-commit marker: credits are reversed below, so a stale
-			// cashDueCents/creditsUsed must not survive into any later path
-			// (commitReservationCredits treats non-null cashDueCents as committed).
-			cashDueCents: null,
-			creditsUsed: null,
-			updatedAt: new Date()
-		})
+		.set(cancelledFields)
 		.where(and(eq(reservation.id, reservationId), inArray(reservation.status, cancellable)));
+
+	// A tour is a reservation of its own with no charge and no events, so staff
+	// cancelling one touches that row alone (#3511).
+	if (row.tourForReservationId) {
+		const [tourResult] = await db.batch([cancelRow]);
+		if (getRowCount(tourResult) === 0) {
+			throw new ReservationStateError('Reservation status changed concurrently');
+		}
+		return;
+	}
+
+	// The practice booking takes its tour with it, in the same batch.
+	const [result] = await db.batch([
+		cancelRow,
+		db
+			.update(reservation)
+			.set(cancelledFields)
+			.where(
+				and(
+					eq(reservation.tourForReservationId, reservationId),
+					inArray(reservation.status, cancellable)
+				)
+			)
+	]);
 
 	if (getRowCount(result) === 0) {
 		throw new ReservationStateError('Reservation status changed concurrently');
@@ -987,6 +1041,8 @@ export async function listForMember(
  *   suppressed their orientation.
  * - **`starts_at` ties break by `id`**, so exactly one row of a same-instant
  *   pair is the first.
+ * - **A tour row is neither a visit nor history** (#3511): it starts before its
+ *   practice booking and would otherwise be the "first".
  *
  * The outer references are qualified by hand for the reason spelled out on
  * `isSustainingMemberSql`: drizzle renders an interpolated Column unqualified
@@ -1001,10 +1057,12 @@ export function isFirstReservationSql() {
 		case
 			when ${outer(reservation.bookerType)} = 'user'
 				and ${outer(reservation.status)} not in ('cancelled', 'waitlisted')
+				and ${outer(reservation.tourForReservationId)} is null
 				and not exists (
 					select 1 from ${reservation} r0
 					where r0.created_by_user_id = ${outer(reservation.createdByUserId)}
 						and r0.status not in ('cancelled', 'waitlisted')
+						and r0.tour_for_reservation_id is null
 						and (
 							r0.starts_at < ${outer(reservation.startsAt)}
 							or (
@@ -1041,6 +1099,7 @@ export async function priorBookingCount(
 			and(
 				eq(reservation.createdByUserId, userId),
 				notInArray(reservation.status, ['cancelled', 'waitlisted']),
+				isNull(reservation.tourForReservationId),
 				or(
 					lt(reservation.startsAt, startsAt),
 					and(eq(reservation.startsAt, startsAt), lt(reservation.id, reservationId))

@@ -2,7 +2,7 @@ import { db } from '#lib/server/db/index.js';
 import { reservation } from '#lib/server/db/schema/reservation.js';
 import { user } from '#lib/server/db/schema/authentication.js';
 import { reminderSent } from '#lib/server/db/schema/reminder.js';
-import { eq, and, gt, gte, lt, isNotNull, ne, or, sql } from 'drizzle-orm';
+import { eq, and, gt, gte, lt, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import {
 	formatDateFull,
 	formatDateInTz,
@@ -267,6 +267,9 @@ async function reservationsStartingWithin(ms: number, now: Date) {
 		.where(
 			and(
 				eq(reservation.status, 'confirmed'),
+				// A tour is announced by its booking; a cleared member's leftover one
+				// must not mail "starting soon" (#3511).
+				isNull(reservation.tourForReservationId),
 				gte(reservation.startsAt, now),
 				lt(reservation.startsAt, new Date(now.getTime() + ms)),
 				or(

@@ -57,6 +57,8 @@
 	let data = $derived(await getStaffReservationDetail(params.id));
 
 	const r = $derived(data.reservation);
+	// A tour holds the room and nothing else: no payment, no door code (#3511).
+	const isTour = $derived(data.tourFor !== null);
 	const status = $derived(r.status);
 
 	// Retry door codes without waiting for tomorrow's cron: this booking's, then
@@ -153,6 +155,9 @@
 					<p class="flex items-center gap-2 text-xl font-medium">
 						{fullDate(r.startsAt)}
 						<StatusBadge status={track} label />
+						{#if isTour}
+							<Badge variant="ghost">{m.staff_tour_label()}</Badge>
+						{/if}
 						{#if data.isFirstReservation}
 							<!-- Spelled out rather than icon-only: the list has a flag cluster
 							     to read this out of, and this page has the room. -->
@@ -175,6 +180,15 @@
 					<p class="opacity-70">
 						{formatTime(r.startsAt)} – {formatTime(r.endsAt)} · {durationLabel}
 					</p>
+					{#if data.tourFor}
+						<Button href="/staff/reservations/{data.tourFor}" variant="link" size="sm">
+							{m.staff_reservations_id_view_reservation_label()}
+						</Button>
+					{:else if data.tour}
+						<Button href="/staff/reservations/{data.tour.id}" variant="link" size="sm">
+							{m.staff_reservations_id_view_tour_label()}
+						</Button>
+					{/if}
 				</hgroup>
 				<RecordNav
 					prevHref={data.prevId ? `/staff/reservations/${data.prevId}` : undefined}
@@ -269,7 +283,7 @@
 		</InfoCard>
 
 		<!-- Payment card (not shown for event reservations) -->
-		{#if !isEventHold(r.bookerType)}
+		{#if !isEventHold(r.bookerType) && !isTour}
 			<InfoCard title={m.staff_payment_title()}>
 				{#snippet action()}
 					<!-- `refundOnly` is the wider set: completed bookings refund but
@@ -348,7 +362,7 @@
 	</div>
 
 	<!-- Door access -->
-	{#if !isEventHold(r.bookerType)}
+	{#if !isEventHold(r.bookerType) && !isTour}
 		<InfoCard title={m.staff_reservations_id_door_access_title()}>
 			{#if r.lockCode}
 				<DoorCode code={r.lockCode} startsAt={r.startsAt} endsAt={r.endsAt} size="md" />

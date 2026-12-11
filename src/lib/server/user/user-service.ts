@@ -216,7 +216,9 @@ export async function deactivateUser(
 				),
 				gt(reservation.startsAt, new Date()),
 				opts.until ? lt(reservation.startsAt, opts.until) : undefined,
-				ne(reservation.status, 'cancelled')
+				ne(reservation.status, 'cancelled'),
+				// A tour cancels with its booking; cancelling it again would throw.
+				isNull(reservation.tourForReservationId)
 			)
 		);
 

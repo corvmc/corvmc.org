@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "2aa24469-b590-4d33-aa6a-f2cbd4519fae",
+  "id": "b1888d35-6276-4fa8-a4f9-51087bd09cb2",
   "prevIds": [
-    "aa9d0e48-81bb-47e6-b77b-923341ef6e5f"
+    "56417f8a-9efe-4b0e-8331-d69f103df338"
   ],
   "ddl": [
     {
@@ -2033,6 +2033,16 @@
       "default": null,
       "generated": null,
       "name": "recurring_series_id",
+      "entityType": "columns",
+      "table": "reservation"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "tour_for_reservation_id",
       "entityType": "columns",
       "table": "reservation"
     },
@@ -17228,6 +17238,21 @@
     },
     {
       "columns": [
+        "tour_for_reservation_id"
+      ],
+      "tableTo": "reservation",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "name": "fk_reservation_tour_for_reservation_id_reservation_id_fk",
+      "entityType": "fks",
+      "table": "reservation"
+    },
+    {
+      "columns": [
         "venue_id"
       ],
       "tableTo": "venue",
@@ -23793,6 +23818,20 @@
       "where": "recurring_series_id IS NOT NULL AND status != 'cancelled'",
       "origin": "manual",
       "name": "uq_recurring_instance",
+      "entityType": "indexes",
+      "table": "reservation"
+    },
+    {
+      "columns": [
+        {
+          "value": "tour_for_reservation_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": "tour_for_reservation_id IS NOT NULL AND status != 'cancelled'",
+      "origin": "manual",
+      "name": "uq_reservation_tour",
       "entityType": "indexes",
       "table": "reservation"
     },

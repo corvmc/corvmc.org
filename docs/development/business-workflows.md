@@ -106,13 +106,32 @@ moving or repricing a booking. The tour is not charged: every price and credits 
 a start only when the tour's slots before it are free too (`isBookableStart()`), and
 `DateTimeStep` shows the arrival time in one line. A recurring series repeats the session, not
 the tour. `staffCreate()` adds none. Every booking made before the clearance gets the tour time;
-only the first raises an orientation shift. The rate, minimum duration and advance windows depend on who is
-booking, so callers read them through `getBookingTerms(bookerType)` (see
-[Teaching bookings](#teaching-bookings)). `hasConflict()` in `conflict-service.ts` counts any
-reservation that is not `cancelled` or `waitlisted`, widened by `bufferMinutes` (default 0),
-and any `closure`. A closure is a reason and a time range with no booker, and takes no buffer.
-`reservation.bookerType` names the table `bookerId` points into; `createdByUserId` is always
-the member who owns, pays for and may cancel the booking.
+only the first raises an orientation shift.
+
+**Tour rows (#3511).** A reservation with `tour_for_reservation_id` set is a tour: its own
+reservation, linked to the practice booking it precedes, booked by the member as
+`booker_type = 'user'`. It holds the room and nothing else: no charge
+(`billableHours()` returns 0 for it), no door code (someone lets the member in, so the lock sweep,
+`provisionOnConfirm` and `syncAccessWindow` skip it), and no events. A partial unique index allows
+one live tour per booking. Readers treat it as follows: first-visit rules
+(`isFirstReservationSql()`, `priorBookingCount()`) skip it, so the practice booking stays the first;
+cancelling the practice booking cancels its tour in the same `db.batch`; a member cannot cancel a
+tour alone, and staff cancelling one emit no event; `adjustWindow()` moves a tour by the same
+delta and checks the room over both; deactivation, the "starting soon" reminder, the first-visit
+mail, the member's week and the room-use session count skip it; the staff list and detail and
+the member list and detail label it "Tour". No code writes tour rows yet: the stored
+`tour_minutes` above still holds the tour, and `create()` is unchanged.
+
+- Not a new booker type for the tour, because `bookerTypes` names the table `bookerId` points
+  into, and a new value is stored data every booker switch would need extended (#3511).
+- Not `staffCreate()` for the tour row, because it announces the row: a second confirmation
+  email, a door code and an orientation shift for the tour (#3511). The rate, minimum duration and advance windows depend on who is
+  booking, so callers read them through `getBookingTerms(bookerType)` (see
+  [Teaching bookings](#teaching-bookings)). `hasConflict()` in `conflict-service.ts` counts any
+  reservation that is not `cancelled` or `waitlisted`, widened by `bufferMinutes` (default 0),
+  and any `closure`. A closure is a reason and a time range with no booker, and takes no buffer.
+  `reservation.bookerType` names the table `bookerId` points into; `createdByUserId` is always
+  the member who owns, pays for and may cancel the booking.
 
 **Book (no online payment).** Submitting with `skipPayment` on calls
 `commitCreditsAndSettleIfCovered()` (a helper inside `reservations.remote.ts`). That commits

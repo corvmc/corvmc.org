@@ -25,12 +25,14 @@
 			bookedUntil?: Date | null;
 			/** The band a group booking is for. */
 			groupName?: string | null;
+			/** A tour has no cancel, pay or door code: it goes with its booking. */
+			isTour?: boolean;
 		};
 		onchange?: () => void;
 	} = $props();
 
 	let isPast = $derived(reservation.startsAt.getTime() <= Date.now());
-	let payAction = $derived(memberPayAction(reservation));
+	let payAction = $derived(reservation.isTour ? null : memberPayAction(reservation));
 	// Settles from free hours alone, so it stands in for the pay link.
 	let withCredits = $derived(reservation.payableWithCredits === true);
 	const creditPay = $derived(payForReservation.for(reservation.id));
@@ -46,7 +48,13 @@
 		class="block hover:bg-base-200/40"
 	>
 		<ReservationSummary {reservation} class="space-y-1 p-2 px-3" />
-		{#if reservation.bookerType === 'instructor'}
+		{#if reservation.isTour}
+			<p class="px-3 pb-1">
+				<span class="badge badge-sm" data-testid="tour-booking">
+					{m.member_reservations_tour_badge_text()}
+				</span>
+			</p>
+		{:else if reservation.bookerType === 'instructor'}
 			<p class="px-3 pb-1">
 				<span class="badge badge-sm" data-testid="teaching-booking">
 					{m.member_reservations_teaching_badge_text()}
@@ -92,7 +100,9 @@
 		{/if}
 	</a>
 	{#snippet actions()}
-		{#if !isPast && ['waitlisted', 'confirmed'].includes(reservation.status)}
+		{#if reservation.isTour}
+			<!-- Nothing to do: a tour is cancelled with its booking. -->
+		{:else if !isPast && ['waitlisted', 'confirmed'].includes(reservation.status)}
 			<CancelReservationAction
 				{reservation}
 				onsuccess={onchange}

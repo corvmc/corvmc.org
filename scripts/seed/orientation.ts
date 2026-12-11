@@ -49,6 +49,15 @@ export async function seedOrientation(volunteerRoles: any[], users: any[]) {
 		.from(reservation)
 		.where(eq(reservation.notes, 'First time here — is there somewhere to park a van?'))
 		.limit(1);
+	// The shift meets them at the tour, which is its own reservation (#3511).
+	if (wren) {
+		const [tour] = await db
+			.select({ startsAt: reservation.startsAt })
+			.from(reservation)
+			.where(eq(reservation.tourForReservationId, wren.resId))
+			.limit(1);
+		if (tour) wren.startsAt = tour.startsAt;
+	}
 
 	const workOrderRows: any[] = [];
 	const orientationRows: any[] = [];

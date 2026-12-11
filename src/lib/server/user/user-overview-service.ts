@@ -9,6 +9,7 @@ import { inventoryLoan } from '#lib/server/db/schema/inventory.js';
 import { volunteerHourLog } from '#lib/server/db/schema/volunteer.js';
 import { contentFlag } from '#lib/server/db/schema/flag.js';
 import { paymentCache } from '#lib/server/db/schema/finance.js';
+import { notATourSql } from '#lib/server/reservation/tour.js';
 import { and, count, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 
 import { getAllBalances } from '#lib/server/finance/credit-service.js';
@@ -117,7 +118,9 @@ export async function getUserOverview(userId: string): Promise<UserOverview> {
 					and(eq(reservation.bookerType, 'group'), inArray(reservation.bookerId, activeBandIds))
 				)!
 			: mine,
-		notAProgramHold()
+		notAProgramHold(),
+		// A tour is the room held for them, not a booking to count (#3511).
+		notATourSql()
 	)!;
 
 	const scalar = async (q: Promise<{ count: number }[]>) => (await q)[0]?.count ?? 0;

@@ -31,7 +31,7 @@ import { groupMember } from '#lib/server/db/schema/group.js';
 import { listPendingInvites } from '#lib/server/band/band-service.js';
 import { listBandsJoinedByInvite } from '#lib/server/group/group-invite-service.js';
 import { group } from '#lib/server/db/schema/group.js';
-import { eq, or, gte, lte, ne, inArray, and } from 'drizzle-orm';
+import { eq, or, gte, lte, ne, inArray, isNull, and } from 'drizzle-orm';
 import { getUserRoles } from '#lib/server/authorization.js';
 import { positionChangeRefusal } from '#lib/server/access/position-service.js';
 import { toEventRef, toGenericRef } from '#lib/server/entity/refs.js';
@@ -759,6 +759,8 @@ export const getMemberDashboard = query(async () => {
 				and(
 					eq(reservation.createdByUserId, currentUser.id),
 					eq(reservation.bookerType, 'user'),
+					// A tour is listed with its booking, not as a week item of its own.
+					isNull(reservation.tourForReservationId),
 					gte(reservation.startsAt, weekStart),
 					lte(reservation.startsAt, weekEnd),
 					ne(reservation.status, 'cancelled')

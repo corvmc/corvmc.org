@@ -268,6 +268,14 @@ describe('hasConflict', () => {
 		booking(makeDate(date, '10:00'), makeDate(date, '11:00'));
 		expect(await hasConflict(makeDate(date, '10:00'), makeDate(date, '11:00'), id)).toBe(true);
 	});
+
+	it('excludes every id in a list, so a booking and its tour move together (#3511)', async () => {
+		const practice = booking(makeDate(date, '10:00'), makeDate(date, '12:00'));
+		const tour = booking(makeDate(date, '09:30'), makeDate(date, '10:00'));
+		const window = [makeDate(date, '09:30'), makeDate(date, '12:00')] as const;
+		expect(await hasConflict(...window, practice)).toBe(true);
+		expect(await hasConflict(...window, [practice, tour])).toBe(false);
+	});
 });
 
 // ---------------------------------------------------------------------------

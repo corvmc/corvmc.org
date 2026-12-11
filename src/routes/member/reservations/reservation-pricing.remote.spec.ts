@@ -108,6 +108,28 @@ beforeEach(() => {
 });
 
 describe('getReservations pricing', () => {
+	// The tour before a new member's booking is a row of its own: free, and nothing
+	// the free hours could settle (#3511).
+	it('marks a tour, charges nothing for it and offers no credits', async () => {
+		freeHoursBalance = 16;
+		selectResult = [
+			eightHourRow({
+				endsAt: new Date('2026-06-11T16:30:00Z'),
+				tourForReservationId: 'res-practice',
+				cashDueCents: 0
+			})
+		];
+
+		const [row] = await getReservations();
+
+		expect(row).toMatchObject({
+			isTour: true,
+			price: 0,
+			creditsAvailable: false,
+			payableWithCredits: false
+		});
+	});
+
 	it('shows the full price (not a projected discount) for an uncommitted booking when the member has free hours', async () => {
 		freeHoursBalance = 16; // 8 hours of credits — enough to fully cover the booking
 		selectResult = [eightHourRow()];
