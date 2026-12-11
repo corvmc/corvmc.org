@@ -70,7 +70,7 @@ import { seedPaymentRecords } from './seed/payments';
 import { seedTickets } from './seed/tickets';
 import { seedRsvps } from './seed/rsvps';
 import { seedNotifications, seedNotificationPreferences } from './seed/notifications';
-import { seedCreditTransactions } from './seed/credits';
+import { seedCreditTransactions, seedOpeningBalances } from './seed/credits';
 import { seedMarketing } from './seed/marketing';
 import { seedEquipment, seedItemArticles } from './seed/equipment';
 import { seedHelp, seedRoleBriefings } from './seed/help';
@@ -615,6 +615,9 @@ async function main() {
 	for (const b of premiumBands) {
 		console.log(`    http://localhost:5173/?__band_subdomain=${b.slug}`);
 	}
+
+	// Reads every balance and ledger the seeders above wrote.
+	await seedOpeningBalances();
 
 	await dispose();
 }

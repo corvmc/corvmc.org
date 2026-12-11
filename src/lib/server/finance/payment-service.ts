@@ -215,14 +215,23 @@ export async function checkout(options: CheckoutOptions): Promise<CheckoutResult
 	if (userId) {
 		try {
 			for (const deduction of creditDeductions) {
-				await creditService.deductCredits(
-					userId,
-					deduction.type,
-					deduction.units,
-					'checkout',
-					metadata.checkout_ref,
-					`${deduction.units} ${deduction.type} applied to checkout`
-				);
+				const description = `${deduction.units} ${deduction.type} applied to checkout`;
+				if (deduction.type === 'free_hours') {
+					await creditService.spendHours(userId, deduction.units, {
+						source: 'checkout',
+						sourceId: metadata.checkout_ref,
+						description
+					});
+				} else {
+					await creditService.deductCredits(
+						userId,
+						deduction.type,
+						deduction.units,
+						'checkout',
+						metadata.checkout_ref,
+						description
+					);
+				}
 				completedDeductions.push(deduction);
 			}
 		} catch (err) {
@@ -390,7 +399,8 @@ export async function checkout(options: CheckoutOptions): Promise<CheckoutResult
 				userId,
 				completedDeductions,
 				metadata.checkout_ref,
-				'checkout_failed'
+				'checkout_failed',
+				metadata.checkout_ref
 			);
 		}
 		// Best-effort: don't leave an orphaned coupon behind a failed session.
@@ -584,10 +594,22 @@ async function refundPaymentIntent(paymentIntentId: string, userId?: string): Pr
 			const session = sessions.data[0];
 			if (session) {
 				const sessionDeductions = parseBreakdown(session.metadata);
-				await reverseDeductions(userId, sessionDeductions, paymentIntentId, 'refund');
+				await reverseDeductions(
+					userId,
+					sessionDeductions,
+					paymentIntentId,
+					'refund',
+					session.metadata?.checkout_ref
+				);
 			}
 		} else {
-			await reverseDeductions(userId, deductions, paymentIntentId, 'refund');
+			await reverseDeductions(
+				userId,
+				deductions,
+				paymentIntentId,
+				'refund',
+				pi.metadata?.checkout_ref
+			);
 		}
 	}
 }
@@ -609,7 +631,13 @@ async function refundPaymentRecord(paymentRecordId: string, userId?: string): Pr
 
 	if (userId) {
 		const deductions = parseBreakdown(stripeRecord.metadata);
-		await reverseDeductions(userId, deductions, paymentRecordId, 'refund');
+		await reverseDeductions(
+			userId,
+			deductions,
+			paymentRecordId,
+			'refund',
+			stripeRecord.metadata?.checkout_ref
+		);
 	}
 }
 
@@ -636,7 +664,13 @@ export async function cancel(options: CancelOptions): Promise<void> {
 
 	if (userId) {
 		const deductions = parseBreakdown(session.metadata);
-		await reverseDeductions(userId, deductions, stripeCheckoutSessionId, 'cancelled');
+		await reverseDeductions(
+			userId,
+			deductions,
+			stripeCheckoutSessionId,
+			'cancelled',
+			session.metadata?.checkout_ref
+		);
 	}
 }
 
@@ -657,14 +691,30 @@ function parseBreakdown(metadata: Record<string, string> | null | undefined): Cr
 	}
 }
 
-/** Reverse a list of credit deductions back to the user's wallets. */
+/**
+ * Reverse a list of credit deductions back to the user's wallets. `spendRef` is the
+ * `checkout_ref` the deduction was written under: free hours go back to the lots it
+ * drew from, so what had lapsed by now stays lapsed.
+ */
 async function reverseDeductions(
 	userId: string,
 	deductions: CreditDeduction[],
 	sourceId: string | undefined,
-	source: TransactionSource
+	source: TransactionSource,
+	spendRef?: string
 ): Promise<void> {
 	for (const deduction of deductions) {
+		if (deduction.type === 'free_hours') {
+			await creditService.returnHours(userId, {
+				spendSource: 'checkout',
+				spendRef: spendRef ?? '',
+				credits: deduction.units,
+				source,
+				sourceId,
+				describe: (n) => `Reversed ${n} free_hours`
+			});
+			continue;
+		}
 		await creditService.addCredits(
 			userId,
 			deduction.type,

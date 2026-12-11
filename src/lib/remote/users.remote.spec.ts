@@ -136,6 +136,10 @@ const getAllBalances = vi.fn(async () => ({ free_hours: 240, equipment_credits: 
 const getBalance = vi.fn(async () => 200);
 const addCredits = vi.fn(async () => undefined);
 const deductCredits = vi.fn(async () => undefined);
+const grantHours = vi.fn(async () => 0);
+const spendHours = vi.fn(async () => 0);
+const PERIOD_END = new Date('2099-01-01T00:00:00Z');
+const currentPeriodEnd = vi.fn(async (): Promise<Date | null> => PERIOD_END);
 const listTransactions = vi.fn(async () => ({ rows: [], pagination: { page: 1, total: 0 } }));
 class InsufficientCreditsError extends Error {}
 vi.mock('#lib/server/finance/credit-service.js', () => ({
@@ -144,6 +148,9 @@ vi.mock('#lib/server/finance/credit-service.js', () => ({
 	getUsageSinceLastAllocation: vi.fn(async () => 0),
 	addCredits: (...a: unknown[]) => addCredits(...(a as [])),
 	deductCredits: (...a: unknown[]) => deductCredits(...(a as [])),
+	grantHours: (...a: unknown[]) => grantHours(...(a as [])),
+	spendHours: (...a: unknown[]) => spendHours(...(a as [])),
+	currentPeriodEnd: (...a: unknown[]) => currentPeriodEnd(...(a as [])),
 	listTransactions: (...a: unknown[]) => listTransactions(...(a as [])),
 	InsufficientCreditsError
 }));
@@ -607,7 +614,8 @@ describe('adjustCredits surfaces staff mistakes on the amount field', () => {
 	beforeEach(() => {
 		requireCapability.mockResolvedValue({ id: 'acting-staff' });
 		getBalance.mockResolvedValue(200);
-		deductCredits.mockResolvedValue(undefined);
+		spendHours.mockResolvedValue(0);
+		currentPeriodEnd.mockResolvedValue(PERIOD_END);
 	});
 
 	/**
@@ -622,7 +630,7 @@ describe('adjustCredits surfaces staff mistakes on the amount field', () => {
 			'amount',
 			'balance is 100 hrs'
 		);
-		expect(deductCredits).not.toHaveBeenCalled();
+		expect(spendHours).not.toHaveBeenCalled();
 	});
 
 	it('names the credit type in words, not as the raw enum', async () => {
@@ -639,7 +647,7 @@ describe('adjustCredits surfaces staff mistakes on the amount field', () => {
 			'amount',
 			'Enter a number'
 		);
-		expect(deductCredits).not.toHaveBeenCalled();
+		expect(spendHours).not.toHaveBeenCalled();
 	});
 
 	it('rejects a zero amount', async () => {
@@ -648,27 +656,37 @@ describe('adjustCredits surfaces staff mistakes on the amount field', () => {
 			'amount',
 			'above or below zero'
 		);
-		expect(addCredits).not.toHaveBeenCalled();
-		expect(deductCredits).not.toHaveBeenCalled();
+		expect(grantHours).not.toHaveBeenCalled();
+		expect(spendHours).not.toHaveBeenCalled();
 	});
 
 	it('allows a deduction within the balance', async () => {
 		await users.adjustCredits({ ...VALID, amount: '-50' });
-		expect(deductCredits).toHaveBeenCalled();
+		expect(spendHours).toHaveBeenCalled();
 	});
 
 	it('allows an addition without consulting the balance', async () => {
 		await users.adjustCredits({ ...VALID, amount: '50' });
-		expect(addCredits).toHaveBeenCalled();
+		expect(grantHours).toHaveBeenCalled();
 		expect(getBalance).not.toHaveBeenCalled();
+	});
+
+	it('refuses hours for a member with no subscription for them to lapse with', async () => {
+		currentPeriodEnd.mockResolvedValueOnce(null);
+		await expectFieldIssue(
+			() => users.adjustCredits({ ...VALID, amount: '50' }),
+			'amount',
+			'no active subscription'
+		);
+		expect(grantHours).not.toHaveBeenCalled();
 	});
 
 	// The pre-check is a nicety, not the guard. If someone spends between the
 	// read and the write, the write still refuses, and that has to reach the
 	// staffer as the same field message rather than a 500.
-	it('turns a lost race in deductCredits into the same field issue', async () => {
+	it('turns a lost race in the deduction into the same field issue', async () => {
 		getBalance.mockResolvedValueOnce(200).mockResolvedValueOnce(10);
-		deductCredits.mockRejectedValueOnce(new InsufficientCreditsError('raced'));
+		spendHours.mockRejectedValueOnce(new InsufficientCreditsError('raced'));
 
 		await expectFieldIssue(
 			() => users.adjustCredits({ ...VALID, amount: '-50' }),
@@ -688,28 +706,22 @@ describe('adjustCredits takes free hours in hours', () => {
 		getBalance.mockResolvedValue(200);
 	});
 
-	it('adds two hours as four credits', async () => {
+	it('adds two hours as four credits, lapsing at the member’s period end', async () => {
 		await users.adjustCredits({ ...VALID, creditType: 'free_hours', amount: '2' });
-		expect(addCredits).toHaveBeenCalledWith(
+		expect(grantHours).toHaveBeenCalledWith(
 			'member-1',
-			'free_hours',
 			4,
-			'admin_adjustment',
-			undefined,
-			'Goodwill adjustment'
+			{ origin: 'subscription', expiresAt: PERIOD_END },
+			{ source: 'admin_adjustment', description: 'Goodwill adjustment' }
 		);
 	});
 
 	it('deducts one and a half hours as three credits', async () => {
 		await users.adjustCredits({ ...VALID, creditType: 'free_hours', amount: '-1.5' });
-		expect(deductCredits).toHaveBeenCalledWith(
-			'member-1',
-			'free_hours',
-			3,
-			'admin_adjustment',
-			undefined,
-			'Goodwill adjustment'
-		);
+		expect(spendHours).toHaveBeenCalledWith('member-1', 3, {
+			source: 'admin_adjustment',
+			description: 'Goodwill adjustment'
+		});
 	});
 
 	it('rejects hours that are not whole half-hours', async () => {
@@ -718,7 +730,7 @@ describe('adjustCredits takes free hours in hours', () => {
 			'amount',
 			'half-hour'
 		);
-		expect(addCredits).not.toHaveBeenCalled();
+		expect(grantHours).not.toHaveBeenCalled();
 	});
 
 	it('quotes an over-deduction in hours', async () => {
@@ -759,13 +771,11 @@ describe('adjustCredits under credit.comp alone (#579)', () => {
 
 	it('adds up to the ceiling, recorded as a staff comp', async () => {
 		await users.adjustCredits({ ...COMP, amount: '2' });
-		expect(addCredits).toHaveBeenCalledWith(
+		expect(grantHours).toHaveBeenCalledWith(
 			'member-1',
-			'free_hours',
 			4,
-			'staff_comp',
-			undefined,
-			COMP.description
+			{ origin: 'subscription', expiresAt: PERIOD_END },
+			{ source: 'staff_comp', description: COMP.description }
 		);
 	});
 
@@ -775,7 +785,7 @@ describe('adjustCredits under credit.comp alone (#579)', () => {
 			'amount',
 			'Up to 2 hrs'
 		);
-		expect(addCredits).not.toHaveBeenCalled();
+		expect(grantHours).not.toHaveBeenCalled();
 	});
 
 	it('refuses a deduction', async () => {
@@ -784,7 +794,7 @@ describe('adjustCredits under credit.comp alone (#579)', () => {
 			'amount',
 			'An admin'
 		);
-		expect(deductCredits).not.toHaveBeenCalled();
+		expect(spendHours).not.toHaveBeenCalled();
 	});
 
 	it('refuses a credit type whose ceiling is zero', async () => {
@@ -799,19 +809,17 @@ describe('adjustCredits under credit.comp alone (#579)', () => {
 	it('rejects a caller holding neither capability', async () => {
 		held = new Set(['credit.read']);
 		await expect(users.adjustCredits({ ...COMP, amount: '1' })).rejects.toThrow('403');
-		expect(addCredits).not.toHaveBeenCalled();
+		expect(grantHours).not.toHaveBeenCalled();
 	});
 
 	it('leaves a full adjuster unbounded and records an admin adjustment', async () => {
 		held = new Set(['credit.adjust', 'credit.read']);
 		await users.adjustCredits({ ...COMP, amount: '25' });
-		expect(addCredits).toHaveBeenCalledWith(
+		expect(grantHours).toHaveBeenCalledWith(
 			'member-1',
-			'free_hours',
 			50,
-			'admin_adjustment',
-			undefined,
-			COMP.description
+			{ origin: 'subscription', expiresAt: PERIOD_END },
+			{ source: 'admin_adjustment', description: COMP.description }
 		);
 	});
 });
@@ -945,7 +953,7 @@ describe('staff edits leave an audit entry', () => {
 	});
 
 	it('records a credit adjustment with its sign and the balance after', async () => {
-		deductCredits.mockResolvedValueOnce(50 as never);
+		spendHours.mockResolvedValueOnce(50 as never);
 		await users.adjustCredits({
 			userId: 'member-1',
 			creditType: 'free_hours',

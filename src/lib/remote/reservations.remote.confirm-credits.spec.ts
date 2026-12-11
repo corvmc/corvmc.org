@@ -70,7 +70,24 @@ vi.mock('#lib/server/reservation/config.js', async (importOriginal) => ({
 // Owner has no free hours; the acting staff user has a big balance. If pricing keyed
 // to the wrong user, the staff balance would leak credits onto the member's booking.
 const getBalance = vi.fn(async (userId: string) => (userId === ownerId ? 0 : 100));
-vi.mock('#lib/server/finance/credit-service.js', () => ({ getBalance }));
+const hoursOf = (credits: number) => ({
+	lots:
+		credits > 0
+			? [
+					{
+						id: 1,
+						source: 'gift',
+						sourceId: null,
+						origin: 'gift' as const,
+						expiresAt: null,
+						remaining: credits
+					}
+				]
+			: [],
+	now: Date.now()
+});
+const getHourLots = vi.fn(async (userId: string) => hoursOf(userId === ownerId ? 0 : 100));
+vi.mock('#lib/server/finance/credit-service.js', () => ({ getBalance, getHourLots }));
 
 const commitReservationCredits = vi.fn(async (params: { userId: string; totalCents: number }) => ({
 	creditUnits: 0,
@@ -144,6 +161,7 @@ beforeEach(() => {
 	commitReservationCredits.mockClear();
 	confirm.mockClear();
 	getBalance.mockClear();
+	getHourLots.mockClear();
 	selectResults.length = 0;
 	updateSets.length = 0;
 });
@@ -164,7 +182,7 @@ describe('getReservationPricing keys free hours to the reservation owner', () =>
 		});
 
 		// Balance was read for the owner, not the acting staff user.
-		expect(getBalance).toHaveBeenCalledWith(ownerId, 'free_hours');
+		expect(getHourLots).toHaveBeenCalledWith(ownerId);
 		expect(pricing.freeHoursBalance).toBe(0);
 		expect(pricing.creditsApplicable).toBe(0);
 		expect(pricing.isSustainingMember).toBe(false);

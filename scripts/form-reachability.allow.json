@@ -51,6 +51,13 @@
 		"tags": "elsewhere: updateBandEventForm writes it after creation",
 		"ticketPrice": "elsewhere: updateBandEventForm writes it after creation"
 	},
+	"src/lib/server/finance/credit-service.ts#grantHours(3)": {
+		"sourceId": "internal: renewals and gifts name the invoice or gift; staff adjustments have none"
+	},
+	"src/lib/server/finance/credit-service.ts#spendHours(2)": {
+		"appliesAt": "internal: only a reservation names its session start; checkout and staff deductions have none",
+		"sourceId": "internal: a staff deduction has no record to point at"
+	},
 	"src/lib/server/finance/payment-service.ts#refund(0)": {
 		"metadata": "internal: a Stripe pass-through; no caller needs one yet"
 	},

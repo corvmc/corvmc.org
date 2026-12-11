@@ -64,7 +64,9 @@ vi.mock('#lib/server/stripe.js', () => ({
 const mockCreditService = {
 	getBalance: vi.fn(),
 	deductCredits: vi.fn(),
-	addCredits: vi.fn()
+	addCredits: vi.fn(),
+	spendHours: vi.fn(),
+	returnHours: vi.fn()
 };
 
 vi.mock('./credit-service', () => mockCreditService);
@@ -131,6 +133,7 @@ describe('checkout', () => {
 			sessionId: 'sess_123',
 			clientSecret: 'sess_123_secret'
 		});
+		expect(mockCreditService.spendHours).not.toHaveBeenCalled();
 		expect(mockCreditService.deductCredits).not.toHaveBeenCalled();
 		expect(mockStripe.coupons.create).not.toHaveBeenCalled();
 		expect(mockStripe.checkout.sessions.create).toHaveBeenCalledWith(
@@ -150,7 +153,7 @@ describe('checkout', () => {
 	it('applies partial credit discount via coupon', async () => {
 		mockStripe.prices.retrieve.mockResolvedValue({ unit_amount: 1000 });
 		mockCreditService.getBalance.mockResolvedValue(2);
-		mockCreditService.deductCredits.mockResolvedValue(0);
+		mockCreditService.spendHours.mockResolvedValue(0);
 		mockStripe.coupons.create.mockResolvedValue({ id: 'coupon_abc' });
 		mockStripe.checkout.sessions.create.mockResolvedValue({
 			id: 'sess_456',
@@ -168,13 +171,10 @@ describe('checkout', () => {
 			sessionId: 'sess_456',
 			clientSecret: 'sess_456_secret'
 		});
-		expect(mockCreditService.deductCredits).toHaveBeenCalledWith(
+		expect(mockCreditService.spendHours).toHaveBeenCalledWith(
 			'user-1',
-			'free_hours',
 			2,
-			'checkout',
-			undefined,
-			expect.any(String)
+			expect.objectContaining({ source: 'checkout' })
 		);
 		expect(mockStripe.coupons.create).toHaveBeenCalledWith(
 			expect.objectContaining({ amount_off: 2000, currency: 'usd', max_redemptions: 1 })
@@ -189,7 +189,7 @@ describe('checkout', () => {
 	it('returns paid: true when credits fully cover the cart', async () => {
 		mockStripe.prices.retrieve.mockResolvedValue({ unit_amount: 1000 });
 		mockCreditService.getBalance.mockResolvedValue(5);
-		mockCreditService.deductCredits.mockResolvedValue(2);
+		mockCreditService.spendHours.mockResolvedValue(2);
 		mockStripe.paymentRecords.reportPayment.mockResolvedValue({ id: 'pr_credits_only' });
 
 		const result = await checkout({
@@ -198,13 +198,10 @@ describe('checkout', () => {
 		});
 
 		expect(result).toEqual({ paid: true, stripePaymentRecordId: 'pr_credits_only' });
-		expect(mockCreditService.deductCredits).toHaveBeenCalledWith(
+		expect(mockCreditService.spendHours).toHaveBeenCalledWith(
 			'user-1',
-			'free_hours',
 			3,
-			'checkout',
-			undefined,
-			expect.any(String)
+			expect.objectContaining({ source: 'checkout' })
 		);
 		expect(mockStripe.paymentRecords.reportPayment).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -237,6 +234,7 @@ describe('checkout', () => {
 			clientSecret: 'sess_anon_secret'
 		});
 		expect(mockCreditService.getBalance).not.toHaveBeenCalled();
+		expect(mockCreditService.spendHours).not.toHaveBeenCalled();
 		expect(mockCreditService.deductCredits).not.toHaveBeenCalled();
 	});
 
@@ -374,10 +372,9 @@ describe('checkout', () => {
 		mockCreditService.getBalance
 			.mockResolvedValueOnce(2) // free_hours
 			.mockResolvedValueOnce(1); // equipment_credits
-		mockCreditService.deductCredits
-			.mockResolvedValueOnce(0) // free_hours succeeds
-			.mockRejectedValueOnce(new Error('DB error')); // equipment_credits fails
-		mockCreditService.addCredits.mockResolvedValue(2);
+		mockCreditService.spendHours.mockResolvedValueOnce(0); // free_hours succeeds
+		mockCreditService.deductCredits.mockRejectedValueOnce(new Error('DB error')); // equipment fails
+		mockCreditService.returnHours.mockResolvedValue(2);
 
 		await expect(
 			checkout({
@@ -393,20 +390,21 @@ describe('checkout', () => {
 		).rejects.toThrow('DB error');
 
 		// The successful free_hours deduction should be reversed
-		expect(mockCreditService.addCredits).toHaveBeenCalledWith(
+		expect(mockCreditService.returnHours).toHaveBeenCalledWith(
 			'user-1',
-			'free_hours',
-			2,
-			'checkout_failed',
-			undefined,
-			expect.any(String)
+			expect.objectContaining({
+				spendSource: 'checkout',
+				credits: 2,
+				source: 'checkout_failed',
+				sourceId: undefined
+			})
 		);
 	});
 
 	it('reverses deductions when session creation fails', async () => {
 		mockCreditService.getBalance.mockResolvedValue(1); // free_hours
-		mockCreditService.deductCredits.mockResolvedValue(0);
-		mockCreditService.addCredits.mockResolvedValue(1);
+		mockCreditService.spendHours.mockResolvedValue(0);
+		mockCreditService.returnHours.mockResolvedValue(1);
 		mockStripe.coupons.create.mockResolvedValue({ id: 'coup_1' });
 		mockStripe.checkout.sessions.create.mockRejectedValue(new Error('Stripe unavailable'));
 
@@ -422,13 +420,14 @@ describe('checkout', () => {
 
 		// The already-deducted credits must come back — otherwise an aborted
 		// checkout silently burns them.
-		expect(mockCreditService.addCredits).toHaveBeenCalledWith(
+		expect(mockCreditService.returnHours).toHaveBeenCalledWith(
 			'user-1',
-			'free_hours',
-			1,
-			'checkout_failed',
-			undefined,
-			expect.any(String)
+			expect.objectContaining({
+				spendSource: 'checkout',
+				credits: 1,
+				source: 'checkout_failed',
+				sourceId: undefined
+			})
 		);
 		// And the orphaned coupon is cleaned up (best-effort).
 		expect(mockStripe.coupons.del).toHaveBeenCalledWith('coup_1');
@@ -453,6 +452,7 @@ describe('checkout', () => {
 		});
 
 		expect(result.paid).toBe(false);
+		expect(mockCreditService.spendHours).not.toHaveBeenCalled();
 		expect(mockCreditService.deductCredits).not.toHaveBeenCalled();
 		expect(mockStripe.coupons.create).not.toHaveBeenCalled();
 	});
@@ -502,6 +502,7 @@ describe('checkout', () => {
 			})
 		).rejects.toThrow(CheckoutValidationError);
 
+		expect(mockCreditService.spendHours).not.toHaveBeenCalled();
 		expect(mockCreditService.deductCredits).not.toHaveBeenCalled();
 		expect(mockStripe.checkout.sessions.create).not.toHaveBeenCalled();
 	});
@@ -651,7 +652,7 @@ describe('checkout ui_mode', () => {
 
 	it('reverses deducted credits when an elements session fails to create', async () => {
 		mockCreditService.getBalance.mockResolvedValue(1);
-		mockCreditService.deductCredits.mockResolvedValue(0);
+		mockCreditService.spendHours.mockResolvedValue(0);
 		mockStripe.coupons.create.mockResolvedValue({ id: 'coupon_elements' });
 		mockStripe.checkout.sessions.create.mockRejectedValue(new Error('stripe down'));
 
@@ -662,7 +663,7 @@ describe('checkout ui_mode', () => {
 			})
 		).rejects.toThrow('stripe down');
 
-		expect(mockCreditService.addCredits).toHaveBeenCalled();
+		expect(mockCreditService.returnHours).toHaveBeenCalled();
 		expect(mockStripe.coupons.del).toHaveBeenCalledWith('coupon_elements');
 	});
 });
@@ -783,7 +784,7 @@ describe('refund', () => {
 			}
 		});
 		mockStripe.paymentRecords.reportRefund.mockResolvedValue({});
-		mockCreditService.addCredits.mockResolvedValue(2);
+		mockCreditService.returnHours.mockResolvedValue(2);
 
 		await refund({
 			userId: 'user-1',
@@ -794,13 +795,14 @@ describe('refund', () => {
 			'pr_123',
 			expect.objectContaining({ amount: { value: 1000, currency: 'usd' } })
 		);
-		expect(mockCreditService.addCredits).toHaveBeenCalledWith(
+		expect(mockCreditService.returnHours).toHaveBeenCalledWith(
 			'user-1',
-			'free_hours',
-			2,
-			'refund',
-			'pr_123',
-			expect.any(String)
+			expect.objectContaining({
+				spendSource: 'checkout',
+				credits: 2,
+				source: 'refund',
+				sourceId: 'pr_123'
+			})
 		);
 	});
 
@@ -812,7 +814,7 @@ describe('refund', () => {
 				credits_breakdown: JSON.stringify([{ type: 'free_hours', units: 3, cents: 3000 }])
 			}
 		});
-		mockCreditService.addCredits.mockResolvedValue(3);
+		mockCreditService.returnHours.mockResolvedValue(3);
 
 		await refund({
 			userId: 'user-1',
@@ -820,13 +822,14 @@ describe('refund', () => {
 		});
 
 		expect(mockStripe.paymentRecords.reportRefund).not.toHaveBeenCalled();
-		expect(mockCreditService.addCredits).toHaveBeenCalledWith(
+		expect(mockCreditService.returnHours).toHaveBeenCalledWith(
 			'user-1',
-			'free_hours',
-			3,
-			'refund',
-			'pr_456',
-			expect.any(String)
+			expect.objectContaining({
+				spendSource: 'checkout',
+				credits: 3,
+				source: 'refund',
+				sourceId: 'pr_456'
+			})
 		);
 	});
 
@@ -845,6 +848,7 @@ describe('refund', () => {
 		});
 
 		expect(mockStripe.paymentRecords.reportRefund).toHaveBeenCalled();
+		expect(mockCreditService.returnHours).not.toHaveBeenCalled();
 		expect(mockCreditService.addCredits).not.toHaveBeenCalled();
 	});
 
@@ -860,6 +864,7 @@ describe('refund', () => {
 		});
 
 		expect(mockStripe.paymentRecords.reportRefund).not.toHaveBeenCalled();
+		expect(mockCreditService.returnHours).not.toHaveBeenCalled();
 		expect(mockCreditService.addCredits).not.toHaveBeenCalled();
 	});
 
@@ -872,7 +877,7 @@ describe('refund', () => {
 			}
 		});
 		mockStripe.refunds.create.mockResolvedValue({});
-		mockCreditService.addCredits.mockResolvedValue(1);
+		mockCreditService.returnHours.mockResolvedValue(1);
 
 		await refund({
 			userId: 'user-1',
@@ -881,13 +886,14 @@ describe('refund', () => {
 
 		expect(mockStripe.refunds.create).toHaveBeenCalledWith({ payment_intent: 'pi_abc123' });
 		expect(mockStripe.paymentRecords.retrieve).not.toHaveBeenCalled();
-		expect(mockCreditService.addCredits).toHaveBeenCalledWith(
+		expect(mockCreditService.returnHours).toHaveBeenCalledWith(
 			'user-1',
-			'free_hours',
-			1,
-			'refund',
-			'pi_abc123',
-			expect.any(String)
+			expect.objectContaining({
+				spendSource: 'checkout',
+				credits: 1,
+				source: 'refund',
+				sourceId: 'pi_abc123'
+			})
 		);
 	});
 
@@ -907,7 +913,7 @@ describe('refund', () => {
 				}
 			]
 		});
-		mockCreditService.addCredits.mockResolvedValue(2);
+		mockCreditService.returnHours.mockResolvedValue(2);
 
 		await refund({
 			userId: 'user-1',
@@ -918,13 +924,14 @@ describe('refund', () => {
 			payment_intent: 'pi_no_meta',
 			limit: 1
 		});
-		expect(mockCreditService.addCredits).toHaveBeenCalledWith(
+		expect(mockCreditService.returnHours).toHaveBeenCalledWith(
 			'user-1',
-			'free_hours',
-			2,
-			'refund',
-			'pi_no_meta',
-			expect.any(String)
+			expect.objectContaining({
+				spendSource: 'checkout',
+				credits: 2,
+				source: 'refund',
+				sourceId: 'pi_no_meta'
+			})
 		);
 	});
 
@@ -958,20 +965,21 @@ describe('cancel', () => {
 				credits_breakdown: JSON.stringify([{ type: 'free_hours', units: 1, cents: 1000 }])
 			}
 		});
-		mockCreditService.addCredits.mockResolvedValue(1);
+		mockCreditService.returnHours.mockResolvedValue(1);
 
 		await cancel({
 			userId: 'user-1',
 			stripeCheckoutSessionId: 'cs_abandoned'
 		});
 
-		expect(mockCreditService.addCredits).toHaveBeenCalledWith(
+		expect(mockCreditService.returnHours).toHaveBeenCalledWith(
 			'user-1',
-			'free_hours',
-			1,
-			'cancelled',
-			'cs_abandoned',
-			expect.any(String)
+			expect.objectContaining({
+				spendSource: 'checkout',
+				credits: 1,
+				source: 'cancelled',
+				sourceId: 'cs_abandoned'
+			})
 		);
 	});
 
@@ -981,6 +989,7 @@ describe('cancel', () => {
 		});
 
 		expect(mockStripe.checkout.sessions.retrieve).not.toHaveBeenCalled();
+		expect(mockCreditService.returnHours).not.toHaveBeenCalled();
 		expect(mockCreditService.addCredits).not.toHaveBeenCalled();
 	});
 
@@ -995,6 +1004,7 @@ describe('cancel', () => {
 
 		await cancel({ userId: 'user-1', stripeCheckoutSessionId: 'cs_done' });
 
+		expect(mockCreditService.returnHours).not.toHaveBeenCalled();
 		expect(mockCreditService.addCredits).not.toHaveBeenCalled();
 	});
 
@@ -1008,6 +1018,7 @@ describe('cancel', () => {
 			stripeCheckoutSessionId: 'cs_no_credits'
 		});
 
+		expect(mockCreditService.returnHours).not.toHaveBeenCalled();
 		expect(mockCreditService.addCredits).not.toHaveBeenCalled();
 	});
 
@@ -1022,6 +1033,7 @@ describe('cancel', () => {
 			stripeCheckoutSessionId: 'cs_anon'
 		});
 
+		expect(mockCreditService.returnHours).not.toHaveBeenCalled();
 		expect(mockCreditService.addCredits).not.toHaveBeenCalled();
 	});
 });
@@ -1047,6 +1059,7 @@ describe('refund idempotency', () => {
 		expect(mockStripe.refunds.create).not.toHaveBeenCalled();
 		// Critically, credits are not reversed a second time — reverseDeductions
 		// has no dedupe of its own, so this would double-credit the member.
+		expect(mockCreditService.returnHours).not.toHaveBeenCalled();
 		expect(mockCreditService.addCredits).not.toHaveBeenCalled();
 	});
 

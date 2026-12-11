@@ -29,6 +29,7 @@ const mockCreditService = {
 	hasTransaction: vi.fn().mockResolvedValue(false),
 	allocateMonthlyCredits: vi.fn(),
 	allocateEquipmentCredits: vi.fn(),
+	lapseSubscriptionHours: vi.fn(),
 	setBalance: vi.fn()
 };
 vi.mock('./credit-service', () => mockCreditService);
@@ -139,7 +140,12 @@ describe('handleInvoicePaid', () => {
 		await handleInvoicePaid(invoice);
 
 		// Credits granted = quantity × 2 (each $5-unit = 1 hour = 2 thirty-min credits).
-		expect(mockCreditService.allocateMonthlyCredits).toHaveBeenCalledWith('user-1', 10, 'inv_123');
+		expect(mockCreditService.allocateMonthlyCredits).toHaveBeenCalledWith(
+			'user-1',
+			10,
+			'inv_123',
+			expect.any(Date)
+		);
 	});
 
 	it('handles customer as an object with id property', async () => {
@@ -168,7 +174,37 @@ describe('handleInvoicePaid', () => {
 		expect(mockCreditService.allocateMonthlyCredits).toHaveBeenCalledWith(
 			'user-2',
 			6,
-			'inv_obj_cus'
+			'inv_obj_cus',
+			expect.any(Date)
+		);
+	});
+
+	it('lapses the granted hours where the contribution line’s period ends', async () => {
+		userQueryResults = [{ id: 'user-1' }];
+		mockCreditService.allocateMonthlyCredits.mockResolvedValue(5);
+		const periodEnd = 1_790_000_000;
+
+		await handleInvoicePaid({
+			id: 'inv_period',
+			parent: { subscription_details: { subscription: 'sub_abc' } },
+			customer: 'cus_123',
+			lines: {
+				data: [
+					{
+						parent: { subscription_item_details: { subscription_item: 'si_abc' } },
+						quantity: 5,
+						amount: 2500,
+						period: { start: periodEnd - 2_592_000, end: periodEnd }
+					}
+				]
+			}
+		} as unknown as Stripe.Invoice);
+
+		expect(mockCreditService.allocateMonthlyCredits).toHaveBeenCalledWith(
+			'user-1',
+			10,
+			'inv_period',
+			new Date(periodEnd * 1000)
 		);
 	});
 
@@ -239,7 +275,8 @@ describe('handleInvoicePaid', () => {
 		expect(mockCreditService.allocateMonthlyCredits).toHaveBeenCalledWith(
 			'user-1',
 			24,
-			'inv_fee_first'
+			'inv_fee_first',
+			expect.any(Date)
 		);
 		expect(mockCreditService.allocateEquipmentCredits).toHaveBeenCalledWith(
 			'user-1',
@@ -284,7 +321,8 @@ describe('handleInvoicePaid', () => {
 		expect(mockCreditService.allocateMonthlyCredits).toHaveBeenCalledWith(
 			'user-1',
 			10,
-			'inv_prorated'
+			'inv_prorated',
+			expect.any(Date)
 		);
 	});
 
@@ -319,7 +357,8 @@ describe('handleInvoicePaid', () => {
 		expect(mockCreditService.allocateMonthlyCredits).toHaveBeenCalledWith(
 			'user-1',
 			24,
-			'inv_fee_unknown'
+			'inv_fee_unknown',
+			expect.any(Date)
 		);
 	});
 
@@ -357,7 +396,7 @@ describe('handleSubscriptionDeleted', () => {
 		userQueryResults = [];
 	});
 
-	it('resets free_hours balance to 0', async () => {
+	it('lapses the subscription hours and zeroes equipment credits', async () => {
 		userQueryResults = [{ id: 'user-1' }];
 		mockCreditService.setBalance.mockResolvedValue(0);
 
@@ -368,13 +407,25 @@ describe('handleSubscriptionDeleted', () => {
 
 		await handleSubscriptionDeleted(subscription);
 
+		expect(mockCreditService.lapseSubscriptionHours).toHaveBeenCalledWith(
+			'user-1',
+			expect.any(String)
+		);
 		expect(mockCreditService.setBalance).toHaveBeenCalledWith(
 			'user-1',
-			'free_hours',
+			'equipment_credits',
 			0,
 			'monthly_allocation',
 			'sub_cancelled',
 			expect.any(String)
+		);
+		expect(mockCreditService.setBalance).not.toHaveBeenCalledWith(
+			'user-1',
+			'free_hours',
+			expect.anything(),
+			expect.anything(),
+			expect.anything(),
+			expect.anything()
 		);
 	});
 
@@ -391,6 +442,7 @@ describe('handleSubscriptionDeleted', () => {
 
 		expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('no user found'));
 		expect(mockCreditService.setBalance).not.toHaveBeenCalled();
+		expect(mockCreditService.lapseSubscriptionHours).not.toHaveBeenCalled();
 		warnSpy.mockRestore();
 	});
 });
@@ -503,7 +555,12 @@ describe('membership payment events', () => {
 			contributionInvoice({ amount_paid: 0, starting_balance: -6000, ending_balance: -3500 })
 		);
 
-		expect(mockCreditService.allocateMonthlyCredits).toHaveBeenCalledWith('user-1', 10, 'inv_m1');
+		expect(mockCreditService.allocateMonthlyCredits).toHaveBeenCalledWith(
+			'user-1',
+			10,
+			'inv_m1',
+			expect.any(Date)
+		);
 		expect(mockEmit).toHaveBeenCalledWith(
 			'membership.renewed',
 			expect.objectContaining({

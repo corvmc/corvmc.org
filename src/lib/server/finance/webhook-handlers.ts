@@ -325,14 +325,8 @@ export async function handleSubscriptionDeleted(subscription: Stripe.Subscriptio
 		return;
 	}
 
-	await creditService.setBalance(
-		member.id,
-		'free_hours',
-		0,
-		'monthly_allocation',
-		subscription.id,
-		'Subscription cancelled — credits reset'
-	);
+	// Only the hours the membership paid for lapse; volunteer and gift hours stay.
+	await creditService.lapseSubscriptionHours(member.id, 'Subscription cancelled — hours lapsed');
 
 	await creditService.setBalance(
 		member.id,
@@ -453,8 +447,14 @@ export async function allocateCreditsFromInvoice(
 	const contributionCents = contributionLine.amount ?? 0;
 	const freeHoursCredits = Math.round(contributionCents / (DOLLARS_PER_UNIT * 50));
 
+	// The hours lapse where the period the line pays for ends; the same fallback as the
+	// member's `creditsResetAt`, which `handleInvoicePaid` writes from this line.
+	const periodEnd = contributionLine.period?.end
+		? new Date(contributionLine.period.end * 1000)
+		: new Date(Date.now() + 30 * 86400_000);
+
 	// Use invoice ID as sourceId for idempotency — each invoice is unique.
-	await creditService.allocateMonthlyCredits(memberId, freeHoursCredits, invoice.id);
+	await creditService.allocateMonthlyCredits(memberId, freeHoursCredits, invoice.id, periodEnd);
 	// Equipment credits are denominated in cents: every dollar contributed is
 	// spendable 1:1 against equipment-loan charges (see settleReturn). Capped per
 	// config (creditTypeConfig.equipment_credits.maxBalance).

@@ -2,35 +2,47 @@ import { db } from '#lib/server/db/index.js';
 import { containsLiteral } from '#lib/server/db/like.js';
 import { user } from '#lib/server/db/schema/authentication.js';
 import { creditTransaction } from '#lib/server/db/schema/finance.js';
-import { eq, and, sql, gt, gte, desc, or, count, type SQL } from 'drizzle-orm';
+import { eq, and, sql, gt, gte, lte, asc, desc, or, count, inArray, type SQL } from 'drizzle-orm';
 import { paginate, type PaginationInput, type PaginatedResult } from '#lib/server/db/paginate.js';
 import { memberRefColumns, toMemberRef } from '#lib/server/entity/refs.js';
 import type { MemberRef } from '#lib/types/entity.js';
 import { rangeCondition } from '#lib/server/report/range.js';
 import { creditTypeConfig, DEFAULT_TIMEZONE } from '#lib/config.js';
+import { captureException } from '#lib/server/sentry.js';
 import {
 	isCreditType,
+	type CreditOrigin,
 	type CreditType,
 	type Credits,
 	type TransactionSource
 } from '#lib/server/db/schema/finance.js';
+import {
+	replay,
+	liveBalance,
+	totalRemaining,
+	dueExpiries,
+	returnGroups,
+	type LedgerRow,
+	type Lot,
+	type Replay
+} from './hour-ledger.js';
 
-// ---------------------------------------------------------------------------
-// Column mapping — maps credit type names to user table columns
-// ---------------------------------------------------------------------------
+/**
+ * The credit type whose cached balance is authoritative. Free hours are lots: every
+ * write to them states an origin and an expiry (the hour functions below, #3512).
+ */
+export type EquipmentCreditType = 'equipment_credits';
 
 const creditColumn = {
-	free_hours: user.creditFreeHours,
 	equipment_credits: user.creditEquipment
-} as const satisfies Record<CreditType, unknown>;
+} as const satisfies Record<EquipmentCreditType, unknown>;
 
-// Drizzle's `.set()` keys must be the schema *property* names (e.g. `creditFreeHours`),
-// not the DB column names exposed by `column.name` (e.g. `credit_free_hours`). Passing a
+// Drizzle's `.set()` keys must be the schema *property* names (e.g. `creditEquipment`),
+// not the DB column names exposed by `column.name` (e.g. `credit_equipment`). Passing a
 // DB column name produces an UPDATE with an empty SET clause and a SQLite syntax error.
 const creditColumnKey = {
-	free_hours: 'creditFreeHours',
 	equipment_credits: 'creditEquipment'
-} as const satisfies Record<CreditType, keyof typeof user.$inferInsert>;
+} as const satisfies Record<EquipmentCreditType, keyof typeof user.$inferInsert>;
 
 /**
  * Deliberately NOT a `DomainError`, so it stays a 500.
@@ -59,25 +71,21 @@ export async function getBalance(userId: string, creditType: CreditType): Promis
 	return credits[creditType] ?? 0;
 }
 
+/** Free hours are the live lots as of now; equipment credits are the cached column. */
 export async function getAllBalances(userId: string): Promise<Credits> {
 	const [row] = await db
-		.select({
-			free_hours: user.creditFreeHours,
-			equipment_credits: user.creditEquipment
-		})
+		.select({ equipment_credits: user.creditEquipment })
 		.from(user)
 		.where(eq(user.id, userId))
 		.limit(1);
 
 	if (!row) return {};
-	return {
-		free_hours: row.free_hours,
-		equipment_credits: row.equipment_credits
-	};
+	const { lots, now } = await getHourLots(userId);
+	return { free_hours: liveBalance(lots, now), equipment_credits: row.equipment_credits };
 }
 
 // ---------------------------------------------------------------------------
-// Balance mutations
+// Equipment credit mutations
 //
 // Cloudflare D1 has no interactive transactions, so read-modify-write flows use
 // optimistic concurrency: read the balance, compute the next value, then write
@@ -99,7 +107,7 @@ type LedgerEntry = { source: TransactionSource; sourceId?: string; description: 
  */
 function ledgerRowIfUpdated(
 	userId: string,
-	creditType: CreditType,
+	creditType: EquipmentCreditType,
 	amount: number,
 	ledger: LedgerEntry
 ) {
@@ -115,7 +123,10 @@ function ledgerRowIfUpdated(
 				sourceId: sql<string | null>`${ledger.sourceId ?? null}`.as('source_id'),
 				description: sql<string>`${ledger.description}`.as('description'),
 				metadata: sql<null>`null`.as('metadata'),
-				createdAt: sql<Date>`unixepoch()`.as('created_at')
+				createdAt: sql<Date>`unixepoch()`.as('created_at'),
+				origin: sql<null>`null`.as('origin'),
+				expiresAt: sql<null>`null`.as('expires_at'),
+				appliesAt: sql<null>`null`.as('applies_at')
 			})
 			.from(user)
 			.where(and(eq(user.id, userId), sql`changes() > 0`))
@@ -129,7 +140,7 @@ function ledgerRowIfUpdated(
  */
 async function applyBalanceMutation(
 	userId: string,
-	creditType: CreditType,
+	creditType: EquipmentCreditType,
 	computeNext: (current: number) => number,
 	ledger: LedgerEntry
 ): Promise<number> {
@@ -165,7 +176,7 @@ async function applyBalanceMutation(
 
 export async function addCredits(
 	userId: string,
-	creditType: CreditType,
+	creditType: EquipmentCreditType,
 	amount: number,
 	source: TransactionSource,
 	sourceId?: string,
@@ -186,7 +197,7 @@ export async function addCredits(
 
 export async function deductCredits(
 	userId: string,
-	creditType: CreditType,
+	creditType: EquipmentCreditType,
 	amount: number,
 	source: TransactionSource,
 	sourceId?: string,
@@ -225,7 +236,7 @@ export async function deductCredits(
 
 export async function setBalance(
 	userId: string,
-	creditType: CreditType,
+	creditType: EquipmentCreditType,
 	balance: number,
 	source: TransactionSource,
 	sourceId?: string,
@@ -239,6 +250,399 @@ export async function setBalance(
 		sourceId,
 		description: description ?? `Set ${creditType} balance to ${balance}`
 	});
+}
+
+// ---------------------------------------------------------------------------
+// Free hours: lots by replay (#3512)
+//
+// `user.credit_free_hours` caches the ledger replayed at the last write. Reads replay
+// as of now, so a lapsed lot is gone the moment it lapses. Every write first appends
+// `expired` rows for lots past their expiry, in the same batch, so the cache is exact
+// after any write. The compare-and-swap token is the cache plus the newest free-hours
+// row id: a write that raced another sees neither match.
+// ---------------------------------------------------------------------------
+
+const EXPIRY_LOOKBACK_DAYS = 14;
+
+/** Whole seconds, as the column stores them, so replay agrees with what was written. */
+const wholeSecond = (ms: number) => Math.floor(ms / 1000) * 1000;
+
+async function loadHourRows(userId: string): Promise<{ rows: LedgerRow[]; lastId: number }> {
+	const found = await db
+		.select({
+			id: creditTransaction.id,
+			amount: creditTransaction.amount,
+			balanceAfter: creditTransaction.balanceAfter,
+			source: creditTransaction.source,
+			sourceId: creditTransaction.sourceId,
+			origin: creditTransaction.origin,
+			expiresAt: creditTransaction.expiresAt,
+			appliesAt: creditTransaction.appliesAt,
+			createdAt: creditTransaction.createdAt
+		})
+		.from(creditTransaction)
+		.where(
+			and(
+				eq(creditTransaction.userId, userId),
+				eq(creditTransaction.creditType, 'free_hours'),
+				gte(
+					creditTransaction.id,
+					sql`coalesce((select max(id) from credit_transaction
+						where user_id = ${userId} and credit_type = 'free_hours' and source = 'opening_balance'), 0)`
+				)
+			)
+		)
+		.orderBy(asc(creditTransaction.id));
+
+	const rows: LedgerRow[] = found.map((r) => ({
+		...r,
+		expiresAt: r.expiresAt?.getTime() ?? null,
+		appliesAt: r.appliesAt?.getTime() ?? null,
+		createdAt: r.createdAt.getTime()
+	}));
+	return { rows, lastId: rows.at(-1)?.id ?? 0 };
+}
+
+/** The member's free-hour lots replayed from the ledger, and the instant they are read at. */
+export async function getHourLots(userId: string): Promise<{ lots: Lot[]; now: number }> {
+	const { rows } = await loadHourRows(userId);
+	return { lots: replay(rows).lots, now: wholeSecond(Date.now()) };
+}
+
+interface PlannedRow {
+	amount: number;
+	source: TransactionSource;
+	sourceId?: string | null;
+	description: string;
+	origin?: CreditOrigin | null;
+	expiresAt?: number | null;
+	appliesAt?: number | null;
+}
+
+interface HourContext extends Replay {
+	rows: LedgerRow[];
+	now: number;
+}
+
+interface HourWrite {
+	/** Free hours after the write, lapsed lots already gone. */
+	balance: number;
+	/** Ledger rows written, expired rows included. */
+	written: number;
+	/** The cache was not what the replay says it should have been. */
+	drifted: boolean;
+}
+
+function hourRowIfUpdated(userId: string, row: PlannedRow, balanceAfter: number, at: number) {
+	const seconds = (ms: number | null | undefined) => (ms == null ? null : Math.floor(ms / 1000));
+	return db.insert(creditTransaction).select((qb) =>
+		qb
+			.select({
+				id: sql<number>`null`.as('id'),
+				userId: sql<string>`${user.id}`.as('user_id'),
+				creditType: sql<CreditType>`'free_hours'`.as('credit_type'),
+				amount: sql<number>`${row.amount}`.as('amount'),
+				balanceAfter: sql<number>`${balanceAfter}`.as('balance_after'),
+				source: sql<TransactionSource>`${row.source}`.as('source'),
+				sourceId: sql<string | null>`${row.sourceId ?? null}`.as('source_id'),
+				description: sql<string>`${row.description}`.as('description'),
+				metadata: sql<null>`null`.as('metadata'),
+				createdAt: sql<Date>`${seconds(at)}`.as('created_at'),
+				origin: sql<CreditOrigin | null>`${row.origin ?? null}`.as('origin'),
+				expiresAt: sql<Date | null>`${seconds(row.expiresAt)}`.as('expires_at'),
+				appliesAt: sql<Date | null>`${seconds(row.appliesAt)}`.as('applies_at')
+			})
+			.from(user)
+			.where(and(eq(user.id, userId), sql`changes() > 0`))
+	);
+}
+
+/**
+ * Plans rows against the replayed lots and writes them with the expiry rows ahead of
+ * them in one batch. `plan` may throw (an overdraw) and runs again on a retry.
+ */
+async function writeHours(
+	userId: string,
+	plan: (ctx: HourContext) => PlannedRow[]
+): Promise<HourWrite> {
+	for (let attempt = 0; attempt <= MAX_BALANCE_RETRIES; attempt++) {
+		const [member] = await db
+			.select({ cache: user.creditFreeHours })
+			.from(user)
+			.where(eq(user.id, userId))
+			.limit(1);
+		if (!member) throw new Error(`User ${userId} not found`);
+
+		const { rows, lastId } = await loadHourRows(userId);
+		const now = wholeSecond(Date.now());
+		const replayed = replay(rows);
+		const held = totalRemaining(replayed.lots);
+		const due = dueExpiries(replayed.lots, now).map((lot) => ({ lot, remaining: lot.remaining }));
+		for (const { lot } of due) lot.remaining = 0;
+
+		const entries: { row: PlannedRow; balanceAfter: number }[] = [];
+		let running = held;
+		for (const { lot, remaining } of due) {
+			running -= remaining;
+			entries.push({
+				balanceAfter: running,
+				row: {
+					amount: -remaining,
+					source: 'expired',
+					sourceId: String(lot.id),
+					description: 'Hours expired',
+					origin: lot.origin,
+					expiresAt: lot.expiresAt
+				}
+			});
+		}
+		for (const row of plan({ ...replayed, rows, now })) {
+			running += row.amount;
+			entries.push({ row, balanceAfter: running });
+		}
+
+		const drifted = member.cache !== held;
+		if (entries.length === 0) return { balance: running, written: 0, drifted };
+
+		const statements = [
+			db
+				.update(user)
+				.set({ creditFreeHours: running })
+				.where(
+					and(
+						eq(user.id, userId),
+						eq(user.creditFreeHours, member.cache),
+						sql`(select coalesce(max(id), 0) from credit_transaction
+							where user_id = ${userId} and credit_type = 'free_hours') = ${lastId}`
+					)
+				)
+				.returning({ balance: user.creditFreeHours }),
+			...entries.map((e) => hourRowIfUpdated(userId, e.row, e.balanceAfter, now))
+		];
+		const [updated] = (await db.batch(
+			statements as [(typeof statements)[number], ...(typeof statements)[number][]]
+		)) as unknown as [unknown[]];
+
+		if (updated.length === 0) continue; // another write landed first — replay again
+
+		return { balance: running, written: entries.length, drifted };
+	}
+
+	throw new Error(
+		`Free hours update for ${userId} failed after ${MAX_BALANCE_RETRIES} retries due to contention`
+	);
+}
+
+export interface HourGrant {
+	origin: CreditOrigin;
+	/** Null = never expires. */
+	expiresAt: Date | null;
+}
+
+/** Adds hours as one lot with the origin and expiry they arrive with. */
+export async function grantHours(
+	userId: string,
+	credits: number,
+	grant: HourGrant,
+	entry: LedgerEntry
+): Promise<number> {
+	if (credits <= 0) throw new Error('Amount must be positive');
+	const { balance } = await writeHours(userId, () => [
+		{
+			amount: credits,
+			source: entry.source,
+			sourceId: entry.sourceId,
+			description: entry.description,
+			origin: grant.origin,
+			expiresAt: grant.expiresAt?.getTime() ?? null
+		}
+	]);
+	return balance;
+}
+
+/**
+ * Takes hours from the lots live when the session starts (now, when there is no
+ * session), soonest expiry first. Throws `InsufficientCreditsError` when they hold less.
+ */
+export async function spendHours(
+	userId: string,
+	credits: number,
+	entry: LedgerEntry & { appliesAt?: Date }
+): Promise<number> {
+	if (credits <= 0) throw new Error('Amount must be positive');
+	const { balance } = await writeHours(userId, ({ lots, now }) => {
+		const at = Math.max(now, entry.appliesAt?.getTime() ?? 0);
+		const usable = liveBalance(lots, at);
+		if (credits > usable) throw new InsufficientCreditsError('free_hours', credits, usable);
+		return [
+			{
+				amount: -credits,
+				source: entry.source,
+				sourceId: entry.sourceId,
+				description: entry.description,
+				appliesAt: entry.appliesAt?.getTime() ?? null
+			}
+		];
+	});
+	return balance;
+}
+
+/** When the member's current subscription period ends, as epoch ms; null without one. */
+async function subscriptionPeriodEnd(userId: string): Promise<number | null> {
+	const [row] = await db
+		.select({ subscription: user.subscription })
+		.from(user)
+		.where(eq(user.id, userId))
+		.limit(1);
+	const resetAt = (row?.subscription as { creditsResetAt?: string } | null)?.creditsResetAt;
+	const ms = resetAt ? new Date(resetAt).getTime() : NaN;
+	return Number.isNaN(ms) ? null : ms;
+}
+
+/** The end of the member's current period: where staff-added subscription hours lapse. */
+export async function currentPeriodEnd(userId: string): Promise<Date | null> {
+	const ms = await subscriptionPeriodEnd(userId);
+	return ms !== null && ms > Date.now() ? new Date(ms) : null;
+}
+
+/**
+ * Hands back what a spend took, lot by lot: one row per origin and expiry, copying both,
+ * so a refund neither extends nor shortens the hours it returns. The part whose lot has
+ * lapsed is not returned. A spend older than the opening row has no draws on record; it
+ * returns as subscription hours to the member's current period end, and nothing without
+ * a subscription. Idempotent on `sourceId`.
+ */
+export async function returnHours(
+	userId: string,
+	p: {
+		spendSource: TransactionSource;
+		spendRef: string;
+		credits: number;
+		source: TransactionSource;
+		sourceId?: string;
+		describe: (credits: number) => string;
+	}
+): Promise<number> {
+	if (p.sourceId && (await hasTransaction(p.source, p.sourceId, 'free_hours'))) {
+		return getBalance(userId, 'free_hours');
+	}
+	const periodEnd = await subscriptionPeriodEnd(userId);
+
+	const { balance } = await writeHours(userId, (ctx) => {
+		const spendIds = ctx.rows
+			.filter((r) => r.source === p.spendSource && r.sourceId === p.spendRef && r.amount < 0)
+			.map((r) => r.id);
+
+		let { groups, lapsed } =
+			spendIds.length > 0
+				? returnGroups(ctx, spendIds, ctx.now)
+				: { groups: [], lapsed: p.credits };
+		if (spendIds.length === 0 && periodEnd !== null && periodEnd > ctx.now) {
+			groups = [{ origin: 'subscription', expiresAt: periodEnd, amount: p.credits }];
+			lapsed = 0;
+		}
+
+		let left = p.credits;
+		const planned: PlannedRow[] = [];
+		const note = lapsed > 0 ? ` (${lapsed} past expiry, not returned)` : '';
+		for (const group of groups) {
+			const amount = Math.min(group.amount, left);
+			if (amount <= 0) continue;
+			left -= amount;
+			planned.push({
+				amount,
+				source: p.source,
+				sourceId: p.sourceId,
+				description: p.describe(amount) + note,
+				origin: group.origin,
+				expiresAt: group.expiresAt
+			});
+		}
+		// A refund of hours that had all lapsed still leaves its row: it is the record
+		// that the refund ran, and the idempotency key for the next attempt.
+		if (planned.length === 0) {
+			planned.push({
+				amount: 0,
+				source: p.source,
+				sourceId: p.sourceId,
+				description: p.describe(0) + note
+			});
+		}
+		return planned;
+	});
+	return balance;
+}
+
+/**
+ * Cancellation lapses the subscription's hours at once and leaves volunteer and gift
+ * hours alone: they were not paid for by the membership that ended.
+ */
+export async function lapseSubscriptionHours(userId: string, description: string): Promise<number> {
+	const { balance } = await writeHours(userId, ({ lots }) =>
+		lots
+			.filter((lot) => lot.origin === 'subscription' && lot.remaining > 0)
+			.map((lot) => ({
+				amount: -lot.remaining,
+				source: 'expired' as const,
+				sourceId: String(lot.id),
+				description,
+				origin: lot.origin,
+				expiresAt: lot.expiresAt
+			}))
+	);
+	return balance;
+}
+
+/** Writes off the member's lapsed lots, if any are unwritten. */
+export async function settleExpiredHours(userId: string): Promise<HourWrite> {
+	return writeHours(userId, () => []);
+}
+
+/**
+ * Settles members who have a lot past its expiry and no expired row for it, so the
+ * cached balance catches up for people nobody has written to. Looks back a fortnight:
+ * reads replay live, so an older miss costs a stale cache and no wrong balance.
+ */
+export async function sweepExpiredHours(
+	now = new Date(),
+	limit = 200
+): Promise<{ checked: number; settled: number; drifted: number }> {
+	const to = Math.floor(now.getTime() / 1000);
+	const from = to - EXPIRY_LOOKBACK_DAYS * 86_400;
+	const candidates = await db
+		.selectDistinct({ userId: creditTransaction.userId })
+		.from(creditTransaction)
+		.where(
+			and(
+				eq(creditTransaction.creditType, 'free_hours'),
+				gt(creditTransaction.expiresAt, new Date(from * 1000)),
+				lte(creditTransaction.expiresAt, new Date(to * 1000)),
+				or(gt(creditTransaction.amount, 0), eq(creditTransaction.source, 'opening_balance')),
+				sql`not exists (select 1 from credit_transaction e
+					where e.user_id = ${creditTransaction.userId} and e.source = 'expired'
+					and e.source_id = cast(${creditTransaction.id} as text))`
+			)
+		)
+		.limit(limit);
+
+	let settled = 0;
+	let drifted = 0;
+	for (const { userId } of candidates) {
+		try {
+			const result = await settleExpiredHours(userId);
+			if (result.written > 0) settled++;
+			if (result.drifted) {
+				drifted++;
+				captureException(new Error('Free hours cache disagrees with the ledger replay'), {
+					event: 'credits.cache-drift',
+					userId
+				});
+			}
+		} catch (err) {
+			captureException(err, { event: 'credits.expire', userId });
+		}
+	}
+	return { checked: candidates.length, settled, drifted };
 }
 
 // ---------------------------------------------------------------------------
@@ -267,17 +671,40 @@ export async function hasTransaction(
 	return !!row;
 }
 
+/**
+ * A renewal grants the plan's hours as subscription hours that lapse at the period end.
+ * Hours the member already holds for that same period count toward the plan, so a
+ * mid-period re-allocation tops up instead of doubling; hours from any other origin or
+ * period are untouched. Idempotent by invoice id.
+ */
 export async function allocateMonthlyCredits(
 	userId: string,
 	freeHours: number,
-	sourceId: string
+	sourceId: string,
+	periodEnd: Date
 ): Promise<number> {
-	if (await hasTransaction('monthly_allocation', sourceId)) {
-		const current = await getBalance(userId, 'free_hours');
-		return current;
+	if (await hasTransaction('monthly_allocation', sourceId, 'free_hours')) {
+		return getBalance(userId, 'free_hours');
 	}
 
-	return setBalance(userId, 'free_hours', freeHours, 'monthly_allocation', sourceId);
+	const expiresAt = periodEnd.getTime();
+	const { balance } = await writeHours(userId, ({ lots }) => {
+		const held = lots
+			.filter((l) => l.origin === 'subscription' && l.expiresAt === expiresAt)
+			.reduce((sum, l) => sum + l.remaining, 0);
+		const grant = Math.max(0, freeHours - held);
+		return [
+			{
+				amount: grant,
+				source: 'monthly_allocation',
+				sourceId,
+				description: `Monthly allocation: ${grant} free_hours`,
+				origin: 'subscription',
+				expiresAt
+			}
+		];
+	});
+	return balance;
 }
 
 export async function allocateEquipmentCredits(
@@ -294,11 +721,21 @@ export async function allocateEquipmentCredits(
 	return addCredits(userId, 'equipment_credits', amount, 'monthly_allocation', sourceId);
 }
 
+/** Free-hours rows that are use: a spend, or the hours handed back by a refund. */
+const hourUseSources = [
+	'reservation',
+	'checkout',
+	'checkout_failed',
+	'cancelled',
+	'refund'
+] as const;
+
 /**
  * Net credits used since the user's most recent monthly allocation, from the
  * ledger: deductions minus reversals after the allocation row. Unlike the
  * `allocated − balance` shortcut, this stays correct when a mid-cycle
  * contribution change bumps the allocation before the next invoice re-allocates.
+ * Free hours count only spends and their returns, so a gift or an expiry is not use.
  * Returns null when no allocation row exists (caller decides the fallback).
  */
 export async function getUsageSinceLastAllocation(
@@ -329,7 +766,8 @@ export async function getUsageSinceLastAllocation(
 			and(
 				eq(creditTransaction.userId, userId),
 				eq(creditTransaction.creditType, creditType),
-				gt(creditTransaction.createdAt, alloc.createdAt)
+				gt(creditTransaction.createdAt, alloc.createdAt),
+				creditType === 'free_hours' ? inArray(creditTransaction.source, hourUseSources) : undefined
 			)
 		);
 

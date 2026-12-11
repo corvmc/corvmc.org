@@ -53,7 +53,10 @@ vi.mock('#lib/server/reservation/bookable-bands.js', () => ({
 	listBookableBands: vi.fn(async () => [])
 }));
 
-vi.mock('#lib/server/finance/credit-service.js', () => ({ getBalance: vi.fn(async () => 0) }));
+vi.mock('#lib/server/finance/credit-service.js', () => ({
+	getBalance: vi.fn(async () => 0),
+	getHourLots: vi.fn(async () => ({ lots: [], now: Date.now() }))
+}));
 
 vi.mock('#lib/server/feature-flags.js', () => ({ requireFeature: vi.fn(async () => undefined) }));
 

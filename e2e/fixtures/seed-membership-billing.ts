@@ -9,6 +9,7 @@
 import 'dotenv/config';
 import { eq } from 'drizzle-orm';
 import { user, account } from '../../src/lib/server/db/schema/authentication';
+import { creditTransaction } from '../../src/lib/server/db/schema/finance';
 import { withPlatformDb } from './platform-db';
 import { scryptHash } from './seed-pay-reservation';
 
@@ -49,6 +50,17 @@ export async function seedMembershipBilling(): Promise<void> {
 			creditEquipment: 0,
 			createdAt: now,
 			updatedAt: now
+		});
+		// Free hours are the ledger replayed: the eight lapse with the period.
+		await db.insert(creditTransaction).values({
+			userId: SEED_BILLING_USER_ID,
+			creditType: 'free_hours',
+			amount: 8,
+			balanceAfter: 8,
+			source: 'monthly_allocation',
+			description: 'Monthly credit allocation',
+			origin: 'subscription',
+			expiresAt: periodEnd
 		});
 
 		await db.insert(account).values({

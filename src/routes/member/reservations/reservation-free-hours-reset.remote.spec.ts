@@ -49,11 +49,27 @@ vi.mock('#lib/server/reservation/config.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/server/reservation/config.js')>()),
 	getReservationConfig: vi.fn(async () => ({ hourlyRateCents: 1500 }))
 }));
-// Ample: every booking below is fully covered wherever free hours apply at all.
-const deductCredits = vi.fn();
+// Ample: every booking below is fully covered wherever free hours apply at all. The
+// member's one lot is the subscription's, and it lapses at the reset.
+const spendHours = vi.fn();
 vi.mock('#lib/server/finance/credit-service.js', () => ({
 	getBalance: vi.fn(async () => 100),
-	deductCredits: (...a: unknown[]) => deductCredits(...a)
+	getHourLots: vi.fn(async () => ({
+		lots: subscription
+			? [
+					{
+						id: 1,
+						source: 'monthly_allocation',
+						sourceId: null,
+						origin: 'subscription',
+						expiresAt: new Date(subscription.creditsResetAt as string).getTime(),
+						remaining: 100
+					}
+				]
+			: [],
+		now: Date.now()
+	})),
+	spendHours: (...a: unknown[]) => spendHours(...a)
 }));
 vi.mock('#lib/server/finance/reservation-entries.js', () => ({
 	recordReservationCash: vi.fn(),
@@ -131,14 +147,14 @@ describe('payForReservation with credits, ten days out', () => {
 	it('settles a session that starts one minute before the reset', async () => {
 		bookTenDaysOut(MINUTE);
 		await expect(run()).resolves.toEqual({ confirmed: true });
-		expect(deductCredits).toHaveBeenCalledOnce();
+		expect(spendHours).toHaveBeenCalledOnce();
 		expect(settled()).toBeTruthy();
 	});
 
 	it('refuses a session that starts exactly at the reset, committing nothing', async () => {
 		bookTenDaysOut(0);
 		await expect(run()).rejects.toMatchObject({ status: 400 });
-		expect(deductCredits).not.toHaveBeenCalled();
+		expect(spendHours).not.toHaveBeenCalled();
 		expect(updates).toEqual([]);
 	});
 
@@ -146,7 +162,7 @@ describe('payForReservation with credits, ten days out', () => {
 		bookTenDaysOut(MINUTE);
 		subscription = null;
 		await expect(run()).rejects.toMatchObject({ status: 400 });
-		expect(deductCredits).not.toHaveBeenCalled();
+		expect(spendHours).not.toHaveBeenCalled();
 	});
 });
 
@@ -166,7 +182,7 @@ describe('payReservation (the pay page), ten days out', () => {
 			status: 303,
 			location: '/checkout/cs_test_x'
 		});
-		expect(deductCredits).not.toHaveBeenCalled();
+		expect(spendHours).not.toHaveBeenCalled();
 		const [opts] = checkout.mock.calls[0] as [
 			{ lineItems: { price_data: { unit_amount: number } }[] }
 		];
