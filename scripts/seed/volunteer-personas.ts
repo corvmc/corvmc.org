@@ -1,7 +1,7 @@
 import { account, user } from '../../src/lib/server/db/schema/authentication';
 import { modelHasRole } from '../../src/lib/server/db/schema/authorization';
 import { seatInOperations } from './operations';
-import { isJob } from '../../src/lib/config';
+import { isJob, MINUTES_PER_CREDIT } from '../../src/lib/config';
 import {
 	memberCertification,
 	volunteerHourLog,
@@ -11,6 +11,7 @@ import {
 	volunteerShiftFeedback,
 	volunteerSignup
 } from '../../src/lib/server/db/schema/volunteer';
+import { creditTransaction } from '../../src/lib/server/db/schema/finance';
 import { eventListing } from '../../src/lib/server/db/schema/event';
 import { ticketSale } from '../../src/lib/server/db/schema/ticket';
 import { and, eq, gt } from 'drizzle-orm';
@@ -565,6 +566,33 @@ export async function seedVolunteerPersonas(
 				'We had you down for two hours on this, not five. Log the corrected time and we will approve it.'
 		}
 	]);
+
+	// Practice hours the coordinator's approvals earned, as the service writes them (#3512):
+	// one never-expiring volunteering row per approved log, and the cache to match.
+	const approved = await db
+		.select()
+		.from(volunteerHourLog)
+		.where(
+			and(eq(volunteerHourLog.userId, 'seed-vol-active'), eq(volunteerHourLog.status, 'approved'))
+		);
+	let balance = 0;
+	for (const log of approved) {
+		const credits = Math.floor(log.minutes / MINUTES_PER_CREDIT);
+		if (credits === 0) continue;
+		balance += credits;
+		await db.insert(creditTransaction).values({
+			userId: 'seed-vol-active',
+			creditType: 'free_hours',
+			amount: credits,
+			balanceAfter: balance,
+			source: 'volunteering',
+			sourceId: log.id,
+			description: 'Volunteer hours earned',
+			metadata: {},
+			origin: 'volunteering'
+		});
+	}
+	await db.update(user).set({ creditFreeHours: balance }).where(eq(user.id, 'seed-vol-active'));
 
 	return { users: VOLUNTEER_PERSONAS.length };
 }

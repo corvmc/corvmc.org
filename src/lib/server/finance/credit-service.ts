@@ -658,6 +658,55 @@ export async function getHourSummary(userId: string): Promise<HourSummary> {
 	};
 }
 
+/**
+ * Brings the hours one volunteer log has earned to `target`, writing the difference. The
+ * net is read from the ledger inside the write, so a repeat call writes nothing. A
+ * clawback takes only what remains of that log's own lots; the rest was spent, stays
+ * spent, and comes back as `shortfall`.
+ */
+export async function syncVolunteerHours(
+	userId: string,
+	logId: string,
+	target: number,
+	describe: (credits: number) => string
+): Promise<{ change: number; shortfall: number }> {
+	let result = { change: 0, shortfall: 0 };
+	await writeHours(userId, ({ rows, lots }) => {
+		const mine = (r: { source: string; sourceId: string | null }) =>
+			r.source === 'volunteering' && r.sourceId === logId;
+		const net = rows.filter(mine).reduce((sum, r) => sum + r.amount, 0);
+		const diff = target - net;
+		if (diff > 0) {
+			result = { change: diff, shortfall: 0 };
+			return [
+				{
+					amount: diff,
+					source: 'volunteering',
+					sourceId: logId,
+					description: describe(diff),
+					origin: 'volunteering',
+					expiresAt: null
+				}
+			];
+		}
+		const held = lots.filter(mine).reduce((sum, l) => sum + l.remaining, 0);
+		const take = Math.min(-diff, held);
+		result = { change: -take, shortfall: -diff - take };
+		if (take === 0) return [];
+		return [
+			{
+				amount: -take,
+				source: 'volunteering',
+				sourceId: logId,
+				description: describe(-take),
+				origin: 'volunteering',
+				expiresAt: null
+			}
+		];
+	});
+	return result;
+}
+
 /** Writes off the member's lapsed lots, if any are unwritten. */
 export async function settleExpiredHours(userId: string): Promise<HourWrite> {
 	return writeHours(userId, () => []);

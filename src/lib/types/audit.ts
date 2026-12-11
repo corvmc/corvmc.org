@@ -89,6 +89,7 @@ export const auditActions = [
 	'project.section_renamed',
 	'project.section_deleted',
 	'volunteer_hours.approved_over_return',
+	'volunteer_hours.credit_shortfall',
 	'organization.merged',
 	'contact.merged',
 	'event.tickets_comped',
@@ -334,6 +335,8 @@ export interface AuditDetailsByAction {
 		warnings: string[];
 		reason: string;
 	};
+	/** The subject is the volunteer. Practice hours a log earned were spent before it changed: `credits` stay spent (#3512). */
+	'volunteer_hours.credit_shortfall': { logId: string; workedOn: string; credits: number };
 	/** A staff edit to a listing that stays cancelled (#2126). Field names only. */
 	'event.edited_while_cancelled': { fields: EventEditField[] };
 	'work_order.created': { projectId: string | null; title: string };

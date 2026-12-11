@@ -36,6 +36,7 @@ import {
 	removeDependency as removeDependencyService
 } from '#lib/server/volunteer/task-dependencies.js';
 import { getProjectActivity } from './projects.remote';
+import { getUserCredits } from './users.remote';
 import { ACTIVITY_MAX, listActivity } from '#lib/server/project/project-activity.js';
 import { loadWorkOrderView } from '#lib/server/volunteer/work-order-view.js';
 import { practiceSpaceClearance } from '#lib/server/volunteer/practice-space-clearance.js';
@@ -972,14 +973,18 @@ export const approveVolunteerHours = form(
 	async (data) => {
 		const staff = await requireCapability('volunteer.reviewHours');
 
+		let memberId: string | undefined;
 		try {
-			await approveHourLog(data.id, staff.id, data.notes, { reason: data.reason });
+			memberId = (await approveHourLog(data.id, staff.id, data.notes, { reason: data.reason }))
+				.userId;
 		} catch (err) {
 			mapDomainError(err);
 		}
 
 		await Promise.all([
 			refreshStaffQueue(),
+			// Approval earns the member practice hours: their balance on staff screens moved.
+			...(memberId ? [getUserCredits(memberId).refresh()] : []),
 			...(data.shiftId ? [refreshWorkOrderPage(data.shiftId)] : [])
 		]);
 		return { success: true };
@@ -1016,7 +1021,10 @@ export const approveVolunteerHoursBulk = form(
 
 		try {
 			const result = await approveHourLogs(ids, staff.id, data.notes);
-			await refreshStaffQueue();
+			await Promise.all([
+				refreshStaffQueue(),
+				...result.userIds.map((id) => getUserCredits(id).refresh())
+			]);
 			return { success: true, ...result };
 		} catch (err) {
 			mapDomainError(err);
