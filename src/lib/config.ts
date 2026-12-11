@@ -1024,6 +1024,13 @@ export const creditSourceLabels: Record<string, string> = {
 	opening_balance: 'Opening balance'
 };
 
+/** Where free hours came from, as a member or staffer reads it (#3512). */
+export const creditOriginLabels: Record<string, string> = {
+	subscription: 'Membership',
+	volunteering: 'Volunteering',
+	gift: 'Gift'
+};
+
 // ---------------------------------------------------------------------------
 // Inbox enum values
 // ---------------------------------------------------------------------------

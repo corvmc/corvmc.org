@@ -41,6 +41,7 @@ import { FEED_MAX, feedLimit, type FeedPage } from '#lib/types/activity.js';
 import { listByUser, list as listPayments } from '#lib/server/finance/payment-cache-service.js';
 import {
 	getAllBalances,
+	getHourSummary,
 	getBalance,
 	getUsageSinceLastAllocation,
 	addCredits,
@@ -94,7 +95,7 @@ import type { AuditProfileField } from '#lib/types/audit.js';
 import { findMatchesFor, isProfileComplete } from '#lib/server/directory/directory-service.js';
 import { listPostsMatching } from '#lib/server/classified/classified-service.js';
 import { startOfWeek, endOfWeek } from 'date-fns';
-import type { CreditType } from '#lib/server/db/schema/finance.js';
+import type { CreditOrigin, CreditType } from '#lib/server/db/schema/finance.js';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { parseBirthDateInput } from '#lib/utils/age.js';
 import { writesAudit } from '#lib/server/audit/declared.js';
@@ -272,7 +273,8 @@ export const getUserPayments = query(z.string(), async (userId) => {
 
 export const getUserCredits = query(z.string(), async (userId) => {
 	await requireCapability('credit.read');
-	return getAllBalances(userId);
+	const [credits, hours] = await Promise.all([getAllBalances(userId), getHourSummary(userId)]);
+	return { ...credits, hours };
 });
 
 // ---------------------------------------------------------------------------
@@ -448,6 +450,9 @@ export const adjustCredits = form(
 		userId: z.string(),
 		creditType: z.enum(['free_hours', 'equipment_credits']),
 		amount: z.string(),
+		// Free hours only. Left out, staff with `credit.adjust` add subscription hours as before
+		// and a comp-only staffer adds a gift.
+		origin: z.enum(['subscription', 'gift']).optional(),
 		description: z.string().min(1)
 	}),
 	writesAudit('credits.adjusted', async (data, issue) => {
@@ -474,22 +479,32 @@ export const adjustCredits = form(
 			invalid(issue.amount('Enter hours in half-hour steps.'));
 		}
 
-		// Staff-added free hours lapse with the member's current period, as the monthly
-		// grant does, so a member with no subscription has nothing to add them to.
-		const periodEnd = type === 'free_hours' ? await currentPeriodEnd(userId) : null;
-		if (type === 'free_hours' && amount > 0 && !periodEnd) {
+		// A reason is the record of why hours were added or taken, so blank text is not one.
+		if (!description.trim()) invalid(issue.description('Enter a reason.'));
+
+		// A gift never expires and works for any member. Subscription hours lapse with the
+		// member's current period, so a member with no subscription has nothing to add them to.
+		const origin: CreditOrigin = data.origin ?? (unbounded ? 'subscription' : 'gift');
+		const isHours = type === 'free_hours';
+		if (isHours && amount > 0 && !unbounded && origin !== 'gift') {
+			invalid(issue.origin('Staff comps are gifts. An admin adds subscription hours.'));
+		}
+		const periodEnd = isHours && origin === 'subscription' ? await currentPeriodEnd(userId) : null;
+		if (isHours && amount > 0 && origin === 'subscription' && !periodEnd) {
 			invalid(issue.amount('This member has no active subscription for hours to belong to.'));
 		}
 
-		const add = (source: 'staff_comp' | 'admin_adjustment') =>
-			type === 'free_hours'
-				? grantHours(
+		const add = (source: 'staff_comp' | 'admin_adjustment' | 'gift') =>
+			isHours
+				? grantHours(userId, amount, { origin, expiresAt: periodEnd }, { source, description })
+				: addCredits(
 						userId,
+						type,
 						amount,
-						{ origin: 'subscription', expiresAt: periodEnd },
-						{ source, description }
-					)
-				: addCredits(userId, type, amount, source, undefined, description);
+						source as 'staff_comp' | 'admin_adjustment',
+						undefined,
+						description
+					);
 
 		let balanceAfter: number;
 		if (!unbounded) {
@@ -497,7 +512,7 @@ export const adjustCredits = form(
 			if (amount < 0 || amount > ceiling) invalid(issue.amount(compRefusal(type, ceiling)));
 			balanceAfter = await add('staff_comp');
 		} else if (amount > 0) {
-			balanceAfter = await add('admin_adjustment');
+			balanceAfter = await add(isHours && origin === 'gift' ? 'gift' : 'admin_adjustment');
 		} else {
 			const units = Math.abs(amount);
 
@@ -525,7 +540,13 @@ export const adjustCredits = form(
 		await recordAuditEntry({
 			action: 'credits.adjusted',
 			subject: { type: 'user', id: userId },
-			details: { creditType: type, delta: amount, balanceAfter, description }
+			details: {
+				creditType: type,
+				delta: amount,
+				balanceAfter,
+				description,
+				...(isHours && amount > 0 ? { origin } : {})
+			}
 		});
 
 		void getUserCredits(userId).refresh();
@@ -994,7 +1015,9 @@ export const getUserCreditHistory = query(
 				source: t.source,
 				creditType: t.creditType,
 				amount: t.amount,
-				balanceAfter: t.balanceAfter
+				balanceAfter: t.balanceAfter,
+				origin: t.origin,
+				expiresAt: t.expiresAt
 			})),
 			hasMore: pagination.total > size
 		};

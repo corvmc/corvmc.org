@@ -133,6 +133,13 @@ vi.mock('#lib/server/finance/payment-cache-service.js', () => ({
 }));
 
 const getAllBalances = vi.fn(async () => ({ free_hours: 240, equipment_credits: 3 }));
+const SUMMARY = {
+	total: 240,
+	bySource: { subscription: 200, volunteering: 0, gift: 40 },
+	nextExpiry: null,
+	gifts: []
+};
+const getHourSummary = vi.fn(async () => SUMMARY);
 const getBalance = vi.fn(async () => 200);
 const addCredits = vi.fn(async () => undefined);
 const deductCredits = vi.fn(async () => undefined);
@@ -144,6 +151,7 @@ const listTransactions = vi.fn(async () => ({ rows: [], pagination: { page: 1, t
 class InsufficientCreditsError extends Error {}
 vi.mock('#lib/server/finance/credit-service.js', () => ({
 	getAllBalances: (...a: unknown[]) => getAllBalances(...(a as [])),
+	getHourSummary: (...a: unknown[]) => getHourSummary(...(a as [])),
 	getBalance: (...a: unknown[]) => getBalance(...(a as [])),
 	getUsageSinceLastAllocation: vi.fn(async () => 0),
 	addCredits: (...a: unknown[]) => addCredits(...(a as [])),
@@ -754,6 +762,94 @@ describe('adjustCredits takes free hours in hours', () => {
 	});
 });
 
+describe('adjustCredits chooses where added hours come from (#3512)', () => {
+	const ADMIN = {
+		userId: 'member-1',
+		creditType: 'free_hours' as const,
+		description: 'Ran the door for the Friday show'
+	};
+
+	beforeEach(() => {
+		held = new Set(['credit.adjust', 'credit.read']);
+		requireCapability.mockImplementation(async () => ({ id: 'acting-staff' }));
+		currentPeriodEnd.mockResolvedValue(PERIOD_END);
+	});
+
+	it('adds a gift that never expires, as a gift row', async () => {
+		await users.adjustCredits({ ...ADMIN, amount: '2', origin: 'gift' });
+		expect(grantHours).toHaveBeenCalledWith(
+			'member-1',
+			4,
+			{ origin: 'gift', expiresAt: null },
+			{ source: 'gift', description: ADMIN.description }
+		);
+	});
+
+	it('gifts to a member with no subscription, which subscription hours refuse', async () => {
+		currentPeriodEnd.mockResolvedValue(null);
+		await users.adjustCredits({ ...ADMIN, amount: '2', origin: 'gift' });
+		expect(grantHours).toHaveBeenCalledTimes(1);
+
+		await expectFieldIssue(
+			() => users.adjustCredits({ ...ADMIN, amount: '2', origin: 'subscription' }),
+			'amount',
+			'no active subscription'
+		);
+		expect(grantHours).toHaveBeenCalledTimes(1);
+	});
+
+	it('refuses a blank reason on the reason field', async () => {
+		await expectFieldIssue(
+			() => users.adjustCredits({ ...ADMIN, amount: '2', origin: 'gift', description: '   ' }),
+			'description',
+			'Enter a reason'
+		);
+		expect(grantHours).not.toHaveBeenCalled();
+	});
+
+	it('keeps the reason in the audit entry beside the origin', async () => {
+		await users.adjustCredits({ ...ADMIN, amount: '2', origin: 'gift' });
+		expect(recordAuditEntry).toHaveBeenCalledWith(
+			expect.objectContaining({
+				details: expect.objectContaining({ description: ADMIN.description, origin: 'gift' })
+			})
+		);
+	});
+
+	it('keeps adding subscription hours when no origin is sent', async () => {
+		await users.adjustCredits({ ...ADMIN, amount: '2' });
+		expect(grantHours).toHaveBeenCalledWith(
+			'member-1',
+			4,
+			{ origin: 'subscription', expiresAt: PERIOD_END },
+			{ source: 'admin_adjustment', description: ADMIN.description }
+		);
+	});
+
+	it('ignores an origin for equipment credits', async () => {
+		await users.adjustCredits({
+			...ADMIN,
+			creditType: 'equipment_credits',
+			amount: '2',
+			origin: 'gift'
+		});
+		expect(grantHours).not.toHaveBeenCalled();
+		expect(addCredits).toHaveBeenCalledWith(
+			'member-1',
+			'equipment_credits',
+			2,
+			'admin_adjustment',
+			undefined,
+			ADMIN.description
+		);
+	});
+
+	it('hands staff the balance by source with the credits they read', async () => {
+		const credits = await users.getUserCredits('member-1');
+		expect(credits).toMatchObject({ free_hours: 240, hours: SUMMARY });
+	});
+});
+
 describe('adjustCredits under credit.comp alone (#579)', () => {
 	const COMP = {
 		userId: 'member-1',
@@ -763,20 +859,41 @@ describe('adjustCredits under credit.comp alone (#579)', () => {
 
 	beforeEach(() => {
 		held = new Set(['credit.comp', 'credit.read']);
+		currentPeriodEnd.mockResolvedValue(PERIOD_END);
 		requireCapability.mockImplementation(async (cap: string) => {
 			if (!held.has(cap)) throw new Error('403: Not permitted');
 			return { id: 'acting-staff' };
 		});
 	});
 
-	it('adds up to the ceiling, recorded as a staff comp', async () => {
+	it('adds up to the ceiling as a gift that never expires, recorded as a staff comp', async () => {
 		await users.adjustCredits({ ...COMP, amount: '2' });
 		expect(grantHours).toHaveBeenCalledWith(
 			'member-1',
 			4,
-			{ origin: 'subscription', expiresAt: PERIOD_END },
+			{ origin: 'gift', expiresAt: null },
 			{ source: 'staff_comp', description: COMP.description }
 		);
+	});
+
+	it('gifts to a member with no subscription', async () => {
+		currentPeriodEnd.mockResolvedValue(null);
+		await users.adjustCredits({ ...COMP, amount: '1' });
+		expect(grantHours).toHaveBeenCalledWith(
+			'member-1',
+			2,
+			{ origin: 'gift', expiresAt: null },
+			expect.objectContaining({ source: 'staff_comp' })
+		);
+	});
+
+	it('refuses to add subscription hours, on the origin field', async () => {
+		await expectFieldIssue(
+			() => users.adjustCredits({ ...COMP, amount: '1', origin: 'subscription' }),
+			'origin',
+			'comps are gifts'
+		);
+		expect(grantHours).not.toHaveBeenCalled();
 	});
 
 	it('refuses more than the ceiling on the amount field, in hours', async () => {

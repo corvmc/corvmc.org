@@ -125,13 +125,12 @@ import {
 	recordCashPayment,
 	refund as refundPayment
 } from '#lib/server/finance/payment-service.js';
-import { getBalance } from '#lib/server/finance/credit-service.js';
+import { getHourSummary } from '#lib/server/finance/credit-service.js';
 import { notAProgramHold } from '#lib/server/reservation/program-hold.js';
 import {
 	billableHours,
 	commitReservationCredits,
 	computeReservationCredit,
-	freeHoursResetAt,
 	getFreeHoursWallet,
 	reverseReservationCredits,
 	usableFreeHours
@@ -1099,8 +1098,7 @@ export const getMembershipStatus = query(async () => {
 		return {
 			isSustainingMember: false,
 			freeHoursBalance: 0,
-			creditsResetAt: null,
-			hoursPerReset: 0
+			hours: null
 		};
 
 	const [row] = await db
@@ -1109,15 +1107,13 @@ export const getMembershipStatus = query(async () => {
 		.where(eq(user.id, locals.user.id))
 		.limit(1);
 
-	const freeHoursBalance = await getBalance(locals.user.id, 'free_hours');
+	const hours = await getHourSummary(locals.user.id);
 	const sub = row?.subscription as Subscription | null;
 
 	return {
 		isSustainingMember: sub != null,
-		freeHoursBalance,
-		// The same instant that bounds which sessions free hours may pay for.
-		creditsResetAt: freeHoursResetAt(sub)?.toISOString() ?? null,
-		hoursPerReset: sub?.hoursPerReset ?? 0
+		freeHoursBalance: hours.total,
+		hours
 	};
 });
 

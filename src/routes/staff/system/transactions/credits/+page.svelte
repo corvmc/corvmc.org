@@ -14,8 +14,8 @@
 	import SettingsLink from '../../../SettingsLink.svelte';
 	import { resolve } from '$app/paths';
 	import { transactionViews } from '../views';
-	import { formatDateTimeShort, titleCase } from '#lib/utils/format.js';
-	import { creditSourceLabels } from '#lib/config.js';
+	import { formatDateTimeShort, formatDateShortYear, titleCase } from '#lib/utils/format.js';
+	import { creditSourceLabels, creditOriginLabels } from '#lib/config.js';
 
 	function sourceLabel(source: string): string {
 		return creditSourceLabels[source] ?? titleCase(source);
@@ -147,6 +147,17 @@
 							<EntityIdentity ref={t.member}>
 								{#snippet subtitle()}
 									{t.description || sourceLabel(t.source)}
+									{#if t.origin && t.amount > 0}
+										{@const origin = creditOriginLabels[t.origin]}
+										<span class="block">
+											{t.expiresAt
+												? m.staff_credits_origin_expires_body({
+														origin,
+														date: formatDateShortYear(new Date(t.expiresAt))
+													})
+												: m.staff_credits_origin_never_body({ origin })}
+										</span>
+									{/if}
 								{/snippet}
 							</EntityIdentity>
 						</td>

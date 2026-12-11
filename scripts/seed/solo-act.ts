@@ -2,6 +2,7 @@ import { user, account } from '../../src/lib/server/db/schema/authentication';
 import { claimRoomNear } from './room';
 import { modelHasRole } from '../../src/lib/server/db/schema/authorization';
 import { reservation } from '../../src/lib/server/db/schema/reservation';
+import { creditTransaction } from '../../src/lib/server/db/schema/finance';
 import { insertBandWithOwner } from './bands';
 import { db } from './db';
 import { scryptHash } from './hash';
@@ -76,6 +77,21 @@ export async function seedSoloAct(roles: SeedRole[]) {
 		updatedAt: createdAt
 	});
 	await db.insert(modelHasRole).values({ roleId: memberRole, userId: PERSONA.id });
+
+	// Two hours of staff gift and no subscription: hours by source for a member who
+	// holds hours without a plan, and a reason on the balance (#3512).
+	await db.insert(creditTransaction).values({
+		userId: PERSONA.id,
+		creditType: 'free_hours',
+		amount: 4,
+		balanceAfter: 4,
+		source: 'gift',
+		description: 'Thanks for running the loop pedal workshop',
+		metadata: {},
+		origin: 'gift',
+		expiresAt: null,
+		createdAt: new Date(Date.now() - 14 * 86400000)
+	});
 
 	// The performer's own member listing stays alongside the act's: one is the
 	// person in the member directory, the other is the act on a bill. Both are

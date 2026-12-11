@@ -15,6 +15,7 @@
 		class: className = '',
 		onsuccess,
 		amountHint,
+		canChooseOrigin = true,
 		...rest
 	}: {
 		userId: string;
@@ -25,6 +26,8 @@
 		onsuccess?: () => void;
 		/** Under Amount: what a comp-only caller may add. */
 		amountHint?: string;
+		/** False for a comp-only caller, whose hours are always gifts. */
+		canChooseOrigin?: boolean;
 		[key: string]: unknown;
 	} = $props();
 
@@ -33,7 +36,10 @@
 	// beside it throws on SSR (see field-as-spread.ssr.spec.ts).
 	const { value: _creditTypeValue, ...creditTypeAttrs } = $derived(fields.creditType.as('select'));
 
+	const { value: _originValue, ...originAttrs } = $derived(fields.origin.as('select'));
+
 	let creditType = $state<'free_hours' | 'equipment_credits'>('free_hours');
+	let origin = $state<'gift' | 'subscription'>('gift');
 	let amount = $state(0);
 	let description = $state('');
 </script>
@@ -67,6 +73,20 @@
 					</option>
 				</Select>
 			</FormField>
+			{#if creditType === 'free_hours' && canChooseOrigin}
+				<FormField
+					field={fields.origin}
+					label={m.actions_adjust_credits_origin_label()}
+					description={m.actions_adjust_credits_origin_body()}
+				>
+					<Select class="w-full" {...originAttrs} bind:value={origin}>
+						<option value="gift">{m.actions_adjust_credits_origin_gift_label()}</option>
+						<option value="subscription">
+							{m.actions_adjust_credits_origin_subscription_label()}
+						</option>
+					</Select>
+				</FormField>
+			{/if}
 			<FormField
 				field={fields.amount}
 				label={creditType === 'free_hours'

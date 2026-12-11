@@ -21,6 +21,7 @@ import {
 	liveBalance,
 	totalRemaining,
 	dueExpiries,
+	isLive,
 	returnGroups,
 	type LedgerRow,
 	type Lot,
@@ -593,6 +594,70 @@ export async function lapseSubscriptionHours(userId: string, description: string
 	return balance;
 }
 
+export interface HourSummary {
+	/** Hours usable now, in credits. */
+	total: number;
+	/** Live hours by where they came from; a row older than the model counts as subscription. */
+	bySource: Record<CreditOrigin, number>;
+	/** The soonest lapse among live hours, with everything that lapses at that instant. */
+	nextExpiry: { at: string; credits: number } | null;
+	/** Recent staff gifts, newest first, each with the reason staff wrote. */
+	gifts: { credits: number; reason: string; at: string }[];
+}
+
+const RECENT_GIFTS = 5;
+const giftSources = ['gift', 'staff_comp', 'admin_adjustment'] as const;
+
+/** What a member's free hours are made of, replayed as of now. */
+export async function getHourSummary(userId: string): Promise<HourSummary> {
+	const { lots, now } = await getHourLots(userId);
+	const live = lots.filter((l) => l.remaining > 0 && isLive(l, now));
+
+	const bySource: Record<CreditOrigin, number> = { subscription: 0, volunteering: 0, gift: 0 };
+	for (const lot of live) bySource[lot.origin ?? 'subscription'] += lot.remaining;
+
+	const expiring = live.filter((l) => l.expiresAt !== null);
+	const soonest = Math.min(...expiring.map((l) => l.expiresAt as number));
+	const nextExpiry = expiring.length
+		? {
+				at: new Date(soonest).toISOString(),
+				credits: expiring
+					.filter((l) => l.expiresAt === soonest)
+					.reduce((n, l) => n + l.remaining, 0)
+			}
+		: null;
+
+	const given = await db
+		.select({
+			amount: creditTransaction.amount,
+			description: creditTransaction.description,
+			createdAt: creditTransaction.createdAt
+		})
+		.from(creditTransaction)
+		.where(
+			and(
+				eq(creditTransaction.userId, userId),
+				eq(creditTransaction.creditType, 'free_hours'),
+				eq(creditTransaction.origin, 'gift'),
+				gt(creditTransaction.amount, 0),
+				inArray(creditTransaction.source, giftSources)
+			)
+		)
+		.orderBy(desc(creditTransaction.createdAt), desc(creditTransaction.id))
+		.limit(RECENT_GIFTS);
+
+	return {
+		total: live.reduce((n, l) => n + l.remaining, 0),
+		bySource,
+		nextExpiry,
+		gifts: given.map((g) => ({
+			credits: g.amount,
+			reason: g.description,
+			at: g.createdAt.toISOString()
+		}))
+	};
+}
+
 /** Writes off the member's lapsed lots, if any are unwritten. */
 export async function settleExpiredHours(userId: string): Promise<HourWrite> {
 	return writeHours(userId, () => []);
@@ -792,6 +857,9 @@ export interface CreditTransactionRow {
 	sourceId: string | null;
 	description: string;
 	createdAt: string;
+	/** Free hours that were added: where they came from, and when they lapse (null = never). */
+	origin: CreditOrigin | null;
+	expiresAt: string | null;
 }
 
 export interface CreditTransactionFilters {
@@ -849,7 +917,9 @@ const transactionSelect = () => ({
 	source: creditTransaction.source,
 	sourceId: creditTransaction.sourceId,
 	description: creditTransaction.description,
-	createdAt: creditTransaction.createdAt
+	createdAt: creditTransaction.createdAt,
+	origin: creditTransaction.origin,
+	expiresAt: creditTransaction.expiresAt
 });
 
 export async function listTransactions(
@@ -879,7 +949,8 @@ export async function listTransactions(
 		rows: result.rows.map((row) => ({
 			...row,
 			member: toMemberRef(row.member),
-			createdAt: row.createdAt.toISOString()
+			createdAt: row.createdAt.toISOString(),
+			expiresAt: row.expiresAt?.toISOString() ?? null
 		}))
 	};
 }

@@ -17,6 +17,7 @@ const {
 	getBalance,
 	getAllBalances,
 	getHourLots,
+	getHourSummary,
 	addCredits,
 	deductCredits,
 	setBalance,
@@ -665,6 +666,118 @@ describe('the opening row', () => {
 
 		expect(await getBalance('user-1', 'free_hours')).toBe(4);
 		expect(await spendHours('user-1', 1, { source: 'checkout', description: 'x' })).toBe(3);
+	});
+});
+
+describe('getHourSummary', () => {
+	const gift = (credits: number, reason: string, createdAt = T0) =>
+		sqlite
+			.prepare(
+				`insert into credit_transaction (user_id, credit_type, amount, balance_after, source, description, origin, expires_at, created_at)
+				 values ('user-1', 'free_hours', ?, 0, 'gift', ?, 'gift', null, ?)`
+			)
+			.run(credits, reason, createdAt);
+
+	it('splits live hours by origin and leaves out what has lapsed', async () => {
+		lot({ credits: 3, origin: 'subscription', expiresAt: NOW + 5 * DAY });
+		lot({ credits: 2, origin: 'volunteering', source: 'volunteering', expiresAt: null });
+		lot({ credits: 4, origin: 'gift', source: 'gift', expiresAt: null });
+		lot({ credits: 7, origin: 'gift', source: 'gift', expiresAt: NOW - 1 });
+
+		const summary = await getHourSummary('user-1');
+		expect(summary.total).toBe(9);
+		expect(summary.bySource).toEqual({ subscription: 3, volunteering: 2, gift: 4 });
+	});
+
+	it('counts a row from before origins existed as subscription hours', async () => {
+		lot({ credits: 3, origin: null, expiresAt: null });
+		expect((await getHourSummary('user-1')).bySource).toEqual({
+			subscription: 3,
+			volunteering: 0,
+			gift: 0
+		});
+	});
+
+	it('names the soonest expiry with everything that lapses then, ignoring hours that never lapse', async () => {
+		lot({ credits: 3, origin: 'subscription', expiresAt: NOW + 5 * DAY });
+		lot({ credits: 2, origin: 'volunteering', source: 'volunteering', expiresAt: NOW + 5 * DAY });
+		lot({ credits: 1, origin: 'subscription', expiresAt: NOW + 9 * DAY });
+		lot({ credits: 4, origin: 'gift', source: 'gift', expiresAt: null });
+
+		expect((await getHourSummary('user-1')).nextExpiry).toEqual({
+			at: at(NOW + 5 * DAY).toISOString(),
+			credits: 5
+		});
+	});
+
+	it('has no next expiry when every hour is a gift', async () => {
+		lot({ credits: 4, origin: 'gift', source: 'gift', expiresAt: null });
+		expect((await getHourSummary('user-1')).nextExpiry).toBeNull();
+	});
+
+	it('shows hours carried over without a subscription as a gift that never lapses', async () => {
+		sqlite
+			.prepare(
+				`insert into credit_transaction (user_id, credit_type, amount, balance_after, source, description, origin, expires_at, created_at)
+				 values ('user-1', 'free_hours', 0, 6, 'opening_balance', 'Opening balance, carried over without a subscription', 'gift', null, ?)`
+			)
+			.run(T0);
+		sqlite.exec(`update user set credit_free_hours = 6 where id = 'user-1'`);
+
+		expect(await getHourSummary('user-1')).toMatchObject({
+			total: 6,
+			bySource: { subscription: 0, volunteering: 0, gift: 6 },
+			nextExpiry: null,
+			gifts: []
+		});
+	});
+
+	it('lists staff gifts with their reasons, newest first, and nothing else', async () => {
+		await grantHours(
+			'user-1',
+			2,
+			{ origin: 'gift', expiresAt: null },
+			{ source: 'gift', description: 'Helped load in' }
+		);
+		await grantHours(
+			'user-1',
+			3,
+			{ origin: 'subscription', expiresAt: at(NOW + DAY) },
+			{ source: 'admin_adjustment', description: 'Goodwill' }
+		);
+		vi.setSystemTime(at(NOW + 60));
+		await grantHours(
+			'user-1',
+			1,
+			{ origin: 'gift', expiresAt: null },
+			{ source: 'staff_comp', description: 'Fire alarm' }
+		);
+
+		const { gifts, bySource } = await getHourSummary('user-1');
+		expect(gifts).toEqual([
+			{ credits: 1, reason: 'Fire alarm', at: at(NOW + 60).toISOString() },
+			{ credits: 2, reason: 'Helped load in', at: at(NOW).toISOString() }
+		]);
+		expect(bySource).toMatchObject({ gift: 3, subscription: 3 });
+	});
+
+	it('does not list the gift hours a refund hands back as a new gift', async () => {
+		gift(4, 'Welcome');
+		sqlite
+			.prepare(
+				`insert into credit_transaction (user_id, credit_type, amount, balance_after, source, description, origin, created_at)
+				 values ('user-1', 'free_hours', 1, 0, 'refund', 'Refund', 'gift', ?)`
+			)
+			.run(T0 + 1);
+
+		const { gifts } = await getHourSummary('user-1');
+		expect(gifts.map((g) => g.reason)).toEqual(['Welcome']);
+	});
+
+	it('keeps the most recent five gifts', async () => {
+		for (let i = 0; i < 7; i++) gift(1, `Gift ${i}`, T0 + i);
+		const { gifts } = await getHourSummary('user-1');
+		expect(gifts.map((g) => g.reason)).toEqual(['Gift 6', 'Gift 5', 'Gift 4', 'Gift 3', 'Gift 2']);
 	});
 });
 

@@ -55,6 +55,12 @@ vi.mock('#lib/server/reservation/bookable-bands.js', () => ({
 
 vi.mock('#lib/server/finance/credit-service.js', () => ({
 	getBalance: vi.fn(async () => 0),
+	getHourSummary: vi.fn(async () => ({
+		total: 0,
+		bySource: { subscription: 0, volunteering: 0, gift: 0 },
+		nextExpiry: null,
+		gifts: []
+	})),
 	getHourLots: vi.fn(async () => ({ lots: [], now: Date.now() }))
 }));
 
