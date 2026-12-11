@@ -239,34 +239,31 @@ describe('listEventsNear', () => {
 });
 
 /**
- * The homepage posters, "show tonight" and the past-shows strip are the three
- * surfaces that mean *shows* rather than *listings*. They got that by filtering
- * `source = 'cmc'`, which held only while every CMC event was a gig — work
- * parties and monthly deep cleans get listings too, because they need
- * advertising as much as a show does. `kind` is what carries the distinction
- * now, and these assert it at every one of the three call sites.
- *
- * The public guide is the control: it must keep showing the work party.
+ * The homepage posters, "show tonight" and the past strip treat every event
+ * kind alike (#3513): a work party or class is advertised as readily as a
+ * show. They still select CMC-authored, published listings.
  */
-describe('shows vs listings', () => {
-	it('listUpcoming asks for shows only', async () => {
+describe('home page selection', () => {
+	it('listUpcoming does not filter on kind', async () => {
 		await listUpcoming();
 
-		expect(containsParam(capturedWhere, 'show')).toBe(true);
+		expect(containsParam(capturedWhere, 'show')).toBe(false);
 		expect(containsParam(capturedWhere, 'cmc')).toBe(true);
 		expect(containsParam(capturedWhere, 'published')).toBe(true);
 	});
 
-	it('listPast asks for shows only', async () => {
+	it('listPast does not filter on kind', async () => {
 		await listPast();
 
-		expect(containsParam(capturedWhere, 'show')).toBe(true);
+		expect(containsParam(capturedWhere, 'show')).toBe(false);
+		expect(containsParam(capturedWhere, 'cmc')).toBe(true);
 	});
 
-	it('getShowTonight asks for shows only', async () => {
+	it('getShowTonight does not filter on kind', async () => {
 		await getShowTonight(new Date('2026-08-08T02:00:00Z'));
 
-		expect(containsParam(capturedWhere, 'show')).toBe(true);
+		expect(containsParam(capturedWhere, 'show')).toBe(false);
+		expect(containsParam(capturedWhere, 'cmc')).toBe(true);
 	});
 
 	it('the public calendar does not filter on kind, so a work party still lists', async () => {

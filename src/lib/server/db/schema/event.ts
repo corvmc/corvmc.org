@@ -42,11 +42,8 @@ export const publicEventStatuses = ['published', 'cancelled'] as const;
  * What kind of occasion this is, as distinct from who authored it.
  *
  * `source` answers whose listing it is; `kind` answers what it is, and both are
- * load-bearing. The hero posters and "show tonight" want CMC-authored *shows*,
- * and they got that by filtering on `source` alone — which held only while
- * every CMC event was a gig. Work parties and monthly deep cleans need
- * advertising as much as a show does, so they get listings too, and the moment
- * they do `source = 'cmc'` stops meaning "this is a show".
+ * load-bearing. Production and ticketing key off `kind`; the home page's hero
+ * posters, "show tonight" and past strip treat every kind alike (#3513).
  *
  * Everything that existed before this column was a show, so `'show'` is both
  * the default and the backfill. Adding a value emits zero SQL — drizzle's

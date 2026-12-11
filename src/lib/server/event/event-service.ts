@@ -1629,9 +1629,9 @@ export async function getById(eventId: string): Promise<EventRow | null> {
 	return row ?? null;
 }
 
-/** Published CMC shows with startsAt in the future, ordered by date. Feeds the
- * hero posters, so it is deliberately narrower than the public guide: work
- * parties and meetings are published and advertised, but they are not shows. */
+/** Published CMC events of every kind with startsAt in the future, ordered by
+ * date. Feeds the hero posters; narrower than the public guide only in
+ * excluding band and community listings (#3513). */
 export async function listUpcoming(limit?: number): Promise<EventRow[]> {
 	const query = db
 		.select(eventListingColumns)
@@ -1640,7 +1640,6 @@ export async function listUpcoming(limit?: number): Promise<EventRow[]> {
 			and(
 				eq(eventListing.status, 'published'),
 				eq(eventListing.source, 'cmc'),
-				eq(eventListing.kind, 'show'),
 				gt(eventListing.startsAt, new Date())
 			)
 		)
@@ -1650,7 +1649,7 @@ export async function listUpcoming(limit?: number): Promise<EventRow[]> {
 	return query;
 }
 
-/** Soonest published CMC show on today's calendar day (PT) that hasn't ended yet. */
+/** Soonest published CMC event of any kind on today's calendar day (PT) that hasn't ended yet. */
 export async function getShowTonight(now = new Date()): Promise<EventRow | null> {
 	const today = formatDateInTz(now, DEFAULT_TIMEZONE);
 	const dayStart = buildDateInTz(today, '00:00', DEFAULT_TIMEZONE);
@@ -1663,7 +1662,6 @@ export async function getShowTonight(now = new Date()): Promise<EventRow | null>
 			and(
 				eq(eventListing.status, 'published'),
 				eq(eventListing.source, 'cmc'),
-				eq(eventListing.kind, 'show'),
 				gte(eventListing.startsAt, dayStart),
 				lt(eventListing.startsAt, dayEnd),
 				gt(eventListing.endsAt, now)
@@ -1675,7 +1673,7 @@ export async function getShowTonight(now = new Date()): Promise<EventRow | null>
 	return row ?? null;
 }
 
-/** Published CMC shows that have already ended, newest first. */
+/** Published CMC events of every kind that have already started, newest first. */
 export async function listPast(limit?: number): Promise<EventRow[]> {
 	const query = db
 		.select(eventListingColumns)
@@ -1684,7 +1682,6 @@ export async function listPast(limit?: number): Promise<EventRow[]> {
 			and(
 				eq(eventListing.status, 'published'),
 				eq(eventListing.source, 'cmc'),
-				eq(eventListing.kind, 'show'),
 				lte(eventListing.startsAt, new Date())
 			)
 		)

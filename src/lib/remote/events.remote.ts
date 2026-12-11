@@ -197,7 +197,7 @@ export const getMemberEvents = query(async () => {
 		externalTicketUrl: e.externalTicketUrl,
 		posterUrl: resolveImageUrl(e.posterKey),
 		// For the gig-guide reader beside the posters (#1055). `listUpcoming`
-		// is published CMC shows by construction, so those two are constants
+		// is published CMC events by construction, so those two are constants
 		// and there is no band credit to carry.
 		location: e.location,
 		source: e.source,
@@ -337,7 +337,7 @@ export const getMemberEventDetail = query(z.string(), async (id) => {
 	};
 });
 
-/** Next few CMC shows as poster cards — the /events hero and home-page section. */
+/** Next few CMC events as poster cards — the /events hero and home-page section. */
 export const getPublicEvents = query(async () => {
 	const upcoming = await listUpcoming(3);
 	return {
