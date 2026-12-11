@@ -21,6 +21,7 @@ vi.mock('#lib/remote/users.remote.js', () => {
 			fields: {
 				userId: field('userId'),
 				creditType: field('creditType'),
+				origin: field('origin'),
 				amount: field('amount'),
 				description: field('description'),
 				allIssues: () => null
@@ -67,6 +68,19 @@ describe('AdjustCreditsAction', () => {
 		} finally {
 			issues.amount = null;
 		}
+	});
+
+	const originSelect = () =>
+		page.getByRole('dialog').getByCss(':is([name="origin"], [name^="origin/"])');
+
+	it('lets staff choose how free hours are added', async () => {
+		await open();
+		await expect.element(originSelect()).toBeVisible();
+	});
+
+	it('hides that choice from a comp-only staffer, whose hours are gifts', async () => {
+		await open({ canChooseOrigin: false });
+		await expect.element(originSelect()).not.toBeInTheDocument();
 	});
 });
 
