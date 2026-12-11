@@ -29,6 +29,7 @@ import { VolunteerRoleNotFoundError } from './volunteer-role-service';
 import { requireActiveVolunteer } from './volunteer-profile-service';
 import { flagUnclearedLogs } from './member-certification-service';
 import { chunk } from '#lib/server/utils/chunk.js';
+import { earnsPracticeCredit, syncVolunteerCredit } from './volunteer-credit';
 import type { VolunteerHourLog, VolunteerHourStatus } from '#lib/server/db/schema/volunteer.js';
 
 const TZ = DEFAULT_TIMEZONE;
@@ -314,6 +315,7 @@ export async function submitHours(
 		.returning();
 
 	if (status === 'pending') await announceSubmitted(log, role.name, reasons);
+	if (earnsPracticeCredit(log)) await syncVolunteerCredit(log);
 	return log;
 }
 
@@ -394,6 +396,7 @@ export async function updateHourLog(
 	if (status === 'pending' && existing.status !== 'pending') {
 		await announceSubmitted(row, role.name, reasons);
 	}
+	if (earnsPracticeCredit(existing)) await syncVolunteerCredit(row);
 	return row;
 }
 
@@ -404,6 +407,7 @@ export async function updateHourLog(
  */
 export async function withdrawHourLog(logId: string, userId: string): Promise<void> {
 	const existing = await requireOwnEditableLog(logId, userId);
+	if (earnsPracticeCredit(existing)) await syncVolunteerCredit(existing, { earns: false });
 
 	const [row] = await db
 		.delete(volunteerHourLog)
@@ -445,10 +449,10 @@ export async function rejectHourLog(
 }
 
 /**
- * Approving grants nothing. No credit_transaction is written here, deliberately
- * — volunteer hours are a record, not a currency. `hour-log-service.spec.ts`
- * asserts it. Approval takes a pending log, or a returned one over a reason;
- * a return also takes an approved one, since most logs count on entry.
+ * A staff approval earns the member practice hours, 1 for 1 (#3512); a return, edit or
+ * withdrawal takes them back. A log that counts on entry earns nothing until staff
+ * approve it here. Approval takes a pending log, an unreviewed approved one, or a
+ * returned one over a reason; a return also takes any approved one.
  */
 async function review(
 	logId: string,
@@ -460,9 +464,14 @@ async function review(
 	const existing = await getRawLog(logId);
 	if (!existing) throw new HourLogNotFoundError();
 	const overReturn = status === 'approved' && existing.status === 'rejected' && !!overrideReason;
+	const countsOnEntry = existing.status === 'approved' && existing.reviewedByUserId === null;
 	const reviewable: VolunteerHourStatus[] =
 		status === 'rejected' ? ['pending', 'approved'] : ['pending'];
-	if (!reviewable.includes(existing.status) && !overReturn) {
+	if (
+		!reviewable.includes(existing.status) &&
+		!overReturn &&
+		!(countsOnEntry && status === 'approved')
+	) {
 		throw new HourLogAlreadyReviewedError(existing.status);
 	}
 
@@ -473,10 +482,19 @@ async function review(
 	const [row] = await db
 		.update(volunteerHourLog)
 		.set({ status, reviewedByUserId: staffId, reviewedAt, reviewNotes, updatedAt: reviewedAt })
-		.where(and(eq(volunteerHourLog.id, logId), eq(volunteerHourLog.status, existing.status)))
+		.where(
+			and(
+				eq(volunteerHourLog.id, logId),
+				eq(volunteerHourLog.status, existing.status),
+				countsOnEntry && status === 'approved'
+					? isNull(volunteerHourLog.reviewedByUserId)
+					: undefined
+			)
+		)
 		.returning();
 
 	if (!row) throw new HourLogAlreadyReviewedError('reviewed');
+	await syncVolunteerCredit(row);
 
 	if (overReturn) {
 		await recordAuditEntry({
@@ -569,15 +587,15 @@ export interface BulkApprovalResult {
 	approved: number;
 	/** Selected but no longer pending — reviewed by somebody else, or gone. */
 	skipped: number;
+	/** Whose logs moved, so their balances can be refreshed. */
+	userIds: string[];
 }
 
 /**
- * Approve a selection of pending logs.
- *
- * One conditional UPDATE per chunk rather than a loop of `approveHourLog`: a
- * per-row round trip turns thirty ticks into a hundred and twenty statements.
- * `status = 'pending'` stays in the WHERE, so a row another staffer reviewed in
- * the meantime is skipped and counted rather than overwritten.
+ * Approve a selection: pending logs, and ones that counted on entry. One conditional
+ * UPDATE per chunk, not a loop of `approveHourLog` (thirty ticks would be a hundred and
+ * twenty statements). The status stays in the WHERE, so a row another staffer reviewed
+ * meanwhile is skipped and counted. Each approved log then earns its hours.
  */
 export async function approveHourLogs(
 	logIds: string[],
@@ -586,7 +604,7 @@ export async function approveHourLogs(
 ): Promise<BulkApprovalResult> {
 	const reviewNotes = validateReviewNotes(notes, false);
 	const ids = [...new Set(logIds)].filter(Boolean);
-	if (ids.length === 0) return { approved: 0, skipped: 0 };
+	if (ids.length === 0) return { approved: 0, skipped: 0, userIds: [] };
 	if (ids.length > VOLUNTEER_BULK_REVIEW_MAX) throw new TooManyHourLogsError();
 
 	const reviewedAt = new Date();
@@ -604,14 +622,27 @@ export async function approveHourLogs(
 				reviewNotes,
 				updatedAt: reviewedAt
 			})
-			.where(and(inArray(volunteerHourLog.id, batch), eq(volunteerHourLog.status, 'pending')))
+			.where(
+				and(
+					inArray(volunteerHourLog.id, batch),
+					or(
+						eq(volunteerHourLog.status, 'pending'),
+						and(eq(volunteerHourLog.status, 'approved'), isNull(volunteerHourLog.reviewedByUserId))
+					)
+				)
+			)
 			.returning();
 		rows.push(...updated);
 	}
 
+	for (const row of rows) await syncVolunteerCredit(row);
 	await announceReviewed(rows, staffId, 'approved', reviewNotes);
 
-	return { approved: rows.length, skipped: ids.length - rows.length };
+	return {
+		approved: rows.length,
+		skipped: ids.length - rows.length,
+		userIds: [...new Set(rows.map((r) => r.userId))]
+	};
 }
 
 async function getRawLog(logId: string) {

@@ -1904,8 +1904,9 @@ appeal waited can still be granted.
 
 ## 12. Volunteering
 
-- Not hours that earn practice-room credits, because hours are a record, not a currency. A test
-  holds this (#171).
+- Not hours that earn practice hours on entry, because most logs count without a look and the
+  owner wants a staffer's approval to be the grant. Not a cap, because the owner set none
+  (#3512).
 - Not volunteer roles as an enum or a config string, because a role carries a markdown job
   description and adding one would need a deploy (#235).
 - Not midnight as the `worked_on` anchor, because in a zone ahead of UTC every log on the 1st
@@ -1925,10 +1926,18 @@ interest them (a standing note, not a commitment to a date), sign up for dated *
 the **tasks** assigned to them, and log **hours**. Staff work an approval queue, and a date-ranged report rolls approved hours up by
 member, role and month — which is the number the board and grant applications ask for.
 
-Approved hours are a record, not a currency: they never become practice-room credits, and
-`hour-log-service.spec.ts` enforces it. The one ledger write is contributed services: an approved
-log under a specialized-skill role with a market rate writes an `in_kind` financial entry
-(`finance/in-kind-listener.ts`), and returning the log reverses it.
+**Approved hours earn practice hours, 1 for 1 (#3512).** A log a staff member approves grants one
+practice credit per 30 minutes, rounded down, as a lot that never expires (origin `volunteering`,
+`sourceId` the log id). A log that counted on entry earns nothing until a staffer approves it, so
+staff can approve those from the queue, and staff entering a log is the approval.
+`syncVolunteerCredit` (`volunteer/volunteer-credit.ts`) compares the log with its net on the
+ledger and writes the difference, so approving twice, editing, returning and withdrawing all leave
+the ledger in step. A return takes back only what remains of that log's own lot: hours the member
+already spent stay spent, the shortfall is audited as `volunteer_hours.credit_shortfall`, and the
+return is never refused. The daily `expire-credits` sweep re-syncs logs touched in the last 7 days,
+for a grant whose write failed after the status write. The other ledger write is contributed
+services: an approved log under a specialized-skill role with a market rate writes an `in_kind`
+financial entry (`finance/in-kind-listener.ts`), and returning the log reverses it.
 
 **A log counts on entry unless something needs a look.** `submitHours` lands a member's log
 `approved`, or `pending` when `flagHourLogExceptions` names a reason: the member was not cleared

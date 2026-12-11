@@ -109,6 +109,7 @@ const ACTIONS: Record<AuditAction, [Area, string]> = {
 	'contractor_job.invoice_recorded': ['Tasks', 'Contractor invoice recorded'],
 	'contractor_job.reopened': ['Tasks', 'Contractor job reopened'],
 	'volunteer_hours.approved_over_return': ['Tasks', 'Returned hours approved'],
+	'volunteer_hours.credit_shortfall': ['Tasks', 'Practice hours kept'],
 	'project.edited': ['Projects', 'Project edited'],
 	'project.status_changed': ['Projects', 'Project moved'],
 	'project.duty_list_applied': ['Projects', 'Template applied'],
@@ -579,6 +580,8 @@ export function summarizeAuditEntry(entry: AuditEntry): string {
 			return `Published the event over ${plural(entry.details.warnings.length, 'warning')}: “${entry.details.reason}”`;
 		case 'volunteer_hours.approved_over_return':
 			return `Approved ${formatVolunteerHours(entry.details.minutes)} from ${day(entry.details.workedOn)} that had been returned: “${entry.details.reason}”`;
+		case 'volunteer_hours.credit_shortfall':
+			return `Kept ${plural(entry.details.credits, 'practice credit')} the member had already spent from volunteer hours on ${day(entry.details.workedOn)}`;
 		case 'event.edited_while_cancelled': {
 			const fields = entry.details.fields.map((f) => EVENT_FIELDS[f] ?? f);
 			return fields.length

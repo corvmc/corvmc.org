@@ -326,7 +326,7 @@
 						<td class="w-px">
 							<!-- Most logs count on entry, so a return is offered on approved ones too. -->
 							<div class="flex w-max justify-end gap-1">
-								{#if log.status === 'pending'}
+								{#if log.status === 'pending' || (log.status === 'approved' && !log.reviewedAt)}
 									<Action
 										action={approveVolunteerHours.for(log.id)}
 										label={m.staff_approve_label()}

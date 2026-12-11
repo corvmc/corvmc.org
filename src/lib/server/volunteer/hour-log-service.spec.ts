@@ -60,12 +60,10 @@ vi.mock('#lib/server/event-bus/event-bus.js', () => ({
 	}
 }));
 
-const deductCredits = vi.fn();
-const addCredits = vi.fn();
+// The ledger itself is exercised against a real SQLite in volunteer-credit.spec.ts.
+const syncVolunteerHours = vi.fn(async (..._args: unknown[]) => ({ change: 0, shortfall: 0 }));
 vi.mock('#lib/server/finance/credit-service.js', () => ({
-	deductCredits: (...args: unknown[]) => deductCredits(...(args as [])),
-	addCredits: (...args: unknown[]) => addCredits(...(args as [])),
-	getBalance: vi.fn(() => Promise.resolve(0))
+	syncVolunteerHours: (...args: unknown[]) => syncVolunteerHours(...args)
 }));
 
 const getActiveVolunteerRoleById = vi.fn();
@@ -158,6 +156,7 @@ function pendingLog(overrides: Record<string, unknown> = {}) {
 		minutes: 120,
 		workedOn: new Date(),
 		description: 'Covered the door',
+		reviewedByUserId: null,
 		reviewedAt: null,
 		...overrides
 	};
@@ -508,17 +507,11 @@ describe('HourLogService', () => {
 			);
 		});
 
-		/**
-		 * The load-bearing test for the no-credit-tie-in decision. Volunteer hours
-		 * are a record, not a currency — sweat-equity-for-practice-time is a
-		 * plausible future feature and a deliberate non-goal today. Without this,
-		 * the next person to touch this file will wire it up.
-		 */
-		it('grants no practice credits', async () => {
+		// 1 volunteer hour = 1 practice hour, in 30-minute credits (#3512).
+		it('grants the log its practice hours', async () => {
+			updateResult = [pendingLog({ status: 'approved', reviewedByUserId: STAFF_ID })];
 			await approveHourLog('log-1', STAFF_ID);
-			await new Promise((r) => setTimeout(r, 0));
-			expect(addCredits).not.toHaveBeenCalled();
-			expect(deductCredits).not.toHaveBeenCalled();
+			expect(syncVolunteerHours).toHaveBeenCalledWith(USER_ID, 'log-1', 4, expect.any(Function));
 		});
 
 		// Archiving a role while logs sit in the queue must not strand them: the
@@ -529,8 +522,8 @@ describe('HourLogService', () => {
 			expect(row.status).toBe('approved');
 		});
 
-		it('refuses a log that was already reviewed', async () => {
-			selectResultQueue = [[pendingLog({ status: 'approved' })]];
+		it('refuses a log that staff already approved', async () => {
+			selectResultQueue = [[pendingLog({ status: 'approved', reviewedByUserId: 'staff-2' })]];
 			await expect(approveHourLog('log-1', STAFF_ID)).rejects.toThrow(HourLogAlreadyReviewedError);
 		});
 
@@ -607,7 +600,7 @@ describe('HourLogService', () => {
 		it('approves the whole selection in one statement', async () => {
 			const result = await approveHourLogs(['log-1', 'log-2'], STAFF_ID);
 
-			expect(result).toEqual({ approved: 2, skipped: 0 });
+			expect(result).toMatchObject({ approved: 2, skipped: 0 });
 			expect(db.update).toHaveBeenCalledTimes(1);
 		});
 
@@ -618,7 +611,7 @@ describe('HourLogService', () => {
 
 			const result = await approveHourLogs(['log-1', 'log-2'], STAFF_ID);
 
-			expect(result).toEqual({ approved: 1, skipped: 1 });
+			expect(result).toMatchObject({ approved: 1, skipped: 1 });
 		});
 
 		it('notifies every member it approved', async () => {
@@ -635,7 +628,7 @@ describe('HourLogService', () => {
 		it('writes nothing for an empty selection', async () => {
 			const result = await approveHourLogs([], STAFF_ID);
 
-			expect(result).toEqual({ approved: 0, skipped: 0 });
+			expect(result).toMatchObject({ approved: 0, skipped: 0 });
 			expect(db.update).not.toHaveBeenCalled();
 		});
 
@@ -644,7 +637,7 @@ describe('HourLogService', () => {
 
 			const result = await approveHourLogs(['log-1', 'log-1'], STAFF_ID);
 
-			expect(result).toEqual({ approved: 1, skipped: 0 });
+			expect(result).toMatchObject({ approved: 1, skipped: 0 });
 		});
 
 		it('refuses a selection past the cap', async () => {
@@ -685,10 +678,10 @@ describe('HourLogService', () => {
 			);
 		});
 
-		it('grants no practice credits either', async () => {
+		it("takes the log's practice hours back", async () => {
+			updateResult = [pendingLog({ status: 'rejected', reviewedByUserId: STAFF_ID })];
 			await rejectHourLog('log-1', STAFF_ID, 'Duplicate');
-			await new Promise((r) => setTimeout(r, 0));
-			expect(addCredits).not.toHaveBeenCalled();
+			expect(syncVolunteerHours).toHaveBeenCalledWith(USER_ID, 'log-1', 0, expect.any(Function));
 		});
 
 		// Most logs count on entry, so a return has to reach an approved one.
