@@ -1,17 +1,19 @@
+import { eq } from 'drizzle-orm';
+import { user } from '../../src/lib/server/db/schema/authentication';
 import { financialEntry } from '../../src/lib/server/db/schema/financial';
+import { creditTransaction } from '../../src/lib/server/db/schema/finance';
 import {
 	membershipGift,
 	membershipGiftReminder
 } from '../../src/lib/server/db/schema/membership-gift';
-import { batchInsert } from './db';
+import { batchInsert, db } from './db';
 
 /**
- * Gifts for the sustaining personas (#3464).
- *
- * `seed-sus-active` already has a subscription, so its gifts draw it down;
- * `seed-sus-lapsed` has none, so its paid gift created one. Refunded gifts carry
- * the reversing ledger pair; held gifts (#3514) have no recipient yet.
- * Runs after `seedSustainingPersonas` and `seedDirectoryPersonas`.
+ * Gifts for the sustaining personas (#3464), after `seedSustainingPersonas`.
+ * `seed-sus-active` has a subscription, so its gifts draw it down; `seed-sus-lapsed`
+ * has none, so its paid gift created one. Refunded gifts carry the reversing pair;
+ * held gifts (#3514) have no recipient yet. Two hours gifts (#3522), one claimed
+ * and one held, are booked as `gift`.
  */
 const ACTIVE = 'seed-sus-active';
 const LAPSED = 'seed-sus-lapsed';
@@ -139,7 +141,61 @@ export async function seedMembershipGifts() {
 			createdAt: ago(9)
 		}
 	];
-	await batchInsert(membershipGift, gifts);
+	const hoursGifts = [
+		// Hours to a member: a ledger grant that never expires, booked as `gift` income.
+		{
+			id: 'seed-gift-hours-claimed',
+			kind: 'hours' as const,
+			hours: 3,
+			recipientUserId: LAPSED,
+			recipientEmail: EMAIL[LAPSED],
+			...gifter(8),
+			amountCents: 4500,
+			monthlyCents: 0,
+			monthsCovered: 0,
+			status: 'paid' as const,
+			checkoutSessionId: 'cs_seed_gift_hours_claimed',
+			paymentIntentId: 'pi_seed_gift_hours_claimed',
+			paidAt: ago(8),
+			createdAt: ago(8)
+		},
+		// Hours by email to an address with no account: held, nothing granted yet.
+		{
+			id: 'seed-gift-hours-held',
+			kind: 'hours' as const,
+			hours: 2,
+			recipientUserId: null,
+			recipientEmail: 'hours-neighbour@example.com',
+			...gifter(9),
+			amountCents: 3000,
+			monthlyCents: 0,
+			monthsCovered: 0,
+			status: 'held' as const,
+			checkoutSessionId: 'cs_seed_gift_hours_held',
+			paymentIntentId: 'pi_seed_gift_hours_held',
+			paidAt: ago(4),
+			createdAt: ago(4)
+		}
+	];
+	await batchInsert(membershipGift, [...gifts, ...hoursGifts]);
+
+	// The claimed gift's grant, with the cached balance a replay of the ledger gives.
+	const claimed = hoursGifts[0];
+	const credits = claimed.hours * 2;
+	await db.insert(creditTransaction).values({
+		userId: LAPSED,
+		creditType: 'free_hours',
+		amount: credits,
+		balanceAfter: credits,
+		source: 'gift',
+		sourceId: claimed.id,
+		description: `Gift from ${claimed.gifterName}`,
+		metadata: {},
+		origin: 'gift',
+		expiresAt: null,
+		createdAt: claimed.paidAt
+	});
+	await db.update(user).set({ creditFreeHours: credits }).where(eq(user.id, LAPSED));
 	await batchInsert(membershipGiftReminder, [
 		{
 			id: 'seed-gift-reminder-7',
@@ -151,9 +207,10 @@ export async function seedMembershipGifts() {
 
 	// Stripe's fee is 2.9% + 30 cents, as `fees.ts` computes it.
 	const fee = (cents: number) => Math.round(cents * 0.029) + 30;
-	const ledger = gifts
+	const ledger = [...gifts, ...hoursGifts]
 		.filter((g) => g.status !== 'pending')
 		.flatMap((g) => {
+			const isHours = 'kind' in g && g.kind === 'hours';
 			const base = {
 				occurredAt: g.paidAt,
 				settlement: 'stripe' as const,
@@ -167,8 +224,8 @@ export async function seedMembershipGifts() {
 					...base,
 					amountCents: g.amountCents,
 					kind: 'earned' as const,
-					category: 'membership' as const,
-					description: `Membership gift from ${g.gifterName}`
+					category: isHours ? ('gift' as const) : ('membership' as const),
+					description: `${isHours ? 'Practice hours gift' : 'Membership gift'} from ${g.gifterName}`
 				},
 				{
 					...base,
@@ -191,5 +248,5 @@ export async function seedMembershipGifts() {
 		});
 	await batchInsert(financialEntry, ledger);
 
-	return { gifts: gifts.length };
+	return { gifts: gifts.length + hoursGifts.length };
 }

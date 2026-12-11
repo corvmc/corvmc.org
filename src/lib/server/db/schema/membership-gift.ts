@@ -5,12 +5,15 @@ import { user } from './authentication';
 export const membershipGiftStatuses = ['pending', 'held', 'paid', 'refunded'] as const;
 export type MembershipGiftStatus = (typeof membershipGiftStatuses)[number];
 
+export const membershipGiftKinds = ['membership', 'hours'] as const;
+export type MembershipGiftKind = (typeof membershipGiftKinds)[number];
+
 /**
- * One gift: `pending` at checkout, `held` once the webhook sees it paid with
- * no recipient account, `paid` once attached to a verified account. A held
- * gift waits until claimed, with no time limit. `recipientEmail` is the
- * lower-cased address the gift went to and is always set; `recipientUserId`
- * stays null until that address is verified. A gift is booked as revenue when paid.
+ * One gift: `pending` at checkout, `held` once paid with no recipient account,
+ * `paid` once attached to a verified account; a held gift waits without limit.
+ * `recipientEmail` is always set; `recipientUserId` stays null until verified.
+ * One kind per gift: a membership amount, or whole practice hours granted on
+ * the ledger when attached (`monthlyCents` and `monthsCovered` are then 0).
  */
 export const membershipGift = sqliteTable(
 	'membership_gift',
@@ -26,6 +29,9 @@ export const membershipGift = sqliteTable(
 		// The recipient's amount when the gift was made, so months stay what was promised.
 		monthlyCents: integer('monthly_cents').notNull(),
 		monthsCovered: integer('months_covered').notNull(),
+		kind: text('kind', { enum: membershipGiftKinds }).notNull().default('membership'),
+		// Whole hours; set only when `kind` is 'hours'.
+		hours: integer('hours'),
 		status: text('status', { enum: membershipGiftStatuses }).notNull().default('pending'),
 		checkoutSessionId: text('checkout_session_id').notNull(),
 		paymentIntentId: text('payment_intent_id'),
