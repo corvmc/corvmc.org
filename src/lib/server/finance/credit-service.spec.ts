@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 // The credit service has no db.transaction (D1 has none): it reads, writes with a
-// compare-and-swap UPDATE … RETURNING, then inserts a ledger row. Against a real
+// compare-and-swap UPDATE … RETURNING and the ledger row in one db.batch. Against a real
 // SQLite, so the CAS predicate and the SET keys are the real ones; contention is
 // a write slipped in between the read and the CAS.
 
@@ -253,6 +253,33 @@ describe('setBalance', () => {
 			'User missing not found'
 		);
 	});
+});
+
+describe('ledger atomicity', () => {
+	// Class: a balance write and its ledger row that can land apart. Every
+	// mutator must roll the balance back when the ledger insert fails.
+	const mutators = {
+		addCredits: () => addCredits('user-1', 'free_hours', 3, 'admin_adjustment'),
+		deductCredits: () => deductCredits('user-1', 'free_hours', 3, 'admin_adjustment'),
+		setBalance: () => setBalance('user-1', 'free_hours', 8, 'admin_adjustment')
+	};
+
+	it.each(Object.entries(mutators))(
+		'%s leaves the balance alone when the ledger insert fails',
+		async (_name, run) => {
+			sqlite.exec(`update user set credit_free_hours = 5 where id = 'user-1'`);
+			sqlite.exec(`create trigger ledger_fails before insert on credit_transaction
+				begin select raise(abort, 'ledger down'); end`);
+
+			try {
+				await expect(run()).rejects.toThrow();
+				expect(balances('user-1')).toMatchObject({ free: 5 });
+				expect(ledger()).toHaveLength(0);
+			} finally {
+				sqlite.exec('drop trigger ledger_fails');
+			}
+		}
+	);
 });
 
 describe('hasTransaction', () => {

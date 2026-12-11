@@ -89,6 +89,39 @@ export async function getAllBalances(userId: string): Promise<Credits> {
 
 const MAX_BALANCE_RETRIES = 5;
 
+type LedgerEntry = { source: TransactionSource; sourceId?: string; description: string };
+
+/**
+ * The ledger row for the balance UPDATE just before it in a `db.batch`. It
+ * inserts only while `changes()` is non-zero, so a compare-and-swap that
+ * matched nothing leaves no row, and the batch commits both writes or neither.
+ * `balance_after` is read back from the updated user row.
+ */
+function ledgerRowIfUpdated(
+	userId: string,
+	creditType: CreditType,
+	amount: number,
+	ledger: LedgerEntry
+) {
+	return db.insert(creditTransaction).select((qb) =>
+		qb
+			.select({
+				id: sql<number>`null`.as('id'),
+				userId: sql<string>`${user.id}`.as('user_id'),
+				creditType: sql<CreditType>`${creditType}`.as('credit_type'),
+				amount: sql<number>`${amount}`.as('amount'),
+				balanceAfter: sql<number>`${creditColumn[creditType]}`.as('balance_after'),
+				source: sql<TransactionSource>`${ledger.source}`.as('source'),
+				sourceId: sql<string | null>`${ledger.sourceId ?? null}`.as('source_id'),
+				description: sql<string>`${ledger.description}`.as('description'),
+				metadata: sql<null>`null`.as('metadata'),
+				createdAt: sql<Date>`unixepoch()`.as('created_at')
+			})
+			.from(user)
+			.where(and(eq(user.id, userId), sql`changes() > 0`))
+	);
+}
+
 /**
  * Compare-and-swap a user's credit balance and append a matching ledger entry.
  * `computeNext` derives the new balance from the freshly-read current balance.
@@ -98,7 +131,7 @@ async function applyBalanceMutation(
 	userId: string,
 	creditType: CreditType,
 	computeNext: (current: number) => number,
-	ledger: { source: TransactionSource; sourceId?: string; description: string }
+	ledger: LedgerEntry
 ): Promise<number> {
 	const col = creditColumn[creditType];
 
@@ -111,23 +144,16 @@ async function applyBalanceMutation(
 		const next = computeNext(current);
 
 		// CAS: only write if the balance is still what we read.
-		const updated = await db
-			.update(user)
-			.set({ [creditColumnKey[creditType]]: next })
-			.where(and(eq(user.id, userId), eq(col, current)))
-			.returning({ balance: col });
+		const [updated] = await db.batch([
+			db
+				.update(user)
+				.set({ [creditColumnKey[creditType]]: next })
+				.where(and(eq(user.id, userId), eq(col, current)))
+				.returning({ balance: col }),
+			ledgerRowIfUpdated(userId, creditType, next - current, ledger)
+		]);
 
 		if (updated.length === 0) continue; // balance changed concurrently — retry
-
-		await db.insert(creditTransaction).values({
-			userId,
-			creditType,
-			amount: next - current,
-			balanceAfter: next,
-			source: ledger.source,
-			sourceId: ledger.sourceId ?? null,
-			description: ledger.description
-		});
 
 		return next;
 	}
@@ -173,11 +199,18 @@ export async function deductCredits(
 
 	// Race-free relative decrement: the WHERE guard rejects the write atomically
 	// if the balance is too low, so no read-modify-write window exists.
-	const result = await db
-		.update(user)
-		.set({ [creditColumnKey[creditType]]: sql`${col} - ${amount}` })
-		.where(and(eq(user.id, userId), gte(col, amount)))
-		.returning({ newBalance: col });
+	const [result] = await db.batch([
+		db
+			.update(user)
+			.set({ [creditColumnKey[creditType]]: sql`${col} - ${amount}` })
+			.where(and(eq(user.id, userId), gte(col, amount)))
+			.returning({ newBalance: col }),
+		ledgerRowIfUpdated(userId, creditType, -amount, {
+			source,
+			sourceId,
+			description: description ?? `Deducted ${amount} ${creditType}`
+		})
+	]);
 
 	if (result.length === 0) {
 		const credits = await getAllBalances(userId);
@@ -186,16 +219,6 @@ export async function deductCredits(
 	}
 
 	const newBalance = result[0].newBalance;
-
-	await db.insert(creditTransaction).values({
-		userId,
-		creditType,
-		amount: -amount,
-		balanceAfter: newBalance,
-		source,
-		sourceId: sourceId ?? null,
-		description: description ?? `Deducted ${amount} ${creditType}`
-	});
 
 	return newBalance;
 }
