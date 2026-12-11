@@ -26,8 +26,16 @@ vi.mock('#lib/server/finance/subscription-service.js', () => ({
 	cancel: vi.fn(async () => undefined)
 }));
 
+const HOURS = {
+	total: 3,
+	bySource: { subscription: 1, volunteering: 0, gift: 2 },
+	nextExpiry: null,
+	gifts: []
+};
+
 vi.mock('#lib/server/finance/credit-service.js', () => ({
 	getAllBalances: vi.fn(async () => ({ free_hours: 3 })),
+	getHourSummary: vi.fn(async () => HOURS),
 	getUsageSinceLastAllocation: vi.fn(async () => 1)
 }));
 
@@ -139,6 +147,7 @@ describe('getMemberMembership', () => {
 		const data = (await membership.getMemberMembership()) as Record<string, unknown>;
 
 		expect(data.credits).toEqual({ free_hours: 3 });
+		expect(data.hours).toEqual(HOURS);
 		// The portal link is gone from the payload as well as from the page. A
 		// caller still reading it would get `undefined` silently, so pin its
 		// absence.

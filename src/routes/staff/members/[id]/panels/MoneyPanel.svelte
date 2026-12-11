@@ -18,7 +18,13 @@
 	import { AdjustCreditsAction } from '#lib/components/actions/index.js';
 	import DefinitionList from '#lib/components/ui/DefinitionList/DefinitionList.svelte';
 	import Fact from '#lib/components/ui/DefinitionList/Fact.svelte';
-	import { creditsToHours, creditCompCeiling, hasCapability } from '#lib/config.js';
+	import {
+		creditsToHours,
+		creditCompCeiling,
+		creditOriginLabels,
+		hasCapability
+	} from '#lib/config.js';
+	import HourSources from '#lib/components/member/membership/HourSources.svelte';
 	import { getStaffLayout } from '#lib/remote/layout.remote.js';
 	import {
 		formatCents,
@@ -110,11 +116,13 @@
 				<p class="text-muted">{msg.staff_members_id_panels_money_panel_equipment_credits_text()}</p>
 			</div>
 		</div>
+		<div class="mb-3 space-y-2"><HourSources hours={credits.hours} /></div>
 		{#if canAdjust || canComp}
 			<AdjustCreditsAction
 				userId={id}
 				onsuccess={refreshCredits}
 				amountHint={canAdjust ? undefined : compHint}
+				canChooseOrigin={canAdjust}
 			/>
 		{/if}
 	{/snippet}
@@ -147,6 +155,17 @@
 		<div class="text-muted text-xs">
 			{msg.staff_members_id_panels_money_panel_balance_text({ units: units(credit.balanceAfter) })}
 		</div>
+		{#if credit.origin && credit.amount > 0}
+			{@const origin = creditOriginLabels[credit.origin]}
+			<div class="text-muted text-xs">
+				{credit.expiresAt
+					? msg.staff_members_id_panels_money_panel_origin_expires_text({
+							origin,
+							date: formatDateShortYear(new Date(credit.expiresAt))
+						})
+					: msg.staff_members_id_panels_money_panel_origin_never_text({ origin })}
+			</div>
+		{/if}
 	{/snippet}
 </ActivityFeedCard>
 

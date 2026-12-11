@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
 	import { ParaglideMessage } from '@inlang/paraglide-js-svelte';
-	import { formatDate } from '#lib/utils/format.js';
 	import { creditsToHours } from '#lib/config.js';
 	import type { getMembershipStatus } from '#lib/remote/reservations.remote.js';
 	import Button from '#lib/components/ui/Button.svelte';
+	import HourSources from './HourSources.svelte';
 	import { IconClock } from '@tabler/icons-svelte';
 
 	let { membership }: { membership: Awaited<ReturnType<typeof getMembershipStatus>> } = $props();
@@ -13,7 +13,7 @@
 <div
 	class="flex flex-col gap-1 rounded-lg border border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-2"
 >
-	{#if membership.isSustainingMember}
+	{#if membership.isSustainingMember || membership.freeHoursBalance > 0}
 		{@const hasHours = membership.freeHoursBalance > 0}
 		{@const hoursRemaining = creditsToHours(membership.freeHoursBalance)}
 		<div class="flex items-center gap-2">
@@ -33,13 +33,10 @@
 					</span>{/snippet}
 			</ParaglideMessage>
 		</div>
-		{#if membership.creditsResetAt}
-			<span class="text-sm {hasHours ? 'opacity-60' : 'opacity-30'}">
-				{m.member_membership_free_hours_remaining_resets_text({
-					creditsToHours: creditsToHours(membership.hoursPerReset),
-					formatDate: formatDate(new Date(membership.creditsResetAt))
-				})}
-			</span>
+		{#if membership.hours}
+			<div class="space-y-1 text-sm">
+				<HourSources hours={membership.hours} />
+			</div>
 		{/if}
 	{:else}
 		<div class="flex items-center gap-3">

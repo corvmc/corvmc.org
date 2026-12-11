@@ -12,7 +12,11 @@ import {
 	resume,
 	cancel
 } from '#lib/server/finance/subscription-service.js';
-import { getAllBalances, getUsageSinceLastAllocation } from '#lib/server/finance/credit-service.js';
+import {
+	getAllBalances,
+	getHourSummary,
+	getUsageSinceLastAllocation
+} from '#lib/server/finance/credit-service.js';
 import { getCommunityStats } from '#lib/server/finance/community-stats.js';
 import { calculateTotalWithFeeCoverage } from '#lib/finance/fees.js';
 import { getProductConfig } from '#lib/server/finance/product-config-service.js';
@@ -29,9 +33,10 @@ export const getMemberMembership = query(async () => {
 	// `/member/membership` down for every sustaining member. What replaced it —
 	// the card on file and the invoice history — is `getBilling()` in
 	// `billing.remote.ts`, loaded beside this one so it degrades on its own.
-	const [dbSubscription, credits, communityStats, contributionConfig] = await Promise.all([
+	const [dbSubscription, credits, hours, communityStats, contributionConfig] = await Promise.all([
 		getMemberSubscription(user.id),
 		getAllBalances(user.id),
+		getHourSummary(user.id),
 		getCommunityStats(),
 		getProductConfig('contribution')
 	]);
@@ -50,6 +55,7 @@ export const getMemberMembership = query(async () => {
 	return {
 		subscription,
 		credits,
+		hours,
 		communityStats,
 		allocatedThisMonth,
 		usedThisMonth,

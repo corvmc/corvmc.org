@@ -34,6 +34,7 @@
 
 	const subscription = $derived(data.subscription);
 	const credits = $derived(data.credits);
+	const hours = $derived(data.hours);
 	const communityStats = $derived(data.communityStats);
 	const allocatedThisMonth = $derived(data.allocatedThisMonth);
 	const usedThisMonth = $derived(data.usedThisMonth);
@@ -147,7 +148,7 @@
 
 		{@render billing()}
 
-		<CreditBalanceCard {credits} {subscription} {allocatedThisMonth} {usedThisMonth} />
+		<CreditBalanceCard {credits} {hours} {subscription} {allocatedThisMonth} {usedThisMonth} />
 
 		<BenefitsGrid variant="compact" />
 
@@ -157,6 +158,10 @@
 	<!-- Cancelled-but-active view -->
 	{#if isCancelled && subscription}
 		<CancelledBanner {subscription} resumeAction={resumeSubscription} />
+
+		{#if hours.total > 0}
+			<CreditBalanceCard {credits} {hours} {subscription} {allocatedThisMonth} {usedThisMonth} />
+		{/if}
 
 		<MembershipHero variant="cancelled" />
 
@@ -173,6 +178,16 @@
 
 	<!-- Non-member view -->
 	{#if isNonMember}
+		{#if hours.total > 0}
+			<CreditBalanceCard
+				{credits}
+				{hours}
+				subscription={null}
+				{allocatedThisMonth}
+				{usedThisMonth}
+			/>
+		{/if}
+
 		<MembershipHero variant="marketing">
 			{#snippet actions()}
 				<Button variant="default" size="lg" onclick={() => (subscribeModalOpen = true)}>

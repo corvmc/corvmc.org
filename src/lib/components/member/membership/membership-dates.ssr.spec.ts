@@ -32,11 +32,17 @@ afterEach(() => vi.useRealTimers());
 
 describe('membership dates render in club time', () => {
 	forEachClockEdge(
-		'dates the credit refresh by the club calendar',
+		'dates the next hours expiry by the club calendar',
 		async ({ at, clubDate }) => {
 			const { body } = await render(CreditBalanceCard, {
 				props: {
 					credits: { free_hours: 4 },
+					hours: {
+						total: 4,
+						bySource: { subscription: 4, volunteering: 0, gift: 0 },
+						nextExpiry: { at: at.toISOString(), credits: 4 },
+						gifts: []
+					},
 					subscription: {
 						id: 'sub_1',
 						status: 'active',
