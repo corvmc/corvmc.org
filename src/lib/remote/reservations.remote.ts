@@ -22,7 +22,6 @@ import {
 	gt,
 	gte,
 	inArray,
-	notInArray,
 	sql,
 	isNull,
 	asc,
