@@ -154,15 +154,10 @@ test.describe('volunteering — staff review queue', () => {
 		await expect
 			.poll(async () => (await readVolunteerState()).approveLogStatus, DB_POLL)
 			.toBe('approved');
-		// Volunteer hours are a record, not a currency. Asserted in the same test
-		// as the approval rather than its own: the fixture seeds one approvable
-		// log and the suite shares a database, so a second test approving "the
-		// same" row finds it already gone.
-		//
-		// One-shot is safe: the poll above has already established that this
-		// review is visible to this reader, and a credit row would have been
-		// written by the same request.
-		expect((await readVolunteerState()).creditRowCount).toBe(0);
+		// Staff approval earns practice hours (#3512): one ledger row for the log.
+		// Polled, since the grant is written after the status write. Asserted in
+		// this test because the fixture seeds one approvable log.
+		await expect.poll(async () => (await readVolunteerState()).creditRowCount, DB_POLL).toBe(1);
 	});
 
 	test('rejecting without a reason shows written copy, not raw zod text', async ({ page }) => {
