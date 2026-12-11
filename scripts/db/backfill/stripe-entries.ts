@@ -9,6 +9,7 @@
 
 import 'dotenv/config';
 import Stripe from 'stripe';
+import { bucketOf, loadInvoiceKinds, q, recordId } from './stripe-classify';
 
 const key = process.env.STRIPE_SECRET_KEY;
 if (!key) {
@@ -19,29 +20,7 @@ const stripe = new Stripe(key);
 
 /** The collective's share of a ticket. Confirmed: it has only ever been 30%. */
 const COLLECTIVE_BPS = 3000;
-/** Half an hour at the $15 room rate. Confirmed: the rate has never moved. */
-const HALF_HOUR_CENTS = 750;
-
-type Bucket = 'membership' | 'ticket' | 'reservation' | 'other';
-
-/**
- * What a charge was for.
- *
- * Metadata first: it is what the app itself wrote. The fallback is the
- * room-rate ladder — a charge with no metadata that is an exact multiple of
- * half an hour at $15 is room time, which covers 24 of the 25 strays.
- */
-function bucketOf(c: Stripe.Charge): Bucket {
-	const m = c.metadata ?? {};
-	if (m.purchase_id || m.ticket_order_id || m.ticket_quantity) return 'ticket';
-	if (m.reservation_id) return 'reservation';
-	const d = c.description ?? '';
-	if (d.includes('Subscription') || d.includes('Invoice')) return 'membership';
-	if (c.amount % HALF_HOUR_CENTS === 0) return 'reservation';
-	return 'other';
-}
-
-const q = (s: string | null | undefined) => (s == null ? 'NULL' : `'${s.replace(/'/g, "''")}'`);
+const kinds = await loadInvoiceKinds(stripe);
 
 type Row = {
 	amount: number;
@@ -56,7 +35,7 @@ type Row = {
 
 function rowsFor(c: Stripe.Charge): Row[] {
 	const m = c.metadata ?? {};
-	const b = bucketOf(c);
+	const b = bucketOf(c, kinds);
 
 	if (b === 'ticket') {
 		const collective = Math.round((c.amount * COLLECTIVE_BPS) / 10_000);
@@ -113,15 +92,6 @@ function rowsFor(c: Stripe.Charge): Row[] {
 		}
 	];
 }
-
-/**
- * The id the app itself records, which is the PaymentIntent and not the
- * charge. Keying on the charge id instead double-counted a sale the live
- * writer had already captured: same payment, two identifiers, so neither
- * guard matched and the fee row it writes was invisible.
- */
-const recordId = (c: Stripe.Charge) =>
-	typeof c.payment_intent === 'string' ? c.payment_intent : (c.payment_intent?.id ?? c.id);
 
 const charges: Stripe.Charge[] = [];
 for await (const c of stripe.charges.list({ limit: 100 })) charges.push(c);
