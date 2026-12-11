@@ -179,7 +179,8 @@ comes inside that lead.
 **Cancellation.** `cancel()` in `reservation-service.ts`: authorization (owner or staff
 override), atomic conditional status update, Stripe refund if a payment record exists
 (`refund()` in `payment-service.ts`), credit reversal
-(`reverseReservationCredits()`), and finally emits `reservation.cancelled` — which the
+(`reverseReservationCredits()`: the hours go back to the lots they came from with those lots'
+expiry, and the part already lapsed is not returned), and finally emits `reservation.cancelled` — which the
 waitlist listener uses to promote the next person (workflow 2).
 
 **Staff resolution.** Unresolved reservations (past end with cash owed)
@@ -489,8 +490,11 @@ when the member signs up.
    - finds the **contribution line** on the invoice (`findContributionLine()` — carefully
      excludes the fee-coverage line and prorations; read its doc comment before touching);
    - allocates credits via `allocateCreditsFromInvoice()` → `credit-service.ts`
-     `allocateMonthlyCredits()` (practice credits) and `allocateEquipmentCredits()` — **idempotent
-     by invoice id**, so webhook re-delivery can't double-grant;
+     `allocateMonthlyCredits()` (practice hours) and `allocateEquipmentCredits()` — **idempotent
+     by invoice id**, so webhook re-delivery can't double-grant. The hours are a lot of
+     `origin: subscription` that lapses where the contribution line's period ends, so last
+     period's unused hours lapse as the new grant lands. A second allocation for the same period
+     tops up to the plan rather than adding to it, and hours from other origins are untouched;
    - snapshots the subscription state onto the `user.subscription` JSON column
      (`hoursPerReset`, `creditsResetAt`, `coveringFees`, `cancelAtPeriodEnd`).
 3. **Changes:** `updateAmount` / `resumeSubscription` forms in `membership.remote.ts` call
@@ -503,8 +507,8 @@ when the member signs up.
    rest of the page standing. The page's community figures come from `getCommunityStats()` in
    `finance/community-stats.ts`, cached in KV for 24 hours.
 4. **Cancellation lands:** `customer.subscription.deleted` → `handleSubscriptionDeleted()`
-   — zeroes both credit balances, cancels the member's recurring series, and clears
-   `user.subscription`.
+   — lapses the member's subscription hours at once (hours from other origins stay), zeroes
+   equipment credits, cancels the member's recurring series, and clears `user.subscription`.
 
 Note: "is this member sustaining?" is answered by `user.subscription != null` (see
 `isSustainingMember` in `subscription-service.ts`), not by the `sustaining` role.
@@ -513,7 +517,9 @@ Note: "is this member sustaining?" is answered by `user.subscription != null` (s
 authorities. A holder of `credit.adjust` (admin only) adds or deducts any amount, written as
 `admin_adjustment`. A holder of `credit.comp` alone (staff) may only add, up to
 `creditCompCeiling` in `src/lib/config.ts` per adjustment: 4 credits (2 hours), and no
-equipment credits. A comp is written as `staff_comp`, so the ledger shows it apart. A refused
+equipment credits. A comp is written as `staff_comp`, so the ledger shows it apart. Free hours
+a staffer adds are subscription hours, lapsing at the member's current period end, so a member
+with no subscription is refused on the amount field. A refused
 amount comes back as a field issue on `amount`, not a 403. Not `credit.adjust` for staff,
 because deductions and unbounded additions stay an admin act. Not a per-period cap, because
 every comp is in the ledger with its source and reason, which the treasurer reads (#579).

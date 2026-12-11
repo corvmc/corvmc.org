@@ -63,7 +63,10 @@ vi.mock('#lib/server/reservation/config.js', async (importOriginal) => ({
 	getReservationConfig: vi.fn(async () => ({ hourlyRateCents: 1500 }))
 }));
 
-vi.mock('#lib/server/finance/credit-service.js', () => ({ getBalance: vi.fn(async () => 0) }));
+vi.mock('#lib/server/finance/credit-service.js', () => ({
+	getBalance: vi.fn(async () => 0),
+	getHourLots: vi.fn(async () => ({ lots: [], now: Date.now() }))
+}));
 
 vi.mock('#lib/server/feature-flags.js', () => ({ requireFeature: vi.fn(async () => undefined) }));
 

@@ -43,10 +43,18 @@ export const transactionSources = [
 	'cancelled',
 	'admin_adjustment',
 	'staff_comp',
-	'reservation'
+	'reservation',
+	'volunteering',
+	'gift',
+	'expired',
+	'opening_balance'
 ] as const;
 
 export type TransactionSource = (typeof transactionSources)[number];
+
+/** Where practice hours came from; null on equipment rows and on rows older than the model. */
+export const creditOrigins = ['subscription', 'volunteering', 'gift'] as const;
+export type CreditOrigin = (typeof creditOrigins)[number];
 
 export interface SubscriptionInfo {
 	id: string;
@@ -115,11 +123,18 @@ export const creditTransaction = sqliteTable(
 		metadata: text('metadata', { mode: 'json' }),
 		createdAt: integer('created_at', { mode: 'timestamp' })
 			.notNull()
-			.default(sql`(unixepoch())`)
+			.default(sql`(unixepoch())`),
+		/** Free-hours rows that add hours: where they came from. `source` stays the event. */
+		origin: text('origin', { enum: creditOrigins }),
+		/** Free-hours rows that add hours: when they lapse. Null = never. */
+		expiresAt: integer('expires_at', { mode: 'timestamp' }),
+		/** Free-hours spend rows: the session start, which picks the hours that may pay for it. */
+		appliesAt: integer('applies_at', { mode: 'timestamp' })
 	},
 	(t) => [
 		index('credit_transaction_user_idx').on(t.userId),
-		index('credit_transaction_user_type_idx').on(t.userId, t.creditType)
+		index('credit_transaction_user_type_idx').on(t.userId, t.creditType),
+		index('credit_transaction_expires_idx').on(t.expiresAt)
 	]
 );
 

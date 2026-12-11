@@ -39,8 +39,9 @@ vi.mock('#lib/server/db/index.js', () => ({
 const mockCreditService = {
 	hasTransaction: vi.fn(),
 	getBalance: vi.fn(),
-	addCredits: vi.fn(),
-	deductCredits: vi.fn(),
+	getHourLots: vi.fn(),
+	spendHours: vi.fn(),
+	returnHours: vi.fn(),
 	getAllBalances: vi.fn()
 };
 vi.mock('#lib/server/finance/credit-service.js', () => mockCreditService);
@@ -119,9 +120,9 @@ describe('computeReservationCredit', () => {
 });
 
 // ---------------------------------------------------------------------------
-// reverseReservationCredits — reversal is capped at the current allocation so
-// confirm → monthly reset → cancel can't mint credits (see H3 in the revenue
-// audit). Query order per call: committed-units sum, then user subscription.
+// reverseReservationCredits hands the committed units to the lots they came from
+// (credit-service.spec.ts covers the lots; the real-SQLite spec covers the flow).
+// Query order per call: committed-units sum.
 // ---------------------------------------------------------------------------
 describe('reverseReservationCredits', () => {
 	beforeEach(() => {
@@ -130,58 +131,21 @@ describe('reverseReservationCredits', () => {
 		mockCreditService.hasTransaction.mockResolvedValue(false);
 	});
 
-	it('reverses the committed units when within the allocation', async () => {
-		dbQueryResults = [
-			[{ units: 4 }], // committed to the reservation
-			[{ subscription: { hoursPerReset: 10 } }] // current allocation (credits)
-		];
-		mockCreditService.getBalance.mockResolvedValue(6); // 10 allocated − 4 spent
+	it('returns the committed units against the reservation that spent them', async () => {
+		dbQueryResults = [[{ units: 4 }]];
 
 		await reverseReservationCredits('user-1', 'res-1');
 
-		expect(mockCreditService.addCredits).toHaveBeenCalledWith(
+		expect(mockCreditService.returnHours).toHaveBeenCalledWith(
 			'user-1',
-			'free_hours',
-			4,
-			'cancelled',
-			'res-1',
-			expect.any(String)
+			expect.objectContaining({
+				spendSource: 'reservation',
+				spendRef: 'res-1',
+				credits: 4,
+				source: 'cancelled',
+				sourceId: 'res-1'
+			})
 		);
-	});
-
-	it('adds nothing when the balance is already at the allocation (post-reset cancel)', async () => {
-		dbQueryResults = [[{ units: 4 }], [{ subscription: { hoursPerReset: 10 } }]];
-		// invoice.paid reset the wallet to the full allocation after the commit.
-		mockCreditService.getBalance.mockResolvedValue(10);
-
-		await reverseReservationCredits('user-1', 'res-1');
-
-		expect(mockCreditService.addCredits).not.toHaveBeenCalled();
-	});
-
-	it('clamps a partial reversal to the allocation ceiling', async () => {
-		dbQueryResults = [[{ units: 4 }], [{ subscription: { hoursPerReset: 10 } }]];
-		mockCreditService.getBalance.mockResolvedValue(8); // room for only 2
-
-		await reverseReservationCredits('user-1', 'res-1');
-
-		expect(mockCreditService.addCredits).toHaveBeenCalledWith(
-			'user-1',
-			'free_hours',
-			2,
-			'cancelled',
-			'res-1',
-			expect.any(String)
-		);
-	});
-
-	it('adds nothing for a member with no subscription', async () => {
-		dbQueryResults = [[{ units: 4 }], [{ subscription: null }]];
-		mockCreditService.getBalance.mockResolvedValue(0);
-
-		await reverseReservationCredits('user-1', 'res-1');
-
-		expect(mockCreditService.addCredits).not.toHaveBeenCalled();
 	});
 
 	it('is a no-op when the reversal was already recorded', async () => {
@@ -189,7 +153,7 @@ describe('reverseReservationCredits', () => {
 
 		await reverseReservationCredits('user-1', 'res-1');
 
-		expect(mockCreditService.addCredits).not.toHaveBeenCalled();
+		expect(mockCreditService.returnHours).not.toHaveBeenCalled();
 	});
 
 	it('is a no-op when nothing was committed', async () => {
@@ -197,14 +161,34 @@ describe('reverseReservationCredits', () => {
 
 		await reverseReservationCredits('user-1', 'res-1');
 
-		expect(mockCreditService.addCredits).not.toHaveBeenCalled();
+		expect(mockCreditService.returnHours).not.toHaveBeenCalled();
 	});
+});
+
+const DAY = 24 * 60 * 60_000;
+/** One subscription lot of `credits`, lapsing at the reset, read ten days before it. */
+const heldLots = (credits: number, expiresAt: Date | null = RESET_AT) => ({
+	lots:
+		credits > 0
+			? [
+					{
+						id: 1,
+						source: 'monthly_allocation',
+						sourceId: null,
+						origin: 'subscription',
+						expiresAt: expiresAt?.getTime() ?? null,
+						remaining: credits
+					}
+				]
+			: [],
+	now: RESET_AT.getTime() - 10 * DAY
 });
 
 // ---------------------------------------------------------------------------
 // commitReservationCredits — partial coverage must record creditsUsed too.
 // Query order: reservation row (cashDueCents null = uncommitted), then the
-// mocked balance; the UPDATE payload is captured via updateSetPayloads.
+// member's subscription; the lots are mocked and the UPDATE payload is
+// captured via updateSetPayloads.
 // ---------------------------------------------------------------------------
 describe('commitReservationCredits', () => {
 	beforeEach(() => {
@@ -214,8 +198,9 @@ describe('commitReservationCredits', () => {
 	});
 
 	it('records creditsUsed (hours) on a partially covered commit', async () => {
-		dbQueryResults = [[{ cashDueCents: null, startsAt: new Date(0) }], [subscribed]];
-		mockCreditService.getBalance.mockResolvedValue(2); // 2 credits = 1 hour
+		const startsAt = new Date(RESET_AT.getTime() - 5 * DAY);
+		dbQueryResults = [[{ cashDueCents: null, startsAt }], [subscribed]];
+		mockCreditService.getHourLots.mockResolvedValue(heldLots(2)); // 2 credits = 1 hour
 
 		const result = await commitReservationCredits({
 			userId: 'user-1',
@@ -232,11 +217,17 @@ describe('commitReservationCredits', () => {
 			alreadyCommitted: false
 		});
 		expect(updateSetPayloads[0]).toMatchObject({ cashDueCents: 1500, creditsUsed: 1 });
+		// The spend names the session it is for, so replay draws from hours live then.
+		expect(mockCreditService.spendHours).toHaveBeenCalledWith(
+			'user-1',
+			2,
+			expect.objectContaining({ source: 'reservation', sourceId: 'res-1', appliesAt: startsAt })
+		);
 	});
 
 	it('leaves creditsUsed null when no credits apply', async () => {
 		dbQueryResults = [[{ cashDueCents: null, startsAt: new Date(0) }], [subscribed]];
-		mockCreditService.getBalance.mockResolvedValue(0);
+		mockCreditService.getHourLots.mockResolvedValue(heldLots(0));
 
 		await commitReservationCredits({
 			userId: 'user-1',
@@ -246,19 +237,19 @@ describe('commitReservationCredits', () => {
 			hourlyRateCents: RATE
 		});
 
-		expect(mockCreditService.deductCredits).not.toHaveBeenCalled();
+		expect(mockCreditService.spendHours).not.toHaveBeenCalled();
 		expect(updateSetPayloads[0]).toMatchObject({ cashDueCents: 3000, creditsUsed: null });
 	});
 });
 
-// #2060: free hours pay only for a session that starts before the next reset,
+// #2060: free hours pay only for a session that starts before they expire,
 // so they never carry into the next allocation period.
-describe('free hours stop at the next reset', () => {
+describe('free hours stop where their lot does', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		dbQueryResults = [];
 		updateSetPayloads.length = 0;
-		mockCreditService.getBalance.mockResolvedValue(100);
+		mockCreditService.getHourLots.mockResolvedValue(heldLots(100));
 	});
 
 	it('reads the reset from the subscription, and none without one', () => {
@@ -287,22 +278,29 @@ describe('free hours stop at the next reset', () => {
 		});
 	}
 
-	it('commits credits for a session one minute before the reset', async () => {
+	it('commits credits for a session one minute before the lot lapses', async () => {
 		const r = await commitFor(new Date(RESET_AT.getTime() - MINUTE));
 		expect(r.remainingCents).toBe(0);
-		expect(mockCreditService.deductCredits).toHaveBeenCalledOnce();
+		expect(mockCreditService.spendHours).toHaveBeenCalledOnce();
 	});
 
-	it('commits none for a session exactly at the reset, leaving the full price owed', async () => {
+	it('commits none for a session exactly when it lapses, leaving the full price owed', async () => {
 		const r = await commitFor(RESET_AT);
 		expect(r).toMatchObject({ creditUnits: 0, remainingCents: 3000 });
-		expect(mockCreditService.deductCredits).not.toHaveBeenCalled();
+		expect(mockCreditService.spendHours).not.toHaveBeenCalled();
 		expect(updateSetPayloads[0]).toMatchObject({ cashDueCents: 3000, creditsUsed: null });
 	});
 
-	it('commits none for a member with no subscription, whatever the balance', async () => {
+	it('commits none for a member who holds no hours', async () => {
+		mockCreditService.getHourLots.mockResolvedValue(heldLots(0));
 		const r = await commitFor(new Date(0), { subscription: null });
 		expect(r.remainingCents).toBe(3000);
-		expect(mockCreditService.deductCredits).not.toHaveBeenCalled();
+		expect(mockCreditService.spendHours).not.toHaveBeenCalled();
+	});
+
+	it('pays a later session from hours that do not lapse, even with no subscription', async () => {
+		mockCreditService.getHourLots.mockResolvedValue(heldLots(100, null));
+		const r = await commitFor(new Date(RESET_AT.getTime() + 30 * DAY), { subscription: null });
+		expect(r.remainingCents).toBe(0);
 	});
 });

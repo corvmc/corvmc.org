@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 // The credit service has no db.transaction (D1 has none): it reads, writes with a
-// compare-and-swap UPDATE … RETURNING and the ledger row in one db.batch. Against a real
+// compare-and-swap UPDATE … RETURNING and the ledger rows in one db.batch. Against a real
 // SQLite, so the CAS predicate and the SET keys are the real ones; contention is
 // a write slipped in between the read and the CAS.
 
@@ -11,13 +11,20 @@ const { sqlite, testDb } = await vi.hoisted(async () => {
 });
 
 vi.mock('#lib/server/db/index.js', () => ({ db: testDb }));
+vi.mock('#lib/server/sentry.js', () => ({ captureException: vi.fn() }));
 
 const {
 	getBalance,
 	getAllBalances,
+	getHourLots,
 	addCredits,
 	deductCredits,
 	setBalance,
+	grantHours,
+	spendHours,
+	returnHours,
+	lapseSubscriptionHours,
+	sweepExpiredHours,
 	allocateMonthlyCredits,
 	allocateEquipmentCredits,
 	getUsageSinceLastAllocation,
@@ -25,14 +32,56 @@ const {
 	InsufficientCreditsError
 } = await import('./credit-service');
 
+/** Seconds. The clock is faked at NOW, and every hour row is dated at or before it. */
 const T0 = 1_750_000_000;
+const NOW = T0 + 1000;
+const HOUR = 3600;
+const DAY = 24 * HOUR;
+const at = (seconds: number) => new Date(seconds * 1000);
 
-function member(id: string, freeHours = 0, equipment = 0) {
+function member(id: string, equipment = 0, subscription: object | null = null) {
 	sqlite
 		.prepare(
-			`insert into user (id, name, email, credit_free_hours, credit_equipment) values (?, ?, ?, ?, ?)`
+			`insert into user (id, name, email, credit_equipment, subscription) values (?, ?, ?, ?, ?)`
 		)
-		.run(id, id, `${id}@example.com`, freeHours, equipment);
+		.run(
+			id,
+			id,
+			`${id}@example.com`,
+			equipment,
+			subscription ? JSON.stringify(subscription) : null
+		);
+}
+
+/** A lot the ledger holds: a positive row, and the cache moved with it as a write would. */
+function lot(opts: {
+	userId?: string;
+	credits: number;
+	origin?: string | null;
+	expiresAt?: number | null;
+	source?: string;
+	sourceId?: string | null;
+	createdAt?: number;
+}) {
+	const userId = opts.userId ?? 'user-1';
+	const info = sqlite
+		.prepare(
+			`insert into credit_transaction (user_id, credit_type, amount, balance_after, source, source_id, description, origin, expires_at, created_at)
+			 values (?, 'free_hours', ?, 0, ?, ?, 'seed', ?, ?, ?)`
+		)
+		.run(
+			userId,
+			opts.credits,
+			opts.source ?? 'monthly_allocation',
+			opts.sourceId ?? null,
+			opts.origin === undefined ? 'subscription' : opts.origin,
+			opts.expiresAt ?? null,
+			opts.createdAt ?? T0
+		);
+	sqlite
+		.prepare('update user set credit_free_hours = credit_free_hours + ? where id = ?')
+		.run(opts.credits, userId);
+	return Number(info.lastInsertRowid);
 }
 
 function ledgerRow(opts: {
@@ -58,7 +107,7 @@ function ledgerRow(opts: {
 		);
 }
 
-const balances = (id: string) =>
+const cache = (id: string) =>
 	sqlite
 		.prepare(
 			'select credit_free_hours as free, credit_equipment as equipment from user where id = ?'
@@ -68,17 +117,31 @@ const ledger = () =>
 	sqlite
 		.prepare(
 			`select user_id as userId, credit_type as creditType, amount, balance_after as balanceAfter,
-			        source, source_id as sourceId, description from credit_transaction order by id`
+			        source, source_id as sourceId, description, origin,
+			        expires_at as expiresAt, applies_at as appliesAt from credit_transaction order by id`
 		)
 		.all() as Record<string, unknown>[];
+const hourLedger = () => ledger().filter((r) => r.creditType === 'free_hours');
 
-/** Another writer moves the balance between this service's read and its CAS. */
+/** Another writer moves the equipment balance between this service's read and its CAS. */
 function contend(times: number, bump = 2) {
 	const update = testDb.update.bind(testDb);
 	let left = times;
 	return vi.spyOn(testDb, 'update').mockImplementation(((table: Parameters<typeof update>[0]) => {
 		if (left-- > 0) {
-			sqlite.prepare('update user set credit_free_hours = credit_free_hours + ?').run(bump);
+			sqlite.prepare('update user set credit_equipment = credit_equipment + ?').run(bump);
+		}
+		return update(table);
+	}) as typeof testDb.update);
+}
+
+/** Another writer appends a ledger row, leaving the cached balance exactly as it was. */
+function contendWithRow(times: number, amount = 0) {
+	const update = testDb.update.bind(testDb);
+	let left = times;
+	return vi.spyOn(testDb, 'update').mockImplementation(((table: Parameters<typeof update>[0]) => {
+		if (left-- > 0) {
+			ledgerRow({ amount, source: 'admin_adjustment', at: NOW - 5 });
 		}
 		return update(table);
 	}) as typeof testDb.update);
@@ -86,10 +149,16 @@ function contend(times: number, bump = 2) {
 
 beforeEach(() => {
 	vi.restoreAllMocks();
+	vi.useFakeTimers({ toFake: ['Date'] });
+	vi.setSystemTime(at(NOW));
 	sqlite.exec('delete from credit_transaction');
 	sqlite.exec('delete from user');
 	member('user-1');
-	member('user-2', 9, 9);
+	member('user-2', 9);
+});
+
+afterEach(() => {
+	vi.useRealTimers();
 });
 
 describe('getBalance / getAllBalances', () => {
@@ -99,40 +168,53 @@ describe('getBalance / getAllBalances', () => {
 		expect(await getAllBalances('missing')).toEqual({});
 	});
 
-	it('returns that member’s balances', async () => {
-		sqlite.exec(`update user set credit_free_hours = 3, credit_equipment = 10 where id = 'user-1'`);
+	it('reads free hours by replay and equipment credits from the column', async () => {
+		lot({ credits: 3, expiresAt: NOW + DAY });
+		sqlite.exec(`update user set credit_equipment = 10 where id = 'user-1'`);
 
 		expect(await getBalance('user-1', 'free_hours')).toBe(3);
 		expect(await getAllBalances('user-1')).toEqual({ free_hours: 3, equipment_credits: 10 });
 	});
+
+	it('leaves out hours past their expiry before any sweep has written them off', async () => {
+		lot({ credits: 3, expiresAt: NOW - 1 });
+		lot({ credits: 2, origin: 'gift', source: 'gift', expiresAt: null });
+
+		expect(await getBalance('user-1', 'free_hours')).toBe(2);
+		// The cache still holds the lapsed lot; nothing has written it off yet.
+		expect(cache('user-1')).toMatchObject({ free: 5 });
+	});
+
+	it('is exact to the second an expiry falls on', async () => {
+		lot({ credits: 3, expiresAt: NOW + 1 });
+		expect(await getBalance('user-1', 'free_hours')).toBe(3);
+
+		vi.setSystemTime(at(NOW + 1));
+		expect(await getBalance('user-1', 'free_hours')).toBe(0);
+	});
 });
 
-describe('addCredits', () => {
-	it('increases balance and creates a transaction', async () => {
-		sqlite.exec(`update user set credit_free_hours = 2 where id = 'user-1'`);
+describe('equipment credits', () => {
+	it('adds, with a transaction, on this member only', async () => {
+		sqlite.exec(`update user set credit_equipment = 2 where id = 'user-1'`);
 
-		const result = await addCredits(
-			'user-1',
-			'free_hours',
-			3,
-			'admin_adjustment',
-			undefined,
-			'Test add'
-		);
-
-		expect(result).toBe(5);
-		// The SET must land on the right column, and on this member only.
-		expect(balances('user-1')).toEqual({ free: 5, equipment: 0 });
-		expect(balances('user-2')).toEqual({ free: 9, equipment: 9 });
+		expect(
+			await addCredits('user-1', 'equipment_credits', 3, 'admin_adjustment', undefined, 'Test add')
+		).toBe(5);
+		expect(cache('user-1')).toMatchObject({ equipment: 5 });
+		expect(cache('user-2')).toMatchObject({ equipment: 9 });
 		expect(ledger()).toEqual([
 			{
 				userId: 'user-1',
-				creditType: 'free_hours',
+				creditType: 'equipment_credits',
 				amount: 3,
 				balanceAfter: 5,
 				source: 'admin_adjustment',
 				sourceId: null,
-				description: 'Test add'
+				description: 'Test add',
+				origin: null,
+				expiresAt: null,
+				appliesAt: null
 			}
 		]);
 	});
@@ -147,10 +229,10 @@ describe('addCredits', () => {
 	it('retries the CAS when the balance changes concurrently', async () => {
 		// Read sees 2, another writer makes it 4, the CAS misses; the retry reads 4
 		// and lands 4 + 3 = 7.
-		sqlite.exec(`update user set credit_free_hours = 2 where id = 'user-1'`);
+		sqlite.exec(`update user set credit_equipment = 2 where id = 'user-1'`);
 		contend(1);
 
-		expect(await addCredits('user-1', 'free_hours', 3, 'admin_adjustment')).toBe(7);
+		expect(await addCredits('user-1', 'equipment_credits', 3, 'admin_adjustment')).toBe(7);
 		// Exactly one ledger row — the failed attempt must not write a transaction.
 		expect(ledger()).toHaveLength(1);
 		expect(ledger()[0]).toMatchObject({ amount: 3, balanceAfter: 7 });
@@ -159,127 +241,213 @@ describe('addCredits', () => {
 	it('throws when contention persists past the retry limit', async () => {
 		contend(Infinity);
 
-		await expect(addCredits('user-1', 'free_hours', 1, 'admin_adjustment')).rejects.toThrow(
+		await expect(addCredits('user-1', 'equipment_credits', 1, 'admin_adjustment')).rejects.toThrow(
 			'due to contention'
 		);
 		expect(ledger()).toHaveLength(0);
 	});
 
-	it('throws when amount is not positive', async () => {
-		await expect(addCredits('user-1', 'free_hours', 0, 'admin_adjustment')).rejects.toThrow(
+	it('throws when amount is not positive, or the member is missing', async () => {
+		await expect(addCredits('user-1', 'equipment_credits', 0, 'admin_adjustment')).rejects.toThrow(
 			'Amount must be positive'
 		);
-		await expect(addCredits('user-1', 'free_hours', -1, 'admin_adjustment')).rejects.toThrow(
-			'Amount must be positive'
-		);
-	});
-
-	it('throws when user not found', async () => {
-		await expect(addCredits('missing', 'free_hours', 1, 'admin_adjustment')).rejects.toThrow(
+		await expect(addCredits('missing', 'equipment_credits', 1, 'admin_adjustment')).rejects.toThrow(
 			'User missing not found'
 		);
 	});
-});
 
-describe('deductCredits', () => {
-	it('decreases balance and creates a transaction', async () => {
-		sqlite.exec(`update user set credit_free_hours = 5 where id = 'user-1'`);
+	it('deducts, and throws InsufficientCreditsError writing nothing when short', async () => {
+		sqlite.exec(`update user set credit_equipment = 5 where id = 'user-1'`);
 
-		expect(await deductCredits('user-1', 'free_hours', 2, 'checkout', 'sess-123')).toBe(3);
-		expect(balances('user-1')).toEqual({ free: 3, equipment: 0 });
-		expect(balances('user-2')).toEqual({ free: 9, equipment: 9 });
-		expect(ledger()[0]).toMatchObject({
-			userId: 'user-1',
-			creditType: 'free_hours',
-			amount: -2,
-			balanceAfter: 3,
-			source: 'checkout',
-			sourceId: 'sess-123'
-		});
-	});
+		expect(await deductCredits('user-1', 'equipment_credits', 2, 'checkout', 'sess-123')).toBe(3);
+		expect(ledger()[0]).toMatchObject({ amount: -2, balanceAfter: 3, sourceId: 'sess-123' });
 
-	it('deducts the exact balance down to zero', async () => {
-		sqlite.exec(`update user set credit_free_hours = 2 where id = 'user-1'`);
-		expect(await deductCredits('user-1', 'free_hours', 2, 'checkout')).toBe(0);
-	});
-
-	it('throws InsufficientCreditsError when balance is too low, writing nothing', async () => {
-		sqlite.exec(`update user set credit_free_hours = 1 where id = 'user-1'`);
-
-		await expect(deductCredits('user-1', 'free_hours', 5, 'checkout')).rejects.toBeInstanceOf(
-			InsufficientCreditsError
-		);
-		expect(balances('user-1')).toEqual({ free: 1, equipment: 0 });
-		expect(ledger()).toHaveLength(0);
-	});
-
-	it('throws when amount is not positive', async () => {
-		await expect(deductCredits('user-1', 'free_hours', 0, 'admin_adjustment')).rejects.toThrow(
-			'Amount must be positive'
-		);
-	});
-});
-
-describe('setBalance', () => {
-	it('resets to exact value and records the delta', async () => {
-		sqlite.exec(`update user set credit_free_hours = 8 where id = 'user-1'`);
-
-		expect(await setBalance('user-1', 'free_hours', 5, 'monthly_allocation', 'sub-123')).toBe(5);
-		expect(ledger()[0]).toMatchObject({
-			amount: -3,
-			balanceAfter: 5,
-			source: 'monthly_allocation',
-			sourceId: 'sub-123'
-		});
-	});
-
-	it('retries the CAS, computing the delta against the re-read balance', async () => {
-		sqlite.exec(`update user set credit_free_hours = 8 where id = 'user-1'`);
-		contend(1, -2);
-
-		expect(await setBalance('user-1', 'free_hours', 5, 'monthly_allocation')).toBe(5);
+		await expect(
+			deductCredits('user-1', 'equipment_credits', 5, 'checkout')
+		).rejects.toBeInstanceOf(InsufficientCreditsError);
 		expect(ledger()).toHaveLength(1);
-		expect(ledger()[0]).toMatchObject({ amount: -1, balanceAfter: 5 });
 	});
 
-	it('throws for negative balance', async () => {
-		await expect(setBalance('user-1', 'free_hours', -1, 'admin_adjustment')).rejects.toThrow(
+	it('sets an exact value and records the delta', async () => {
+		sqlite.exec(`update user set credit_equipment = 8 where id = 'user-1'`);
+
+		expect(await setBalance('user-1', 'equipment_credits', 5, 'monthly_allocation', 'sub-1')).toBe(
+			5
+		);
+		expect(ledger()[0]).toMatchObject({ amount: -3, balanceAfter: 5, sourceId: 'sub-1' });
+		await expect(setBalance('user-1', 'equipment_credits', -1, 'admin_adjustment')).rejects.toThrow(
 			'Balance cannot be negative'
 		);
 	});
 
-	it('throws when user not found', async () => {
-		await expect(setBalance('missing', 'free_hours', 5, 'admin_adjustment')).rejects.toThrow(
-			'User missing not found'
-		);
+	it('is not reachable for free hours: the type refuses it', () => {
+		// A free-hours write states an origin and an expiry, so it cannot go through
+		// the equipment functions. This line failing to compile is the guard.
+		const wrongType = () =>
+			// @ts-expect-error free hours go through grantHours and spendHours
+			addCredits('user-1', 'free_hours', 1, 'admin_adjustment');
+		expect(wrongType).toBeTypeOf('function');
 	});
 });
 
-describe('ledger atomicity', () => {
-	// Class: a balance write and its ledger row that can land apart. Every
-	// mutator must roll the balance back when the ledger insert fails.
-	const mutators = {
-		addCredits: () => addCredits('user-1', 'free_hours', 3, 'admin_adjustment'),
-		deductCredits: () => deductCredits('user-1', 'free_hours', 3, 'admin_adjustment'),
-		setBalance: () => setBalance('user-1', 'free_hours', 8, 'admin_adjustment')
-	};
+describe('grantHours and spendHours', () => {
+	it('records the origin and expiry a grant arrives with, and the balance after it', async () => {
+		const expires = NOW + 10 * DAY;
+		expect(
+			await grantHours(
+				'user-1',
+				4,
+				{ origin: 'gift', expiresAt: at(expires) },
+				{ source: 'gift', description: 'Thanks' }
+			)
+		).toBe(4);
 
-	it.each(Object.entries(mutators))(
-		'%s leaves the balance alone when the ledger insert fails',
-		async (_name, run) => {
-			sqlite.exec(`update user set credit_free_hours = 5 where id = 'user-1'`);
-			sqlite.exec(`create trigger ledger_fails before insert on credit_transaction
-				begin select raise(abort, 'ledger down'); end`);
+		expect(hourLedger()).toEqual([
+			expect.objectContaining({
+				amount: 4,
+				balanceAfter: 4,
+				source: 'gift',
+				origin: 'gift',
+				expiresAt: expires,
+				description: 'Thanks'
+			})
+		]);
+		expect(cache('user-1')).toMatchObject({ free: 4 });
+	});
 
-			try {
-				await expect(run()).rejects.toThrow();
-				expect(balances('user-1')).toMatchObject({ free: 5 });
-				expect(ledger()).toHaveLength(0);
-			} finally {
-				sqlite.exec('drop trigger ledger_fails');
-			}
+	it('spends the soonest-expiring hours first, so hours that never expire are kept', async () => {
+		lot({ credits: 4, origin: 'gift', source: 'gift', expiresAt: null });
+		const sub = lot({ credits: 4, expiresAt: NOW + 5 * DAY });
+
+		await spendHours('user-1', 3, { source: 'checkout', sourceId: 'c1', description: 'x' });
+
+		const { lots } = await getHourLots('user-1');
+		expect(lots.find((l) => l.id === sub)?.remaining).toBe(1);
+		// After the subscription lot lapses, the gift hours are all of it, untouched.
+		vi.setSystemTime(at(NOW + 6 * DAY));
+		expect(await getBalance('user-1', 'free_hours')).toBe(4);
+	});
+
+	it('pays a later session only from hours still live when it starts', async () => {
+		const sub = lot({ credits: 4, expiresAt: NOW + 5 * DAY });
+		lot({ credits: 4, origin: 'gift', source: 'gift', expiresAt: null });
+
+		await spendHours('user-1', 2, {
+			source: 'reservation',
+			sourceId: 'res-1',
+			description: 'x',
+			appliesAt: at(NOW + 8 * DAY)
+		});
+
+		const { lots } = await getHourLots('user-1');
+		expect(lots.find((l) => l.id === sub)?.remaining).toBe(4);
+		expect(hourLedger().at(-1)).toMatchObject({ amount: -2, appliesAt: NOW + 8 * DAY });
+	});
+
+	it('refuses a later session more than the hours live then, writing nothing', async () => {
+		lot({ credits: 4, expiresAt: NOW + 5 * DAY });
+		lot({ credits: 1, origin: 'gift', source: 'gift', expiresAt: null });
+		const before = ledger().length;
+
+		await expect(
+			spendHours('user-1', 2, {
+				source: 'reservation',
+				sourceId: 'res-1',
+				description: 'x',
+				appliesAt: at(NOW + 8 * DAY)
+			})
+		).rejects.toBeInstanceOf(InsufficientCreditsError);
+		expect(ledger()).toHaveLength(before);
+		expect(cache('user-1')).toMatchObject({ free: 5 });
+	});
+
+	it('writes off a lapsed lot in the same batch, so the cache equals the replay', async () => {
+		const lapsed = lot({ credits: 3, expiresAt: NOW - 100 });
+		lot({ credits: 5, origin: 'gift', source: 'gift', expiresAt: null });
+
+		expect(await spendHours('user-1', 2, { source: 'checkout', description: 'x' })).toBe(3);
+
+		expect(hourLedger().slice(2)).toEqual([
+			expect.objectContaining({
+				amount: -3,
+				balanceAfter: 5,
+				source: 'expired',
+				sourceId: String(lapsed)
+			}),
+			expect.objectContaining({ amount: -2, balanceAfter: 3, source: 'checkout' })
+		]);
+		expect(cache('user-1')).toMatchObject({ free: 3 });
+		expect(await getBalance('user-1', 'free_hours')).toBe(3);
+	});
+
+	it('leaves the balance and the ledger alone when a row cannot be written', async () => {
+		lot({ credits: 5, expiresAt: NOW + DAY });
+		const before = ledger().length;
+		sqlite.exec(`create trigger ledger_fails before insert on credit_transaction
+			begin select raise(abort, 'ledger down'); end`);
+
+		try {
+			await expect(
+				spendHours('user-1', 2, { source: 'checkout', description: 'x' })
+			).rejects.toThrow();
+			expect(cache('user-1')).toMatchObject({ free: 5 });
+			expect(ledger()).toHaveLength(before);
+		} finally {
+			sqlite.exec('drop trigger ledger_fails');
 		}
-	);
+	});
+
+	it('writes once when the cache moved under it, and leaves the cache at the replay', async () => {
+		lot({ credits: 6, expiresAt: NOW + DAY });
+		const bump = vi.spyOn(testDb, 'update');
+		let injected = false;
+		bump.mockImplementation(((table: Parameters<typeof testDb.update>[0]) => {
+			if (!injected) {
+				injected = true;
+				sqlite.exec(`update user set credit_free_hours = credit_free_hours + 1`);
+			}
+			return Object.getPrototypeOf(testDb).update.call(testDb, table);
+		}) as typeof testDb.update);
+
+		expect(await spendHours('user-1', 2, { source: 'checkout', description: 'x' })).toBe(4);
+		expect(hourLedger().filter((r) => r.source === 'checkout')).toHaveLength(1);
+		expect(cache('user-1')).toMatchObject({ free: 4 });
+	});
+
+	it('plans again from the ledger when a row landed and the cache did not change', async () => {
+		// Another writer spent 5 of 6 and the cache was put back, as a spend and an
+		// equal grant would leave it. A write planned from the old rows would overdraw.
+		lot({ credits: 6, expiresAt: NOW + DAY });
+		contendWithRow(1, -5);
+
+		await expect(
+			spendHours('user-1', 2, { source: 'checkout', description: 'x' })
+		).rejects.toBeInstanceOf(InsufficientCreditsError);
+		expect(hourLedger().filter((r) => r.source === 'checkout')).toHaveLength(0);
+	});
+
+	it('throws when contention persists past the retry limit', async () => {
+		lot({ credits: 6, expiresAt: NOW + DAY });
+		contendWithRow(Infinity);
+
+		await expect(spendHours('user-1', 1, { source: 'checkout', description: 'x' })).rejects.toThrow(
+			'due to contention'
+		);
+	});
+
+	it('refuses a missing member and a non-positive amount', async () => {
+		await expect(
+			spendHours('missing', 1, { source: 'checkout', description: 'x' })
+		).rejects.toThrow('User missing not found');
+		await expect(
+			grantHours(
+				'user-1',
+				0,
+				{ origin: 'gift', expiresAt: null },
+				{ source: 'gift', description: '' }
+			)
+		).rejects.toThrow('Amount must be positive');
+	});
 });
 
 describe('hasTransaction', () => {
@@ -293,51 +461,210 @@ describe('hasTransaction', () => {
 	});
 });
 
-describe('allocateMonthlyCredits', () => {
-	it('sets the free_hours balance', async () => {
-		sqlite.exec(`update user set credit_free_hours = 3 where id = 'user-1'`);
+describe('renewal', () => {
+	const END = NOW + 30 * DAY;
 
-		expect(await allocateMonthlyCredits('user-1', 5, 'inv_abc')).toBe(5);
-		expect(ledger()[0]).toMatchObject({
-			creditType: 'free_hours',
-			source: 'monthly_allocation',
-			sourceId: 'inv_abc'
-		});
+	it('grants the plan as subscription hours that lapse at the period end', async () => {
+		expect(await allocateMonthlyCredits('user-1', 8, 'inv_1', at(END))).toBe(8);
+		expect(hourLedger()).toEqual([
+			expect.objectContaining({
+				amount: 8,
+				source: 'monthly_allocation',
+				sourceId: 'inv_1',
+				origin: 'subscription',
+				expiresAt: END
+			})
+		]);
 	});
 
-	it('skips allocation when the invoice was already processed', async () => {
-		await allocateMonthlyCredits('user-1', 5, 'inv_dup');
-		sqlite.exec(`update user set credit_free_hours = 2 where id = 'user-1'`);
+	it('stacks onto gift and volunteer hours instead of replacing them', async () => {
+		lot({ credits: 3, origin: 'gift', source: 'gift', expiresAt: null });
+		lot({ credits: 2, origin: 'volunteering', source: 'volunteering', expiresAt: null });
 
-		expect(await allocateMonthlyCredits('user-1', 5, 'inv_dup')).toBe(2);
-		expect(ledger()).toHaveLength(1);
+		expect(await allocateMonthlyCredits('user-1', 8, 'inv_1', at(END))).toBe(13);
+	});
+
+	it('lets last period’s hours lapse as the new grant lands, as the old reset did', async () => {
+		const old = lot({ credits: 5, expiresAt: NOW - 60 });
+
+		expect(await allocateMonthlyCredits('user-1', 8, 'inv_1', at(END))).toBe(8);
+		expect(hourLedger().slice(1)).toEqual([
+			expect.objectContaining({ amount: -5, source: 'expired', sourceId: String(old) }),
+			expect.objectContaining({ amount: 8, source: 'monthly_allocation' })
+		]);
+	});
+
+	it('tops up a second allocation for the same period instead of doubling it', async () => {
+		await allocateMonthlyCredits('user-1', 8, 'inv_1', at(END));
+		await spendHours('user-1', 3, { source: 'checkout', description: 'x' });
+
+		// A contribution change re-allocates mid-period: 10 hours for the same period.
+		expect(await allocateMonthlyCredits('user-1', 10, 'inv_2', at(END))).toBe(10);
+		expect(hourLedger().at(-1)).toMatchObject({ amount: 5, sourceId: 'inv_2' });
+	});
+
+	it('records a zero grant when the member already holds the plan, so a redelivery is skipped', async () => {
+		await allocateMonthlyCredits('user-1', 8, 'inv_1', at(END));
+		expect(await allocateMonthlyCredits('user-1', 8, 'inv_2', at(END))).toBe(8);
+		expect(hourLedger().at(-1)).toMatchObject({ amount: 0, sourceId: 'inv_2' });
+	});
+
+	it('skips an invoice already processed', async () => {
+		await allocateMonthlyCredits('user-1', 5, 'inv_dup', at(END));
+		await spendHours('user-1', 2, { source: 'checkout', description: 'x' });
+
+		expect(await allocateMonthlyCredits('user-1', 5, 'inv_dup', at(END))).toBe(3);
+		expect(hourLedger()).toHaveLength(2);
+	});
+
+	it('adds equipment credits, once per invoice, and not on account of a free-hours row', async () => {
+		await allocateMonthlyCredits('user-1', 4, 'inv_both', at(END));
+
+		expect(await allocateEquipmentCredits('user-1', 50, 'inv_both')).toBe(50);
+		expect(await allocateEquipmentCredits('user-1', 50, 'inv_both')).toBe(50);
+		expect(ledger().filter((r) => r.creditType === 'equipment_credits')).toHaveLength(1);
 	});
 });
 
-describe('allocateEquipmentCredits', () => {
-	it('adds equipment credits', async () => {
-		sqlite.exec(`update user set credit_equipment = 100 where id = 'user-1'`);
+describe('cancellation', () => {
+	it('lapses subscription hours at once and leaves gift and volunteer hours', async () => {
+		lot({ credits: 6, expiresAt: NOW + 10 * DAY });
+		lot({ credits: 3, origin: 'gift', source: 'gift', expiresAt: null });
+		lot({ credits: 2, origin: 'volunteering', source: 'volunteering', expiresAt: null });
 
-		expect(await allocateEquipmentCredits('user-1', 50, 'sub-xyz')).toBe(150);
-		expect(ledger()[0]).toMatchObject({
-			creditType: 'equipment_credits',
-			source: 'monthly_allocation',
-			sourceId: 'sub-xyz'
+		expect(await lapseSubscriptionHours('user-1', 'Subscription cancelled')).toBe(5);
+		expect(await getBalance('user-1', 'free_hours')).toBe(5);
+		expect(cache('user-1')).toMatchObject({ free: 5 });
+	});
+
+	it('writes nothing for a member with no subscription hours, and is safe to repeat', async () => {
+		lot({ credits: 3, origin: 'gift', source: 'gift', expiresAt: null });
+		lot({ credits: 6, expiresAt: NOW + DAY });
+		await lapseSubscriptionHours('user-1', 'first');
+		const written = ledger().length;
+
+		await lapseSubscriptionHours('user-1', 'again');
+		expect(ledger()).toHaveLength(written);
+	});
+});
+
+describe('refunds', () => {
+	const END = NOW + 10 * DAY;
+
+	it('returns hours to the lots they came from, copying origin and expiry', async () => {
+		lot({ credits: 2, expiresAt: END });
+		lot({ credits: 4, origin: 'gift', source: 'gift', expiresAt: null });
+		await spendHours('user-1', 4, { source: 'reservation', sourceId: 'res-1', description: 'x' });
+
+		await returnHours('user-1', {
+			spendSource: 'reservation',
+			spendRef: 'res-1',
+			credits: 4,
+			source: 'cancelled',
+			sourceId: 'res-1',
+			describe: (n) => `Reversed ${n}`
 		});
+
+		const returned = hourLedger().filter((r) => r.source === 'cancelled');
+		expect(returned).toEqual([
+			expect.objectContaining({ amount: 2, origin: 'subscription', expiresAt: END }),
+			expect.objectContaining({ amount: 2, origin: 'gift', expiresAt: null })
+		]);
+		expect(await getBalance('user-1', 'free_hours')).toBe(6);
 	});
 
-	it('skips a redelivered invoice instead of double-granting', async () => {
-		await allocateEquipmentCredits('user-1', 50, 'inv_dup');
+	it('does not return the part that has already lapsed, and says so', async () => {
+		lot({ credits: 2, expiresAt: END });
+		lot({ credits: 4, origin: 'gift', source: 'gift', expiresAt: null });
+		await spendHours('user-1', 4, { source: 'reservation', sourceId: 'res-1', description: 'x' });
 
-		expect(await allocateEquipmentCredits('user-1', 50, 'inv_dup')).toBe(50);
-		expect(ledger()).toHaveLength(1);
+		vi.setSystemTime(at(END + 1));
+		await returnHours('user-1', {
+			spendSource: 'reservation',
+			spendRef: 'res-1',
+			credits: 4,
+			source: 'cancelled',
+			sourceId: 'res-1',
+			describe: (n) => `Reversed ${n}`
+		});
+
+		const returned = hourLedger().filter((r) => r.source === 'cancelled');
+		expect(returned).toEqual([
+			expect.objectContaining({
+				amount: 2,
+				origin: 'gift',
+				description: 'Reversed 2 (2 past expiry, not returned)'
+			})
+		]);
+		expect(await getBalance('user-1', 'free_hours')).toBe(4);
 	});
 
-	it('is not fooled by a free-hours row for the same invoice', async () => {
-		// The guard is per credit type: one invoice allocates both.
-		await allocateMonthlyCredits('user-1', 4, 'inv_both');
+	it('still leaves a row when everything had lapsed, so a retry is a no-op', async () => {
+		lot({ credits: 2, expiresAt: END });
+		await spendHours('user-1', 2, { source: 'reservation', sourceId: 'res-1', description: 'x' });
+		vi.setSystemTime(at(END + 1));
+		const refund = () =>
+			returnHours('user-1', {
+				spendSource: 'reservation',
+				spendRef: 'res-1',
+				credits: 2,
+				source: 'cancelled',
+				sourceId: 'res-1',
+				describe: (n) => `Reversed ${n}`
+			});
 
-		expect(await allocateEquipmentCredits('user-1', 50, 'inv_both')).toBe(50);
+		expect(await refund()).toBe(0);
+		const rows = hourLedger().filter((r) => r.source === 'cancelled');
+		expect(rows).toEqual([expect.objectContaining({ amount: 0 })]);
+
+		await refund();
+		expect(hourLedger().filter((r) => r.source === 'cancelled')).toHaveLength(1);
+	});
+
+	it('returns a spend from before the opening row as subscription hours to the period end', async () => {
+		member('user-3', 0, { creditsResetAt: at(END).toISOString() });
+		await returnHours('user-3', {
+			spendSource: 'reservation',
+			spendRef: 'res-old',
+			credits: 3,
+			source: 'cancelled',
+			sourceId: 'res-old',
+			describe: (n) => `Reversed ${n}`
+		});
+
+		expect(hourLedger()).toEqual([
+			expect.objectContaining({ amount: 3, origin: 'subscription', expiresAt: END })
+		]);
+	});
+
+	it('returns a spend from before the opening row to nobody who has no subscription', async () => {
+		await returnHours('user-1', {
+			spendSource: 'reservation',
+			spendRef: 'res-old',
+			credits: 3,
+			source: 'cancelled',
+			sourceId: 'res-old',
+			describe: (n) => `Reversed ${n}`
+		});
+
+		expect(await getBalance('user-1', 'free_hours')).toBe(0);
+		expect(hourLedger()).toEqual([expect.objectContaining({ amount: 0 })]);
+	});
+});
+
+describe('the opening row', () => {
+	it('starts replay at its balance and ignores the rows before it', async () => {
+		lot({ credits: 50, expiresAt: null });
+		sqlite
+			.prepare(
+				`insert into credit_transaction (user_id, credit_type, amount, balance_after, source, description, origin, expires_at, created_at)
+				 values ('user-1', 'free_hours', 0, 4, 'opening_balance', 'Opening balance', 'subscription', ?, ?)`
+			)
+			.run(NOW + DAY, T0 + 1);
+		sqlite.exec(`update user set credit_free_hours = 4 where id = 'user-1'`);
+
+		expect(await getBalance('user-1', 'free_hours')).toBe(4);
+		expect(await spendHours('user-1', 1, { source: 'checkout', description: 'x' })).toBe(3);
 	});
 });
 
@@ -351,7 +678,7 @@ describe('getUsageSinceLastAllocation', () => {
 		ledgerRow({ amount: 10, source: 'monthly_allocation', at: T0 });
 		ledgerRow({ amount: -7, source: 'checkout', at: T0 + 10 });
 		ledgerRow({ amount: 10, source: 'monthly_allocation', at: T0 + 100 });
-		ledgerRow({ amount: -3, source: 'checkout', at: T0 + 110 });
+		ledgerRow({ amount: -3, source: 'reservation', at: T0 + 110 });
 		ledgerRow({ amount: -1, source: 'checkout', at: T0 + 120 });
 		// Neither another member's spend nor another credit type counts.
 		ledgerRow({ userId: 'user-2', amount: -5, source: 'checkout', at: T0 + 130 });
@@ -360,11 +687,63 @@ describe('getUsageSinceLastAllocation', () => {
 		expect(await getUsageSinceLastAllocation('user-1', 'free_hours')).toBe(4);
 	});
 
-	it('clamps to zero when reversals outweigh deductions', async () => {
+	it('counts a refund against use, and clamps to zero', async () => {
 		ledgerRow({ amount: 10, source: 'monthly_allocation', at: T0 });
-		ledgerRow({ amount: -1, source: 'checkout', at: T0 + 10 });
-		ledgerRow({ amount: 3, source: 'admin_adjustment', at: T0 + 20 });
+		ledgerRow({ amount: -3, source: 'reservation', at: T0 + 10 });
+		ledgerRow({ amount: 2, source: 'cancelled', at: T0 + 20 });
+		expect(await getUsageSinceLastAllocation('user-1', 'free_hours')).toBe(1);
 
+		ledgerRow({ amount: 5, source: 'cancelled', at: T0 + 30 });
 		expect(await getUsageSinceLastAllocation('user-1', 'free_hours')).toBe(0);
+	});
+
+	it('does not read a gift, a volunteer grant or an expiry as use', async () => {
+		ledgerRow({ amount: 10, source: 'monthly_allocation', at: T0 });
+		ledgerRow({ amount: -2, source: 'reservation', at: T0 + 10 });
+		ledgerRow({ amount: 4, source: 'gift', at: T0 + 20 });
+		ledgerRow({ amount: 2, source: 'volunteering', at: T0 + 30 });
+		ledgerRow({ amount: -6, source: 'expired', at: T0 + 40 });
+		ledgerRow({ amount: -1, source: 'admin_adjustment', at: T0 + 50 });
+
+		expect(await getUsageSinceLastAllocation('user-1', 'free_hours')).toBe(2);
+	});
+});
+
+describe('sweepExpiredHours', () => {
+	it('writes off lapsed lots for members nobody has written to, once', async () => {
+		const lapsed = lot({ credits: 4, expiresAt: NOW - 3 * DAY });
+		lot({ userId: 'user-2', credits: 2, expiresAt: NOW + DAY });
+
+		expect(await sweepExpiredHours(at(NOW))).toEqual({ checked: 1, settled: 1, drifted: 0 });
+		expect(hourLedger()).toContainEqual(
+			expect.objectContaining({ amount: -4, source: 'expired', sourceId: String(lapsed) })
+		);
+		expect(cache('user-1')).toMatchObject({ free: 0 });
+		expect(cache('user-2')).toMatchObject({ free: 2 });
+
+		expect(await sweepExpiredHours(at(NOW))).toEqual({ checked: 0, settled: 0, drifted: 0 });
+	});
+
+	it('leaves a lot that lapsed before the lookback to the next write', async () => {
+		lot({ credits: 4, expiresAt: NOW - 60 * DAY });
+
+		expect(await sweepExpiredHours(at(NOW))).toMatchObject({ checked: 0 });
+		expect(await getBalance('user-1', 'free_hours')).toBe(0);
+	});
+
+	it('reports a cache that disagrees with the replay', async () => {
+		lot({ credits: 4, expiresAt: NOW - DAY });
+		sqlite.exec(`update user set credit_free_hours = 9 where id = 'user-1'`);
+
+		expect(await sweepExpiredHours(at(NOW))).toEqual({ checked: 1, settled: 1, drifted: 1 });
+		expect(cache('user-1')).toMatchObject({ free: 0 });
+	});
+
+	it('never settles more than the cap in one run', async () => {
+		for (const id of ['a', 'b', 'c']) {
+			member(id);
+			lot({ userId: id, credits: 1, expiresAt: NOW - DAY });
+		}
+		expect(await sweepExpiredHours(at(NOW), 2)).toMatchObject({ checked: 2, settled: 2 });
 	});
 });

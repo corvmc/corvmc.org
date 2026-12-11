@@ -1017,7 +1017,11 @@ export const creditSourceLabels: Record<string, string> = {
 	cancelled: 'Cancelled',
 	admin_adjustment: 'Admin adjustment',
 	staff_comp: 'Staff comp',
-	reservation: 'Reservation'
+	reservation: 'Reservation',
+	volunteering: 'Volunteering',
+	gift: 'Gift',
+	expired: 'Expired',
+	opening_balance: 'Opening balance'
 };
 
 // ---------------------------------------------------------------------------

@@ -349,7 +349,9 @@ which suits bookings, where the future slots must be held.
 backdating-and-correction stories. That each vertical grew its own is a point _for_ the
 taxonomy.
 
-**Derived balances, never stored counters.** Project burn is a `sum()` across these.
+**Derived balances, never stored counters.** Project burn is a `sum()` across these. A member's
+free hours are the same: the `credit_transaction` rows replayed into lots, each with the origin
+and expiry it arrived with, and `user.credit_free_hours` is only a cache of that replay (#3512).
 `getProjectBurn` in `project-service.ts` reads cash spend (contractor engagements on the
 project's work orders, purchase orders when placed, acquisitions, a show's expenses and guarantee
 top-ups) and contributed value apart. Volunteer time carries two valuations that are never

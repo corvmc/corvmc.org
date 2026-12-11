@@ -45,6 +45,9 @@ import {
 	getUsageSinceLastAllocation,
 	addCredits,
 	deductCredits,
+	grantHours,
+	spendHours,
+	currentPeriodEnd,
 	listTransactions,
 	InsufficientCreditsError
 } from '#lib/server/finance/credit-service.js';
@@ -471,38 +474,44 @@ export const adjustCredits = form(
 			invalid(issue.amount('Enter hours in half-hour steps.'));
 		}
 
+		// Staff-added free hours lapse with the member's current period, as the monthly
+		// grant does, so a member with no subscription has nothing to add them to.
+		const periodEnd = type === 'free_hours' ? await currentPeriodEnd(userId) : null;
+		if (type === 'free_hours' && amount > 0 && !periodEnd) {
+			invalid(issue.amount('This member has no active subscription for hours to belong to.'));
+		}
+
+		const add = (source: 'staff_comp' | 'admin_adjustment') =>
+			type === 'free_hours'
+				? grantHours(
+						userId,
+						amount,
+						{ origin: 'subscription', expiresAt: periodEnd },
+						{ source, description }
+					)
+				: addCredits(userId, type, amount, source, undefined, description);
+
 		let balanceAfter: number;
 		if (!unbounded) {
 			const ceiling = creditCompCeiling[type];
 			if (amount < 0 || amount > ceiling) invalid(issue.amount(compRefusal(type, ceiling)));
-			balanceAfter = await addCredits(userId, type, amount, 'staff_comp', undefined, description);
+			balanceAfter = await add('staff_comp');
 		} else if (amount > 0) {
-			balanceAfter = await addCredits(
-				userId,
-				type,
-				amount,
-				'admin_adjustment',
-				undefined,
-				description
-			);
+			balanceAfter = await add('admin_adjustment');
 		} else {
 			const units = Math.abs(amount);
 
 			// Checked before deducting so the staffer gets the balance under the
-			// field. deductCredits still guards the write — this read only exists to
+			// field. The write still guards itself — this read only exists to
 			// produce a better message than "the request failed".
 			const available = await getBalance(userId, type);
 			if (units > available) invalid(issue.amount(overdrawn(type, available, units)));
 
 			try {
-				balanceAfter = await deductCredits(
-					userId,
-					type,
-					units,
-					'admin_adjustment',
-					undefined,
-					description
-				);
+				balanceAfter =
+					type === 'free_hours'
+						? await spendHours(userId, units, { source: 'admin_adjustment', description })
+						: await deductCredits(userId, type, units, 'admin_adjustment', undefined, description);
 			} catch (e) {
 				// Someone spent between the read above and this write. Same message,
 				// re-read so the number in it is the one that actually applies.

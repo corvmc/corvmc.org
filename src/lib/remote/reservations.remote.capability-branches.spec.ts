@@ -49,9 +49,12 @@ vi.mock('#lib/server/reservation/config.js', async (importOriginal) => ({
 	getReservationConfig: vi.fn(async () => ({ hourlyRateCents: 1500 }))
 }));
 
-// A big balance, but the rows below carry no subscription, so no reset date and
-// no free hours apply (#2060): the window alone decides a no-charge confirm.
-vi.mock('#lib/server/finance/credit-service.js', () => ({ getBalance: vi.fn(async () => 100) }));
+// The rows below carry no subscription and the member holds no lots, so no free
+// hours apply (#2060): the window alone decides a no-charge confirm.
+vi.mock('#lib/server/finance/credit-service.js', () => ({
+	getBalance: vi.fn(async () => 0),
+	getHourLots: vi.fn(async () => ({ lots: [], now: Date.now() }))
+}));
 vi.mock('#lib/server/user/user-service.js', () => ({
 	ensureContactPhone: vi.fn(async () => true)
 }));

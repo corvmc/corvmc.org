@@ -178,6 +178,8 @@ export async function seedSustainingPersonas(roles: SeedRole[]) {
 			source: 'monthly_allocation',
 			description: 'Monthly credit allocation',
 			metadata: {},
+			origin: 'subscription',
+			expiresAt: ahead(11),
 			createdAt: ago(19)
 		});
 		if (p.usedCredits > 0) {

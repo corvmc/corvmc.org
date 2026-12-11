@@ -120,7 +120,7 @@ describe('credit reconciliation during sync', () => {
 		const summary = await syncAllSubscriptions();
 
 		expect(invoicesList).toHaveBeenCalledWith({ subscription: 'sub_1', status: 'paid', limit: 1 });
-		expect(allocateMonthlyCredits).toHaveBeenCalledWith('user_1', 4, 'in_1');
+		expect(allocateMonthlyCredits).toHaveBeenCalledWith('user_1', 4, 'in_1', expect.any(Date));
 		expect(allocateEquipmentCredits).toHaveBeenCalledWith('user_1', 1000, 'in_1');
 		expect(summary.usersUpdated).toBe(1);
 		expect(summary.creditsReconciled).toBe(1);

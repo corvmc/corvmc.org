@@ -14,6 +14,7 @@ import { creditTransaction } from '#lib/server/db/schema/finance.js';
 import { user, type Subscription } from '#lib/server/db/schema/authentication.js';
 import { and, eq, sql } from 'drizzle-orm';
 import * as creditService from '#lib/server/finance/credit-service.js';
+import { liveBalance, type Lot } from '#lib/server/finance/hour-ledger.js';
 import { creditValueCents, creditsToHours, hoursToCredits, type BookerType } from '#lib/config.js';
 import { termsFor, type ReservationConfig } from './config';
 
@@ -68,20 +69,24 @@ export function freeHoursResetAt(sub: Subscription | null | undefined): Date | n
 }
 
 /**
- * Free hours pay only for a session that starts before the next reset. The
- * reset overwrites the balance, so spending it on a later session would carry
- * this period's hours into the next one.
+ * Free hours pay only for a session that starts before they expire. This is the rule
+ * for a wallet that knows only a balance and the next reset; a wallet with lots reads
+ * each lot's own expiry instead (`usableFreeHours`).
  */
 export function freeHoursApplyTo(startsAt: Date, resetAt: Date | null): boolean {
 	return resetAt != null && startsAt.getTime() < resetAt.getTime();
 }
 
 export interface FreeHoursWallet {
+	/** Hours live now. */
 	balance: number;
+	/** The subscription's next reset, shown as "Resets to"; null without a subscription. */
 	resetAt: Date | null;
+	/** The member's lots and the instant they were read at. Absent: balance and resetAt only. */
+	lots?: { lots: Lot[]; now: number };
 }
 
-/** The member's free-hour balance and the reset that bounds it. */
+/** The member's free-hour balance and lots, and the reset the member sees. */
 export async function getFreeHoursWallet(userId: string): Promise<FreeHoursWallet> {
 	const [row] = await db
 		.select({ subscription: user.subscription })
@@ -89,11 +94,18 @@ export async function getFreeHoursWallet(userId: string): Promise<FreeHoursWalle
 		.where(eq(user.id, userId))
 		.limit(1);
 	const resetAt = freeHoursResetAt(row?.subscription as Subscription | null);
-	return { balance: await creditService.getBalance(userId, 'free_hours'), resetAt };
+	const held = await creditService.getHourLots(userId);
+	return { balance: liveBalance(held.lots, held.now), resetAt, lots: held };
 }
 
-/** The part of the wallet a session starting at `startsAt` may spend. */
+/**
+ * The part of the wallet a session starting at `startsAt` may spend: the lots still
+ * live when it starts, never the ones that lapse first.
+ */
 export function usableFreeHours(wallet: FreeHoursWallet, startsAt: Date): number {
+	if (wallet.lots) {
+		return liveBalance(wallet.lots.lots, Math.max(wallet.lots.now, startsAt.getTime()));
+	}
 	return freeHoursApplyTo(startsAt, wallet.resetAt) ? wallet.balance : 0;
 }
 
@@ -178,14 +190,12 @@ export async function commitReservationCredits(params: {
 	});
 
 	if (creditUnits > 0) {
-		await creditService.deductCredits(
-			userId,
-			'free_hours',
-			creditUnits,
-			'reservation',
-			reservationId,
-			`${creditUnits} free_hours applied to reservation`
-		);
+		await creditService.spendHours(userId, creditUnits, {
+			source: 'reservation',
+			sourceId: reservationId,
+			description: `${creditUnits} free_hours applied to reservation`,
+			appliesAt: row.startsAt
+		});
 	}
 
 	await db
@@ -208,12 +218,9 @@ export async function commitReservationCredits(params: {
  * No-op when nothing was committed (e.g. comped reservations, or legacy
  * reservations whose credits live under a Stripe payment record instead).
  *
- * The reversal is capped so the resulting balance never exceeds the member's
- * current monthly allocation (`subscription.hoursPerReset`, in credits). Free
- * hours have no rollover: the monthly `invoice.paid` reset overwrites the
- * balance, so an uncapped reversal after a reset would mint credits on top of
- * a full allocation (confirm → reset → cancel). Non-subscribers reverse to 0 —
- * their wallet was already reset by `subscription.deleted`.
+ * The hours go back to the lots they came from, with those lots' origin and expiry.
+ * A cancel after the period renews returns nothing that has lapsed, so it cannot mint
+ * hours on top of the new allocation (confirm, renew, cancel).
  */
 export async function reverseReservationCredits(
 	userId: string,
@@ -225,23 +232,12 @@ export async function reverseReservationCredits(
 	const units = await sumCommittedUnits(reservationId);
 	if (units <= 0) return;
 
-	const [row] = await db
-		.select({ subscription: user.subscription })
-		.from(user)
-		.where(eq(user.id, userId))
-		.limit(1);
-	const allocation = (row?.subscription as Subscription | null)?.hoursPerReset ?? 0;
-	const balance = await creditService.getBalance(userId, 'free_hours');
-	const unitsToAdd = Math.min(units, Math.max(0, allocation - balance));
-
-	if (unitsToAdd > 0) {
-		await creditService.addCredits(
-			userId,
-			'free_hours',
-			unitsToAdd,
-			'cancelled',
-			reservationId,
-			`Reversed ${unitsToAdd} free_hours from cancelled reservation`
-		);
-	}
+	await creditService.returnHours(userId, {
+		spendSource: 'reservation',
+		spendRef: reservationId,
+		credits: units,
+		source: 'cancelled',
+		sourceId: reservationId,
+		describe: (n) => `Reversed ${n} free_hours from cancelled reservation`
+	});
 }

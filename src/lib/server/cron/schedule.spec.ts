@@ -26,6 +26,7 @@ const ALL_ENDPOINTS = [
 	'/api/cron/sweep-incidents',
 	'/api/cron/sweep-contacts',
 	'/api/cron/open-tasks',
+	'/api/cron/expire-credits',
 	'/api/cron/sweep-audit-log',
 	'/api/cron/import-partner-calendars',
 	'/api/cron/reconcile-ledger',
@@ -95,6 +96,7 @@ describe('CRON_SCHEDULE', () => {
 			'/api/cron/sweep-incidents',
 			'/api/cron/sweep-contacts',
 			'/api/cron/open-tasks',
+			'/api/cron/expire-credits',
 			// 24-month audit retention (#1376), after the sweep that writes audit rows.
 			'/api/cron/sweep-audit-log',
 			'/api/cron/import-partner-calendars',

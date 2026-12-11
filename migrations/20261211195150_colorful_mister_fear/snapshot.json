@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "aa9d0e48-81bb-47e6-b77b-923341ef6e5f",
+  "id": "2aa24469-b590-4d33-aa6a-f2cbd4519fae",
   "prevIds": [
-    "72102d48-e57c-4542-9a37-b9eb8329f34b"
+    "aa9d0e48-81bb-47e6-b77b-923341ef6e5f"
   ],
   "ddl": [
     {
@@ -1303,6 +1303,36 @@
       "default": "(unixepoch())",
       "generated": null,
       "name": "created_at",
+      "entityType": "columns",
+      "table": "credit_transaction"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "origin",
+      "entityType": "columns",
+      "table": "credit_transaction"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "expires_at",
+      "entityType": "columns",
+      "table": "credit_transaction"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "applies_at",
       "entityType": "columns",
       "table": "credit_transaction"
     },
@@ -23535,6 +23565,20 @@
       "where": null,
       "origin": "manual",
       "name": "credit_transaction_user_type_idx",
+      "entityType": "indexes",
+      "table": "credit_transaction"
+    },
+    {
+      "columns": [
+        {
+          "value": "expires_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "name": "credit_transaction_expires_idx",
       "entityType": "indexes",
       "table": "credit_transaction"
     },

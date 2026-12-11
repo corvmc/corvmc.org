@@ -348,6 +348,8 @@ export async function seedUsagePersonaLife(
 			source: 'monthly_allocation' as const,
 			description: 'Monthly credit allocation',
 			metadata: {},
+			origin: 'subscription' as const,
+			expiresAt: new Date(Date.now() + 9 * 86400000),
 			createdAt: ago(21)
 		},
 		{

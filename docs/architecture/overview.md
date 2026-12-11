@@ -427,6 +427,7 @@ an hour with DST). The schedule spec pins this table to `CRON_SCHEDULE`:
 | `/api/cron/sweep-incidents`                 | Delete incidents over seven years old not marked `retain`; audit each deletion                                                                | `0 16 * * *`   |
 | `/api/cron/sweep-contacts`                  | Delete contacts whose `retain_until` has passed                                                                                               | `0 16 * * *`   |
 | `/api/cron/open-tasks`                      | Open and close the tasks records call for (repair, restock, orders, 8282, insurance)                                                          | `0 16 * * *`   |
+| `/api/cron/expire-credits`                  | Write off free-hour lots past their expiry so the cached balance matches the ledger replay                                                    | `0 16 * * *`   |
 | `/api/cron/sweep-audit-log`                 | Delete audit rows over 24 months old; strip name and email from old `user.purged` rows                                                        | `0 16 * * *`   |
 | `/api/cron/import-partner-calendars`        | Copy partner venues' iCalendar feeds onto the gig guide (`calendar_source`)                                                                   | `0 16 * * *`   |
 | `/api/cron/sweep-media`                     | Reclaim R2 objects nothing points at any more                                                                                                 | `0 16 * * *`   |
@@ -553,10 +554,17 @@ copying a new id into config; inline `price_data` keeps the amount in one place 
   pays on `/checkout/[id]` and the card fields stay in Stripe's iframe. A landing page can load
   before the webhook lands, so each one polls its own query on a bounded retry
   (`RETRY_LIMIT` / `RETRY_MS`) keyed on the fact the webhook writes.
-- **Credit balances** are two integer columns on `user`: `credit_free_hours` (30-minute
-  blocks) and `credit_equipment` (cents). D1 has no transactions, so `credit-service.ts` deducts
-  with a guarded relative decrement (`WHERE col >= amount`) and adds with a bounded
-  compare-and-swap retry. `credit_transaction` records every change.
+- **Credit balances.** `credit_equipment` (cents) is an integer column on `user`: D1 has no
+  transactions, so `credit-service.ts` deducts with a guarded relative decrement
+  (`WHERE col >= amount`) and adds with a bounded compare-and-swap retry. Free hours (30-minute
+  blocks) are the `credit_transaction` ledger replayed (`finance/hour-ledger.ts`): a positive row
+  opens a lot with an `origin` and an `expires_at`, a spend draws the lots live when its session
+  starts (`applies_at`), soonest expiry first, and an `expired` row writes off a lot that
+  lapsed. `user.credit_free_hours` is a cache of the replay at the last write. Every write
+  appends the `expired` rows due in the same `db.batch`, and the compare-and-swap token is the
+  cache plus the newest ledger row id. Reads replay as of now, and `/api/cron/expire-credits`
+  catches the cache up for members nobody wrote to (#3512). Not a stored lot table, because
+  replay is deterministic and a second table would be a second place to disagree (#3512).
 - **The gateway seam.** `src/lib/server/stripe.ts` returns a `PaymentGateway`
   (`finance/gateway/types.ts`): the real Stripe client when `PAYMENTS_DRIVER` is `stripe`, and
   otherwise the in-memory `fake-gateway.ts`. Production opts in through `wrangler.toml`; dev, e2e
