@@ -30,19 +30,17 @@ export interface ReservationCreditResult {
 }
 
 /**
- * The hours a reservation is charged for: its window less the tour at its
- * start. Every price and free-hours figure for a stored row reads this, never
- * the raw window; `billable-hours.spec.ts` enforces it.
+ * The hours a reservation is charged for: its window, or none for a tour,
+ * which is a reservation of its own (#3511). Every price and free-hours figure
+ * for a stored row reads this, never the raw window; `billable-hours.spec.ts`
+ * enforces it.
  */
 export function billableHours(r: {
 	startsAt: Date;
 	endsAt: Date;
-	tourMinutes: number;
 	tourForReservationId: string | null;
 }): number {
-	// A tour is its own reservation and is never charged (#3511).
-	if (r.tourForReservationId) return 0;
-	const ms = r.endsAt.getTime() - r.startsAt.getTime() - r.tourMinutes * 60_000;
+	const ms = r.tourForReservationId ? 0 : r.endsAt.getTime() - r.startsAt.getTime();
 	return Math.max(0, ms) / (1000 * 60 * 60);
 }
 
@@ -125,7 +123,6 @@ export function coveredByFreeHours(
 	r: {
 		startsAt: Date;
 		endsAt: Date;
-		tourMinutes: number;
 		tourForReservationId: string | null;
 		bookerType: BookerType;
 	},

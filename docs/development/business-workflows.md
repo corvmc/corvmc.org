@@ -95,18 +95,23 @@ Teaching badge in the list. The clearance is
 granted when an orientation is completed or waived — see
 [Rehearsal orientation](#rehearsal-orientation).
 
-**Tour time (#2568).** While an orientation role is set, the same member's booking also holds
-the room for `volunteer.orientationMinutes` before the start they asked for. `noticeFor()`
-returns the length as `tourMinutes`; `validateBooking()` checks opening hours and notice
-against the earlier arrival time; `create()` and `createWaitlisted()` move `startsAt` earlier and
-store `reservation.tour_minutes`. The stored value keeps a later change to the setting from
-moving or repricing a booking. The tour is not charged: every price and credits figure reads
-`billableHours(row)` in `reservation-credit-service.ts`, which subtracts it, and
-`billable-hours.spec.ts` fails on a stored window turned into hours without it. The picker offers
-a start only when the tour's slots before it are free too (`isBookableStart()`), and
-`DateTimeStep` shows the arrival time in one line. A recurring series repeats the session, not
-the tour. `staffCreate()` adds none. Every booking made before the clearance gets the tour time;
-only the first raises an orientation shift.
+**Tour time (#2568, #3511).** While an orientation role is set, the same member's booking also
+holds the room for `volunteer.orientationMinutes` before the start they asked for, as a second
+reservation (below). `noticeFor()` returns the length as `tourMinutes`; `validateBooking()` checks
+opening hours and notice against the earlier arrival time; `create()` checks the room over the
+tour and the booking, then writes both in one `db.batch` (`insertReservationWithTour()`). The
+practice row keeps the requested start, so every price and credits figure is its plain window:
+`billableHours(row)` in `reservation-credit-service.ts` returns 0 for a tour, and
+`billable-hours.spec.ts` fails on a stored window turned into hours without naming
+`tourForReservationId`. The picker offers a start only when the tour's slots before it are free
+too (`isBookableStart()`), and `DateTimeStep` shows the arrival time in one line. A recurring
+series repeats the session, not the tour. `staffCreate()` adds none. Every booking made before the
+clearance gets a tour, and staff mark the member cleared after it; only the first raises an
+orientation shift, placed from the tour's start (`tourOf()` in the listener). A waitlisted booking
+holds no tour: `createWaitlisted()` stores the requested window, and `confirmWaitlistedBooking()`
+books the tour with the confirmation, refusing with a conflict when the tour's slot has been taken.
+`tour_minutes` is no longer written or read; the migration `split_tour_rows` gave each existing
+booking a tour row and set it to 0, and a later release drops the column.
 
 **Tour rows (#3511).** A reservation with `tour_for_reservation_id` set is a tour: its own
 reservation, linked to the practice booking it precedes, booked by the member as
@@ -119,19 +124,22 @@ cancelling the practice booking cancels its tour in the same `db.batch`; a membe
 tour alone, and staff cancelling one emit no event; `adjustWindow()` moves a tour by the same
 delta and checks the room over both; deactivation, the "starting soon" reminder, the first-visit
 mail, the member's week and the room-use session count skip it; the staff list and detail and
-the member list and detail label it "Tour". No code writes tour rows yet: the stored
-`tour_minutes` above still holds the tour, and `create()` is unchanged.
+the member list and detail label it "Tour".
 
 - Not a new booker type for the tour, because `bookerTypes` names the table `bookerId` points
   into, and a new value is stored data every booker switch would need extended (#3511).
 - Not `staffCreate()` for the tour row, because it announces the row: a second confirmation
-  email, a door code and an orientation shift for the tour (#3511). The rate, minimum duration and advance windows depend on who is
-  booking, so callers read them through `getBookingTerms(bookerType)` (see
-  [Teaching bookings](#teaching-bookings)). `hasConflict()` in `conflict-service.ts` counts any
-  reservation that is not `cancelled` or `waitlisted`, widened by `bufferMinutes` (default 0),
-  and any `closure`. A closure is a reason and a time range with no booker, and takes no buffer.
-  `reservation.bookerType` names the table `bookerId` points into; `createdByUserId` is always
-  the member who owns, pays for and may cancel the booking.
+  email, a door code and an orientation shift for the tour (#3511).
+- Not a tour row held by a waitlisted booking, because promotion, expiry and the duplicate check
+  would each need to skip it; the tour is booked when the place is confirmed (#3511).
+
+The rate, minimum duration and advance windows depend on who is
+booking, so callers read them through `getBookingTerms(bookerType)` (see
+[Teaching bookings](#teaching-bookings)). `hasConflict()` in `conflict-service.ts` counts any
+reservation that is not `cancelled` or `waitlisted`, widened by `bufferMinutes` (default 0),
+and any `closure`. A closure is a reason and a time range with no booker, and takes no buffer.
+`reservation.bookerType` names the table `bookerId` points into; `createdByUserId` is always
+the member who owns, pays for and may cancel the booking.
 
 **Book (no online payment).** Submitting with `skipPayment` on calls
 `commitCreditsAndSettleIfCovered()` (a helper inside `reservations.remote.ts`). That commits
@@ -2270,8 +2278,8 @@ from April's.
 > the orientation shift has to find a volunteer. **Since #3028** a member active in a live band
 > where another active member holds it counts as cleared too, with no row of their own (see
 > [New-member notice](#1-reservation-booking-confirmation-and-payment)).
-> **Since #2568** that booking starts `volunteer.orientationMinutes` earlier for the tour, at no
-> charge, so the shift raised at its start covers the tour without cutting into the session. The migration that added it backfilled every
+> **Since #2568** a tour of `volunteer.orientationMinutes` is booked before that booking, at no
+> charge (its own reservation since #3511), and the shift is raised from the tour's start. The migration that added it backfilled every
 > member with a `completed` booking of their own (not a staff hold) and every completed or
 > waived orientation. Staff switch the shift on by picking a role under Orientation on Practice space settings
 > (`/staff/reservations/settings`); `pnpm db:seed` sets it locally.
@@ -2363,7 +2371,8 @@ already enforces it. Nothing new claims or assigns; the two notices are the remi
   stored future send would need moving whenever the booking moves (#2567).
 - Not parking and building rules in code, because staff change them without a deploy (#2567).
 - Not the requested start kept with wider conflict checks for the tour, because the door code,
-  the calendar and every conflict query would each need to know about the tour (#2568).
+  the calendar and every conflict query would each need to know about the tour (#2568). Since
+  #3511 the tour is its own row, so the booking keeps its requested start.
 
 ### Committee deliverables
 

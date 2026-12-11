@@ -22,7 +22,6 @@ import {
 	gt,
 	gte,
 	inArray,
-	notInArray,
 	sql,
 	isNull,
 	asc,
@@ -84,6 +83,7 @@ import {
 	recordCashAndComplete,
 	priorBookingCount,
 	announceWaitlistConfirmed,
+	confirmWaitlistedBooking,
 	ReservationConflictError,
 	DuplicateBookingError,
 	ReservationValidationError
@@ -389,7 +389,6 @@ export const getBandReservations = query(
 				paidAt: reservation.paidAt,
 				refundedAt: reservation.refundedAt,
 				cashDueCents: reservation.cashDueCents,
-				tourMinutes: reservation.tourMinutes,
 				tourForReservationId: reservation.tourForReservationId
 			})
 			.from(reservation)
@@ -417,7 +416,6 @@ export const getBandReservations = query(
 				paidAt: reservation.paidAt,
 				refundedAt: reservation.refundedAt,
 				cashDueCents: reservation.cashDueCents,
-				tourMinutes: reservation.tourMinutes,
 				tourForReservationId: reservation.tourForReservationId
 			})
 			.from(reservation)
@@ -1345,7 +1343,6 @@ async function payReservationRemainder(opts: {
 		id: string;
 		startsAt: Date;
 		endsAt: Date;
-		tourMinutes: number;
 		tourForReservationId: string | null;
 		bookerType: BookerType;
 	};
@@ -1712,7 +1709,6 @@ export const bookInstructorReservation = form(instructorBookingSchema, async (da
 				id: res.id,
 				startsAt: res.startsAt,
 				endsAt: res.endsAt,
-				tourMinutes: res.tourMinutes,
 				tourForReservationId: res.tourForReservationId,
 				bookerType: 'instructor'
 			},
@@ -1825,7 +1821,6 @@ export const bookBandReservation = form(bandBookingSchema, async (data, issue) =
 				id: res.id,
 				startsAt: res.startsAt,
 				endsAt: res.endsAt,
-				tourMinutes: res.tourMinutes,
 				tourForReservationId: res.tourForReservationId,
 				bookerType: 'group'
 			},
@@ -2048,7 +2043,6 @@ export const cashReceivedReservation = form(z.object({ id: z.string() }), async 
 			createdByUserId: reservation.createdByUserId,
 			startsAt: reservation.startsAt,
 			endsAt: reservation.endsAt,
-			tourMinutes: reservation.tourMinutes,
 			tourForReservationId: reservation.tourForReservationId,
 			bookerType: reservation.bookerType
 		})
@@ -2230,57 +2224,7 @@ export const confirmWaitlisted = form(z.object({ id: z.string() }), async (data,
 		throw error(400, 'Confirmation window has expired');
 	}
 
-	// Re-check slot is still free
-	const conflicts = await db
-		.select({ id: reservation.id })
-		.from(reservation)
-		.where(
-			and(
-				notInArray(reservation.status, ['cancelled', 'waitlisted']),
-				lt(reservation.startsAt, row.endsAt),
-				gt(reservation.endsAt, row.startsAt),
-				ne(reservation.id, data.id)
-			)
-		)
-		.limit(1);
-
-	if (conflicts.length > 0) {
-		throw error(409, 'Slot is no longer available');
-	}
-
-	await db
-		.update(reservation)
-		.set({
-			status: 'confirmed',
-			waitlistNotifiedAt: null,
-			waitlistExpiresAt: null,
-			updatedAt: new Date()
-		})
-		.where(eq(reservation.id, data.id));
-
-	// Post-update re-check narrows the check-then-write race (no transactions on
-	// D1): if a competing booking landed between the check above and our update,
-	// back out to waitlisted rather than leave a double-booked slot.
-	const raced = await db
-		.select({ id: reservation.id })
-		.from(reservation)
-		.where(
-			and(
-				notInArray(reservation.status, ['cancelled', 'waitlisted']),
-				lt(reservation.startsAt, row.endsAt),
-				gt(reservation.endsAt, row.startsAt),
-				ne(reservation.id, data.id)
-			)
-		)
-		.limit(1);
-
-	if (raced.length > 0) {
-		await db
-			.update(reservation)
-			.set({ status: 'waitlisted', updatedAt: new Date() })
-			.where(eq(reservation.id, data.id));
-		throw error(409, 'Slot is no longer available');
-	}
+	await confirmWaitlistedBooking(row).catch(mapDomainError);
 
 	// After the race check, never before — the same ordering `create()` keeps.
 	// This is the booking's first announcement: `createWaitlisted()` stayed quiet

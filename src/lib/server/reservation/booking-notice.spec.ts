@@ -29,8 +29,10 @@ const {
 	createWaitlisted,
 	staffCreate,
 	ReservationValidationError,
-	ReservationConflictError
+	ReservationConflictError,
+	confirmWaitlistedBooking
 } = await import('./reservation-service');
+const { domainEvents } = await import('#lib/server/event-bus/event-bus.js');
 const { validateBooking, getAvailableSlots, noticeFor, isBookableStart } =
 	await import('./conflict-service');
 const { billableHours } = await import('./reservation-credit-service');
@@ -76,7 +78,34 @@ const grants = (userId: string) =>
 		)
 		.all(userId);
 
+type TourRow = {
+	booker_type: string;
+	booker_id: string;
+	created_by_user_id: string;
+	status: string;
+	starts_at: number;
+	ends_at: number;
+	cash_due_cents: number | null;
+	credits_used: number | null;
+	lock_code: string | null;
+};
+
+const toursOf = (id: string) =>
+	sqlite
+		.prepare('select * from reservation where tour_for_reservation_id = ?')
+		.all(id) as TourRow[];
+
+const rowOf = (r: TourRow) => ({
+	startsAt: new Date(r.starts_at * 1000),
+	endsAt: new Date(r.ends_at * 1000)
+});
+
+const statusOf = (id: string) =>
+	(sqlite.prepare('select status from reservation where id = ?').get(id) as { status: string })
+		.status;
+
 beforeEach(() => {
+	vi.mocked(domainEvents.emit).mockClear();
 	vi.mocked(siteConfig.config).mockImplementation(withRole);
 	vi.useFakeTimers({ toFake: ['Date'] });
 	vi.setSystemTime(NOW);
@@ -205,7 +234,7 @@ describe('no orientation role', () => {
 	it('accepts the uncleared member 2 hours out', async () => {
 		const row = await create(own('u-new', TWO_HOURS));
 		expect(row.status).toBe('confirmed');
-		expect(row.tourMinutes).toBe(0);
+		expect(toursOf(row.id)).toEqual([]);
 	});
 });
 
@@ -221,37 +250,84 @@ describe('tour time', () => {
 		);
 	});
 
-	it('holds the room from 30 minutes before the requested start, and charges the rest', async () => {
+	it('books the tour as its own reservation before the requested start', async () => {
 		const row = await create(own('u-new', FOUR_DAYS));
-		expect(row.startsAt).toEqual(at('2026-07-17', '11:30'));
+		expect(row.startsAt).toEqual(FOUR_DAYS.startsAt);
 		expect(row.endsAt).toEqual(FOUR_DAYS.endsAt);
-		expect(row.tourMinutes).toBe(30);
 		expect(billableHours(row)).toBe(1);
+
+		const [tour] = toursOf(row.id);
+		expect(tour).toMatchObject({
+			booker_type: 'user',
+			booker_id: 'u-new',
+			created_by_user_id: 'u-new',
+			status: 'confirmed',
+			starts_at: at('2026-07-17', '11:30').getTime() / 1000,
+			ends_at: FOUR_DAYS.startsAt.getTime() / 1000,
+			cash_due_cents: 0,
+			credits_used: 0,
+			lock_code: null
+		});
+		expect(billableHours({ ...rowOf(tour), tourForReservationId: row.id })).toBe(0);
 	});
 
-	it('holds it through the waitlist too', async () => {
+	it('announces the practice booking only, never the tour', async () => {
+		const row = await create(own('u-new', FOUR_DAYS));
+		const calls = vi.mocked(domainEvents.emit).mock.calls;
+		expect(calls.length).toBeGreaterThan(0);
+		for (const [, payload] of calls) {
+			expect((payload as { reservationId: string }).reservationId).toBe(row.id);
+		}
+	});
+
+	it('queues without a tour, which is booked when the place is confirmed', async () => {
 		const row = await createWaitlisted(own('u-new', FOUR_DAYS));
-		expect(row.startsAt).toEqual(at('2026-07-17', '11:30'));
-		expect(row.tourMinutes).toBe(30);
+		expect(row.startsAt).toEqual(FOUR_DAYS.startsAt);
+		expect(toursOf(row.id)).toEqual([]);
+
+		await confirmWaitlistedBooking(row);
+		expect(toursOf(row.id)).toHaveLength(1);
+		expect(statusOf(row.id)).toBe('confirmed');
+	});
+
+	it('refuses to confirm a queued booking whose tour slot was taken, and books no tour', async () => {
+		const row = await createWaitlisted(own('u-new', FOUR_DAYS));
+		await staffCreate({
+			...own('u-staff', { startsAt: at('2026-07-17', '11:30'), endsAt: at('2026-07-17', '12:00') }),
+			bookerType: 'group',
+			bookerId: 'band-1'
+		});
+		await expect(confirmWaitlistedBooking(row)).rejects.toBeInstanceOf(ReservationConflictError);
+		expect(toursOf(row.id)).toEqual([]);
+		expect(statusOf(row.id)).toBe('waitlisted');
+	});
+
+	it('gives every booking an uncleared member makes its own tour', async () => {
+		const first = await create(own('u-new', FOUR_DAYS));
+		const next = await create(
+			own('u-new', { startsAt: at('2026-07-18', '12:00'), endsAt: at('2026-07-18', '13:00') })
+		);
+		expect(toursOf(first.id)).toHaveLength(1);
+		expect(toursOf(next.id)).toHaveLength(1);
 	});
 
 	it('adds no tour for a cleared member', async () => {
 		await waiveOrientation('u-new', { waivedByUserId: 'u-staff', reason: 'Knows the room' });
 		const row = await create(own('u-new', FOUR_DAYS));
 		expect(row.startsAt).toEqual(FOUR_DAYS.startsAt);
-		expect(row.tourMinutes).toBe(0);
+		expect(toursOf(row.id)).toEqual([]);
 	});
 
 	it('adds no tour to a teaching booking (#2808)', async () => {
 		const row = await create(teaching('u-new', FOUR_DAYS));
 		expect(row.startsAt).toEqual(FOUR_DAYS.startsAt);
-		expect(row.tourMinutes).toBe(0);
+		expect(toursOf(row.id)).toEqual([]);
 	});
 
 	it('adds no tour when staff book', async () => {
 		const row = await staffCreate({ ...own('u-new', FOUR_DAYS), staffUserId: 'u-staff' });
 		expect(row.startsAt).toEqual(FOUR_DAYS.startsAt);
-		expect(row.tourMinutes).toBe(0);
+		expect(toursOf(row.id)).toEqual([]);
 	});
 
 	it('needs the tour inside opening hours', async () => {
@@ -261,7 +337,8 @@ describe('tour time', () => {
 
 		const later = { startsAt: at('2026-07-17', '09:30'), endsAt: at('2026-07-17', '10:30') };
 		const row = await create(own('u-new', later));
-		expect(row.startsAt).toEqual(at('2026-07-17', '09:00'));
+		expect(row.startsAt).toEqual(later.startsAt);
+		expect(toursOf(row.id)[0].starts_at).toBe(at('2026-07-17', '09:00').getTime() / 1000);
 	});
 
 	it('refuses a tour that overlaps another booking', async () => {
@@ -271,6 +348,7 @@ describe('tour time', () => {
 			bookerId: 'band-1'
 		});
 		await expect(create(own('u-new', FOUR_DAYS))).rejects.toBeInstanceOf(ReservationConflictError);
+		expect(sqlite.prepare('select count(*) as n from reservation').get()).toEqual({ n: 1 });
 	});
 
 	it('offers no start whose tour slot is taken', async () => {
