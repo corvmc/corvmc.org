@@ -69,9 +69,6 @@ export const reservation = sqliteTable(
 		status: text('status', { enum: reservationStatuses }).notNull().default('confirmed'),
 		startsAt: integer('starts_at', { mode: 'timestamp' }).notNull(),
 		endsAt: integer('ends_at', { mode: 'timestamp' }).notNull(),
-		// Retired: a tour is its own row now (#3511). Always 0, and dropped once
-		// the release that stopped reading it has deployed.
-		tourMinutes: integer('tour_minutes').notNull().default(0),
 		// A show holds the room outright; a member booking does not. Explicit
 		// rather than inferred from `booker_type`, which asked "was this created
 		// via a listing?" — so advertising a session quietly upgraded its
