@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "7ee7be51-16a9-49f7-9aca-007f71628816",
+  "id": "b9bd1f98-62b9-482c-bef3-2a94f3a405aa",
   "prevIds": [
-    "3e95ac0a-0202-4bb7-a2f7-47674cefb3fe"
+    "7ee7be51-16a9-49f7-9aca-007f71628816"
   ],
   "ddl": [
     {
@@ -1863,16 +1863,6 @@
       "default": null,
       "generated": null,
       "name": "ends_at",
-      "entityType": "columns",
-      "table": "reservation"
-    },
-    {
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "0",
-      "generated": null,
-      "name": "tour_minutes",
       "entityType": "columns",
       "table": "reservation"
     },
