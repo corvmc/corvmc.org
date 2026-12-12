@@ -583,6 +583,14 @@ draws the balance down before a card is charged, so `invoice.paid` allocates ful
 $0.00 card charge. The gift is booked as membership revenue when paid, with its card fee, whether
 or not it is attached yet.
 
+**Hours gifts (#3522).** `/gift` also sells whole practice hours at the member booking rate
+(`hourGiftTerms`), as the same checkout type with `gift_kind` in its metadata. Nothing is granted
+at payment: `attachHeldGift` calls `grantGiftHours`, one lot of origin and source `gift` (`sourceId`
+the gift id, no expiry), written once however many times claim and sweep race. The payment is
+booked `earned`/`gift`. A refund first calls `revokeGiftHours`, which refuses once any of the lot
+is spent, so a refusal moves no money; if a refund wins the race with an attach, the attach takes
+its hours back. The staff list reads `hoursLeft` and `refundable` from the ledger.
+
 **Claiming.** `claimVerifiedEmail` calls `claimHeldGifts` when an address is verified (the link
 click or a confirmed email change), so a gift attaches the moment its address belongs to an
 account. The daily `sweep-membership-gifts` cron finishes any attach that failed part-way and sends
@@ -617,7 +625,11 @@ query of its own, so a Stripe outage leaves the page up.
 - Not a link per member, because the link named a member to the gifter and had to be shared by
   the member (#3514). The `membership_gift_link` table is dropped.
 - Not a part refund, because a gift is a mistake corrected whole; credit an invoice has spent is
-  the member's.
+  the member's. The same for hours: no refund of spent hours, whole or part (owner, #3522).
+- Not a `purchase` origin for bought hours, because `gift` already carries a grant that never
+  expires and the member's hour breakdown already lists it (#3522).
+- Not a gift of both kinds at once, because a gift's refund and its balance are one thing (owner,
+  #3522).
 - Credit left on the page counts months by the current contribution: a gift to a sustaining member
   covers `floor(credit / monthly)` invoices after the next one is due.
 - **Gift paid but no credit** → `membership_gift` row still `pending`, or `held` with a verified
