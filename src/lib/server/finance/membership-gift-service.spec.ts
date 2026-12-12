@@ -25,6 +25,11 @@ vi.mock('./product-config-service', () => ({
 	getStripeProductId: async () => 'prod_contribution'
 }));
 
+// The member rate is $15 an hour; the service reads it through the booking terms.
+vi.mock('#lib/server/reservation/config.js', () => ({
+	getBookingTerms: async () => ({ hourlyRateCents: 1500 })
+}));
+
 const recordAuditEntry = vi.fn(async () => undefined);
 vi.mock('#lib/server/audit/audit-service.js', () => ({
 	recordAuditEntry: (...a: unknown[]) => (recordAuditEntry as (...x: unknown[]) => unknown)(...a),
@@ -93,10 +98,12 @@ const {
 	listGiftsForStaff,
 	getGiftCredit,
 	refundGift,
+	hourGiftTerms,
 	addMonths,
 	MembershipGiftError
 } = await import('./membership-gift-service');
 const { handleCheckoutEntries } = await import('./checkout-entries-listener');
+const { spendHours, getBalance, grantGiftHours } = await import('./credit-service');
 
 const NOW = new Date('2026-12-08T12:00:00Z');
 // A subscription starts at midnight, so a retried call carries the same cancel_at all day.
@@ -136,6 +143,7 @@ async function gift(recipientId: string, amountCents = 6000, monthlyCents = 1000
 		recipientEmail: `${recipientId}@example.com`,
 		gifterName: 'Pat Parent',
 		gifterEmail: 'pat@example.com',
+		kind: 'membership' as const,
 		amountCents,
 		...urls
 	});
@@ -172,6 +180,7 @@ beforeEach(() => {
 		'audit_log',
 		'membership_gift_reminder',
 		'membership_gift',
+		'credit_transaction',
 		'user'
 	])
 		sqlite.exec(`delete from ${table}`);
@@ -392,7 +401,13 @@ describe('refunding a gift', () => {
 		expect(recordAuditEntry).toHaveBeenCalledWith(
 			expect.objectContaining({
 				action: 'membership_gift.refunded',
-				details: { giftId, gifterName: 'Pat Parent', amountCents: 6000 }
+				details: {
+					giftId,
+					gifterName: 'Pat Parent',
+					amountCents: 6000,
+					kind: 'membership',
+					hours: null
+				}
 			})
 		);
 	});
@@ -524,6 +539,7 @@ const emailInput = (recipientEmail: string, amountCents = 6000) => ({
 	recipientEmail,
 	gifterName: 'Pat Parent',
 	gifterEmail: 'pat@example.com',
+	kind: 'membership' as const,
 	amountCents,
 	...urls
 });
@@ -930,5 +946,234 @@ describe('staff and held gifts', () => {
 
 		expect(await claimHeldGifts('rec', 'rec@example.com')).toBe(0);
 		expect(row(giftId).status).toBe('refunded');
+	});
+});
+
+// ---------------------------------------------------------------------------
+// Practice hours gifts (#3522)
+// ---------------------------------------------------------------------------
+
+describe('practice hours gifts', () => {
+	const hoursInput = (recipientEmail: string, hours = 3) => ({
+		recipientEmail,
+		gifterName: 'Pat Parent',
+		gifterEmail: 'pat@example.com',
+		kind: 'hours' as const,
+		hours,
+		...urls
+	});
+	async function hoursGift(recipientEmail: string, hours = 3) {
+		const started = await startEmailGift(hoursInput(recipientEmail, hours));
+		const sessionId = started.checkoutUrl.split('/').pop() as string;
+		return { ...started, session: completeFakeCheckout(sessionId) };
+	}
+	const hourRows = (userId: string) =>
+		sqlite
+			.prepare(
+				`select amount, source, source_id, origin, expires_at from credit_transaction
+				  where user_id = ? and credit_type = 'free_hours' order by id`
+			)
+			.all(userId) as Record<string, unknown>[];
+	const spend = (userId: string, credits: number) =>
+		spendHours(userId, credits, { source: 'reservation', sourceId: 'r1', description: 'x' });
+
+	it('is priced at the member rate, one line item of that many hours', async () => {
+		const { giftId } = await startEmailGift(hoursInput('a@example.com', 4));
+
+		const [args] = checkoutSpy.mock.calls[0];
+		expect(args.lineItems).toEqual([
+			{
+				price_data: {
+					currency: 'usd',
+					product_data: { name: 'Practice hours gift' },
+					unit_amount: 1500
+				},
+				quantity: 4
+			}
+		]);
+		expect(args.metadata.gift_kind).toBe('hours');
+		expect(row(giftId)).toMatchObject({
+			kind: 'hours',
+			hours: 4,
+			amount_cents: 6000,
+			monthly_cents: 0,
+			months_covered: 0
+		});
+		expect(await hourGiftTerms()).toEqual({ hourCents: 1500, maxHours: 66 });
+	});
+
+	it('refuses part hours, none, and more than the cap allows', async () => {
+		for (const hours of [1.5, 0, -2, 67]) {
+			await expect(startEmailGift(hoursInput('a@example.com', hours))).rejects.toBeInstanceOf(
+				MembershipGiftError
+			);
+		}
+		await startEmailGift(hoursInput('a@example.com', 66));
+		expect(sqlite.prepare('select count(*) as n from membership_gift').get()).toEqual({ n: 1 });
+	});
+
+	it('holds a gift for a stranger and grants nothing until the address is claimed', async () => {
+		const { giftId, session } = await hoursGift('rec@example.com');
+		await fulfillMembershipGift(session);
+
+		expect(row(giftId).status).toBe('held');
+		expect(sqlite.prepare('select count(*) as n from credit_transaction').get()).toEqual({ n: 0 });
+		expect(emit).toHaveBeenCalledWith(
+			'membership.gift_held',
+			expect.objectContaining({ giftKind: 'hours', hours: 3 })
+		);
+	});
+
+	it('grants the hours to a verified account at payment, once however often it is delivered', async () => {
+		verifiedMember('rec');
+		const { giftId, session } = await hoursGift('rec@example.com', 3);
+		await fulfillMembershipGift(session);
+		await fulfillMembershipGift(session);
+
+		expect(row(giftId)).toMatchObject({ status: 'paid', recipient_user_id: 'rec' });
+		expect(hourRows('rec')).toEqual([
+			{ amount: 6, source: 'gift', source_id: giftId, origin: 'gift', expires_at: null }
+		]);
+		expect(await getBalance('rec', 'free_hours')).toBe(6);
+		expect(emitted().filter((e) => e === 'membership.gift_received')).toHaveLength(1);
+	});
+
+	it('uses no Stripe balance or subscription, and books the payment as gift income', async () => {
+		verifiedMember('rec');
+		const balance = vi.spyOn(stripe.customers, 'createBalanceTransaction');
+		const { giftId, session } = await hoursGift('rec@example.com', 3);
+		await fulfillMembershipGift(session);
+
+		expect(balance).not.toHaveBeenCalled();
+		balance.mockRestore();
+		expect(row(giftId)).toMatchObject({ balance_transaction_id: null, subscription_id: null });
+		expect(ledger(giftId)).toEqual([
+			expect.objectContaining({ amount_cents: 4500, kind: 'earned', category: 'gift' }),
+			expect.objectContaining({
+				amount_cents: -calculateProcessingFee(4500),
+				category: 'card_fees'
+			})
+		]);
+	});
+
+	it('grants a held gift when the address is claimed, and the sweep then does nothing', async () => {
+		const { giftId, session } = await hoursGift('rec@example.com', 2);
+		await fulfillMembershipGift(session);
+		verifiedMember('rec');
+
+		expect(await claimHeldGifts('rec', 'rec@example.com')).toBe(1);
+		expect(await sweepHeldGifts(NOW)).toEqual({ attached: 0, reminded: 0 });
+
+		expect(hourRows('rec')).toHaveLength(1);
+		expect(await getBalance('rec', 'free_hours')).toBe(4);
+		expect(row(giftId).status).toBe('paid');
+	});
+
+	it('grants once when an earlier attempt wrote the grant and died before the flip', async () => {
+		verifiedMember('rec');
+		const { giftId, session } = await hoursGift('rec@example.com', 1);
+		await grantGiftHours('rec', giftId, 2, 'Gift from Pat Parent');
+
+		await fulfillMembershipGift(session);
+
+		expect(row(giftId).status).toBe('paid');
+		expect(hourRows('rec')).toHaveLength(1);
+		expect(await getBalance('rec', 'free_hours')).toBe(2);
+	});
+
+	it('refunds an unspent gift: the hours come off, the charge is refunded, the ledger nets to nothing', async () => {
+		verifiedMember('rec');
+		const { giftId, session } = await hoursGift('rec@example.com', 3);
+		await fulfillMembershipGift(session);
+		const refunds = vi.spyOn(stripe.refunds, 'create');
+
+		await refundGift(giftId);
+		await refundGift(giftId);
+
+		expect(refunds).toHaveBeenCalledTimes(1);
+		refunds.mockRestore();
+		expect(row(giftId).status).toBe('refunded');
+		expect(await getBalance('rec', 'free_hours')).toBe(0);
+		expect(hourRows('rec').map((r) => r.amount)).toEqual([6, -6]);
+		const net = (ledger(giftId) as { amount_cents: number }[]).reduce(
+			(n, e) => n + e.amount_cents,
+			0
+		);
+		expect(net).toBe(0);
+		expect(recordAuditEntry).toHaveBeenCalledWith(
+			expect.objectContaining({ details: expect.objectContaining({ kind: 'hours', hours: 3 }) })
+		);
+	});
+
+	it('refuses a refund once any hour is spent, moving no money', async () => {
+		verifiedMember('rec');
+		const { giftId, session } = await hoursGift('rec@example.com', 3);
+		await fulfillMembershipGift(session);
+		await spend('rec', 1);
+		const refunds = vi.spyOn(stripe.refunds, 'create');
+
+		await expect(refundGift(giftId)).rejects.toMatchObject({ httpStatus: 409 });
+
+		expect(refunds).not.toHaveBeenCalled();
+		refunds.mockRestore();
+		expect(row(giftId).status).toBe('paid');
+		expect(await getBalance('rec', 'free_hours')).toBe(5);
+		expect(recordAuditEntry).not.toHaveBeenCalled();
+	});
+
+	it('refunds a held hours gift with no hours to take back', async () => {
+		const { giftId, session } = await hoursGift('new@example.com');
+		await fulfillMembershipGift(session);
+		const refunds = vi.spyOn(stripe.refunds, 'create');
+
+		await refundGift(giftId);
+
+		expect(refunds).toHaveBeenCalledTimes(1);
+		refunds.mockRestore();
+		expect(row(giftId).status).toBe('refunded');
+		expect(sqlite.prepare('select count(*) as n from credit_transaction').get()).toEqual({ n: 0 });
+	});
+
+	it('takes the hours back when a refund lands while the attach is granting them', async () => {
+		verifiedMember('rec');
+		const { giftId, session } = await hoursGift('rec@example.com', 3);
+		// Held, as when an attach is under way; the refund lands the moment the grant is written.
+		sqlite.prepare("update membership_gift set status = 'held' where id = ?").run(giftId);
+		sqlite.exec(`create trigger refund_during_grant after insert on credit_transaction
+			when new.source = 'gift'
+			begin update membership_gift set status = 'refunded' where id = new.source_id; end`);
+
+		expect(await attachHeldGift(giftId, 'rec')).toBe(false);
+
+		sqlite.exec('drop trigger refund_during_grant');
+		expect(await getBalance('rec', 'free_hours')).toBe(0);
+		expect(hourRows('rec').map((r) => r.amount)).toEqual([6, -6]);
+		expect(session.id).toBeTruthy();
+	});
+
+	it('lists hours left and whether staff can still refund, per gift', async () => {
+		verifiedMember('rec');
+		const whole = await hoursGift('rec@example.com', 2);
+		await fulfillMembershipGift(whole.session);
+		await spend('rec', 1);
+		const held = await hoursGift('new@example.com', 1);
+		await fulfillMembershipGift(held.session);
+
+		const { rows } = await listGiftsForStaff({});
+		const byId = (id: string) => rows.find((r) => r.id === id);
+
+		expect(byId(whole.giftId)).toMatchObject({ kind: 'hours', hoursLeft: 3, refundable: false });
+		expect(byId(held.giftId)).toMatchObject({ hoursLeft: null, refundable: true });
+	});
+
+	it('lists an unspent gift as refundable, and shows the recipient its kind and hours', async () => {
+		verifiedMember('rec');
+		const { giftId, session } = await hoursGift('rec@example.com', 2);
+		await fulfillMembershipGift(session);
+
+		const { rows } = await listGiftsForStaff({});
+
+		expect(rows.find((r) => r.id === giftId)).toMatchObject({ hoursLeft: 4, refundable: true });
+		expect(await listGiftsForRecipient('rec')).toMatchObject([{ kind: 'hours', hours: 2 }]);
 	});
 });

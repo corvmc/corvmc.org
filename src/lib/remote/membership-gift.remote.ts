@@ -127,6 +127,7 @@ export const startEmailGift = form(
 				recipientEmail: data.recipientEmail,
 				gifterName: data.gifterName,
 				gifterEmail: email,
+				kind: 'membership',
 				amountCents: data.amountCents,
 				successUrl: `${url.origin}/gift/thanks`,
 				cancelUrl: `${url.origin}/gift`

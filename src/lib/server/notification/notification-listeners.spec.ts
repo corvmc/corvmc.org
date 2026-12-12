@@ -1521,6 +1521,8 @@ describe('membership notifications', () => {
 			gifterName: 'Pat Parent',
 			gifterEmail: 'pat@test.com',
 			amountCents: 6000,
+			giftKind: 'membership',
+			hours: null,
 			monthlyCents: 1000,
 			monthsCovered: 6,
 			startsMembership: true,
@@ -1533,6 +1535,29 @@ describe('membership notifications', () => {
 		expect(mockDispatchEmailOnly).not.toHaveBeenCalled();
 	});
 
+	it('tells the recipient of an hours gift the hours and that they do not expire', async () => {
+		await emit('membership.gift_received', {
+			giftId: 'g1',
+			recipientUserId: 'user-1',
+			recipientName: 'Ada',
+			recipientEmail: 'ada@test.com',
+			gifterName: 'Pat Parent',
+			gifterEmail: 'pat@test.com',
+			amountCents: 1500,
+			giftKind: 'hours',
+			hours: 1,
+			monthlyCents: 0,
+			monthsCovered: 0,
+			startsMembership: false,
+			coversUntil: null
+		});
+
+		const call = callFor('membership_gift_received');
+		expect(call.email.details).toContainEqual({ label: 'Hours', value: '1 hour' });
+		expect(JSON.stringify(call.email)).not.toMatch(/month|membership/i);
+		expect(call.email.paragraphs[0].text).toContain('do not expire');
+	});
+
 	it('words a gift under one month of contribution without a months line', async () => {
 		await emit('membership.gift_received', {
 			giftId: 'g1',
@@ -1542,6 +1567,8 @@ describe('membership notifications', () => {
 			gifterName: 'Pat Parent',
 			gifterEmail: 'pat@test.com',
 			amountCents: 500,
+			giftKind: 'membership',
+			hours: null,
 			monthlyCents: 2500,
 			monthsCovered: 0,
 			startsMembership: false,
@@ -1560,13 +1587,17 @@ describe('membership notifications', () => {
 			gifterEmail: 'pat@test.com',
 			recipientEmail: 'ada@test.com',
 			amountCents: 6000,
+			giftKind: 'membership',
+			hours: null,
 			resendToken: 'tok123'
 		};
 		const heldEvent = {
 			giftId: 'g1',
 			gifterName: 'Pat Parent',
 			recipientEmail: 'ada@test.com',
-			amountCents: 6000
+			amountCents: 6000,
+			giftKind: 'membership',
+			hours: null
 		};
 		const sent = () => mockDispatchEmailOnly.mock.calls[0][0];
 
@@ -1619,6 +1650,23 @@ describe('membership notifications', () => {
 			await emit('membership.gift_held', heldEvent);
 
 			expect(sent()).toMatchObject({ type: 'membership_gift_invite' });
+		});
+
+		it('words an hours gift in hours, with no months, membership or expiry date', async () => {
+			mockHasAccountForEmail.mockResolvedValue(false);
+			const hoursEvent = { giftKind: 'hours', hours: 3, amountCents: 4500 };
+			await emit('membership.gift_paid', { ...paidEvent, ...hoursEvent });
+			const receipt = sent();
+			vi.clearAllMocks();
+			await emit('membership.gift_held', { ...heldEvent, ...hoursEvent });
+			const invite = sent();
+
+			expect(detailText(receipt.email)).toContain('Hours: 3 hours');
+			expect(detailText(invite.email)).toContain('Hours: 3 hours');
+			const words = JSON.stringify(
+				[receipt.email, invite.email].map(({ cta, ...copy }) => copy) // links are not wording
+			);
+			expect(words).not.toMatch(/month|membership|donat|tax/i);
 		});
 
 		it('sends a reminder under its own type to the address', async () => {
