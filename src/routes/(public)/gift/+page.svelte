@@ -97,7 +97,7 @@
 						/>
 						<div>
 							<p>{option.label}</p>
-							<p class="text-xs opacity-50">{option.description}</p>
+							<p class="text-subtle">{option.description}</p>
 						</div>
 					</label>
 				{/each}
