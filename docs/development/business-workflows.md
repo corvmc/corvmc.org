@@ -110,8 +110,8 @@ clearance gets a tour, and staff mark the member cleared after it; only the firs
 orientation shift, placed from the tour's start (`tourOf()` in the listener). A waitlisted booking
 holds no tour: `createWaitlisted()` stores the requested window, and `confirmWaitlistedBooking()`
 books the tour with the confirmation, refusing with a conflict when the tour's slot has been taken.
-`tour_minutes` is no longer written or read; the migration `split_tour_rows` gave each existing
-booking a tour row and set it to 0, and a later release drops the column.
+The `tour_minutes` column is gone; the migration `split_tour_rows` gave each existing booking a
+tour row, and a later migration dropped the column.
 
 **Tour rows (#3511).** A reservation with `tour_for_reservation_id` set is a tour: its own
 reservation, linked to the practice booking it precedes, booked by the member as
