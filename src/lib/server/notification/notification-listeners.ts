@@ -96,13 +96,22 @@ function groupInvitationEmail(
 	};
 }
 
+const hoursText = (hours: number) => `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+
 /**
  * The invitation to claim a held gift, sent to the address only. Whether an
  * account holds it picks the wording and the link, which reveals nothing to
  * the gifter. An unverified account is asked to verify; the gift attaches then.
  */
 async function sendGiftInvitation(
-	event: { giftId: string; recipientEmail: string; gifterName: string; amountCents: number },
+	event: {
+		giftId: string;
+		recipientEmail: string;
+		gifterName: string;
+		amountCents: number;
+		giftKind: 'membership' | 'hours';
+		hours: number | null;
+	},
 	reminder?: 'day_7' | 'day_30'
 ): Promise<void> {
 	let hasAccount = false;
@@ -112,25 +121,34 @@ async function sendGiftInvitation(
 		captureException(err, { scope: 'membership.gift_invitation.account-lookup' });
 	}
 	const amount = formatCents(event.amountCents);
+	const hours = event.giftKind === 'hours' ? hoursText(event.hours ?? 0) : null;
 	await dispatchEmailOnly({
 		type: reminder ? 'membership_gift_reminder' : 'membership_gift_invite',
 		toEmail: event.recipientEmail,
 		email: {
 			subject: reminder
-				? `Your CorvMC membership gift from ${event.gifterName} is waiting`
-				: `${event.gifterName} gave you a CorvMC membership gift`,
-			heading: reminder ? 'Your gift is waiting' : 'A membership gift',
+				? `Your CorvMC ${hours ? 'practice hours' : 'membership'} gift from ${event.gifterName} is waiting`
+				: `${event.gifterName} gave you ${hours ? 'practice hours at' : 'a'} CorvMC${hours ? '' : ' membership gift'}`,
+			heading: reminder
+				? 'Your gift is waiting'
+				: hours
+					? 'A practice hours gift'
+					: 'A membership gift',
 			paragraphs: [
-				{ text: `${event.gifterName} paid ${amount} toward your CorvMC membership.` },
+				{
+					text: hours
+						? `${event.gifterName} paid for ${hours} of practice time for you. The hours do not expire.`
+						: `${event.gifterName} paid ${amount} toward your CorvMC membership.`
+				},
 				{
 					text: hasAccount
-						? 'Verify your email address and the gift is added to your membership.'
-						: 'Create an account with this email address and the gift is added to your membership.'
+						? `Verify your email address and the gift is added to your ${hours ? 'account' : 'membership'}.`
+						: `Create an account with this email address and the gift is added to your ${hours ? 'account' : 'membership'}.`
 				}
 			],
 			details: [
 				{ label: 'From', value: event.gifterName },
-				{ label: 'Amount', value: amount }
+				hours ? { label: 'Hours', value: hours } : { label: 'Amount', value: amount }
 			],
 			cta: {
 				url: hasAccount
@@ -1077,6 +1095,33 @@ export function registerAllNotificationListeners(): void {
 	// A gift is payment for a service, so none of these emails carries donation or
 	// tax wording (#3464). The recipient's names the gifter; the gifter's is the receipt.
 	domainEvents.on('membership.gift_received', async ({ data: event }) => {
+		if (event.giftKind === 'hours') {
+			const hours = hoursText(event.hours ?? 0);
+			await dispatch({
+				type: 'membership_gift_received',
+				userId: event.recipientUserId,
+				userEmail: event.recipientEmail,
+				title: `${event.gifterName} gave you practice hours`,
+				body: `${hours}, no expiry`,
+				href: '/member/membership',
+				email: {
+					recipientName: event.recipientName,
+					subject: `${event.gifterName} gave you practice hours at CorvMC`,
+					heading: 'A practice hours gift',
+					paragraphs: [
+						{
+							text: `${event.gifterName} paid for ${hours} of practice time. They are in your account now and do not expire.`
+						}
+					],
+					details: [
+						{ label: 'From', value: event.gifterName },
+						{ label: 'Hours', value: hours }
+					],
+					cta: { label: 'View my hours' }
+				}
+			});
+			return;
+		}
 		const months = `${event.monthsCovered} ${event.monthsCovered === 1 ? 'month' : 'months'}`;
 		const details: NotificationEmailDetail[] = [
 			{ label: 'From', value: event.gifterName },
@@ -1127,11 +1172,12 @@ export function registerAllNotificationListeners(): void {
 
 	// The receipt is the same words whether or not the address matched a member.
 	domainEvents.on('membership.gift_paid', async ({ data: event }) => {
+		const hours = event.giftKind === 'hours' ? hoursText(event.hours ?? 0) : null;
 		await dispatchEmailOnly({
 			type: 'membership_gift_receipt',
 			toEmail: event.gifterEmail,
 			email: {
-				subject: 'Your CorvMC membership gift',
+				subject: hours ? 'Your CorvMC practice hours gift' : 'Your CorvMC membership gift',
 				heading: 'Your gift has been received',
 				paragraphs: [
 					{
@@ -1143,6 +1189,7 @@ export function registerAllNotificationListeners(): void {
 				],
 				details: [
 					{ label: 'Amount', value: formatCents(event.amountCents) },
+					...(hours ? [{ label: 'Hours', value: hours }] : []),
 					{ label: 'For', value: event.recipientEmail }
 				],
 				...(event.resendToken
