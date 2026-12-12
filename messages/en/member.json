@@ -1110,7 +1110,27 @@
 	"member_membership_gifts_empty_body": "Gifts sent to your email address appear here.",
 	"member_membership_gifts_gifter_label": "Gifter",
 	"member_membership_gifts_amount_label": "Amount",
-	"member_membership_gifts_months_label": "Months",
+	"member_membership_gifts_covers_label": "Covers",
+	"member_membership_gifts_months_text": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} month",
+				"countPlural=*": "{count} months"
+			}
+		}
+	],
+	"member_membership_gifts_hours_text": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} hour",
+				"countPlural=*": "{count} hours"
+			}
+		}
+	],
 	"member_membership_gifts_date_label": "Date",
 	"member_membership_gifts_refunded_label": "Refunded",
 	"member_membership_gift_credit_text": "{amount} of gift credit left.",

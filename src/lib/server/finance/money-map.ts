@@ -229,6 +229,4 @@ export const manualOnlyCategories = {
  * in `payment_cache` — so only the chart of accounts can notice it missing.
  * Moving one here is a claim that it is owed a writer, not that it is exempt.
  */
-export const unwrittenCategories = {
-	gift: 3522
-} as const;
+export const unwrittenCategories = {} as const;

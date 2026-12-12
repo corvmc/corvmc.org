@@ -23,6 +23,10 @@ const {
 	setBalance,
 	grantHours,
 	spendHours,
+	grantGiftHours,
+	revokeGiftHours,
+	giftHoursLeft,
+	GiftHoursSpentError,
 	returnHours,
 	lapseSubscriptionHours,
 	sweepExpiredHours,
@@ -448,6 +452,81 @@ describe('grantHours and spendHours', () => {
 				{ source: 'gift', description: '' }
 			)
 		).rejects.toThrow('Amount must be positive');
+	});
+});
+
+describe('gift hours', () => {
+	const grant = () => grantGiftHours('user-1', 'gift-1', 6, 'Gift from Pat');
+	const spend = (credits: number) =>
+		spendHours('user-1', credits, { source: 'reservation', sourceId: 'r1', description: 'x' });
+
+	it('grants one lot that never expires, and a repeat writes nothing', async () => {
+		expect(await grant()).toBe(true);
+		expect(await grant()).toBe(false);
+
+		expect(hourLedger()).toEqual([
+			expect.objectContaining({
+				amount: 6,
+				source: 'gift',
+				sourceId: 'gift-1',
+				origin: 'gift',
+				expiresAt: null,
+				description: 'Gift from Pat'
+			})
+		]);
+		expect(cache('user-1')).toMatchObject({ free: 6 });
+		expect((await getHourSummary('user-1')).gifts).toMatchObject([{ reason: 'Gift from Pat' }]);
+	});
+
+	it('grants once when two calls race', async () => {
+		await Promise.all([grant(), grant()]);
+		expect(hourLedger()).toHaveLength(1);
+		expect(cache('user-1')).toMatchObject({ free: 6 });
+	});
+
+	it('takes back an unspent gift in full, once', async () => {
+		await grant();
+
+		expect(await revokeGiftHours('user-1', 'gift-1', 'Refunded')).toBe(6);
+		expect(await revokeGiftHours('user-1', 'gift-1', 'Refunded')).toBe(0);
+
+		expect(hourLedger().map((r) => r.amount)).toEqual([6, -6]);
+		expect(cache('user-1')).toMatchObject({ free: 0 });
+		expect(await grant()).toBe(false);
+	});
+
+	it('refuses to take back a gift once any of it is spent, and writes nothing', async () => {
+		await grant();
+		await spend(1);
+
+		await expect(revokeGiftHours('user-1', 'gift-1', 'Refunded')).rejects.toBeInstanceOf(
+			GiftHoursSpentError
+		);
+		expect(hourLedger()).toHaveLength(2);
+		expect(cache('user-1')).toMatchObject({ free: 5 });
+	});
+
+	it('spends expiring subscription hours first, so the gift stays whole to take back', async () => {
+		lot({ credits: 4, expiresAt: NOW + 5 * DAY });
+		await grant();
+		await spend(4);
+
+		const { lots } = await getHourLots('user-1');
+		expect(giftHoursLeft(lots, 'gift-1')).toBe(6);
+		expect(await revokeGiftHours('user-1', 'gift-1', 'Refunded')).toBe(6);
+	});
+
+	it('leaves another gift and a staff gift alone', async () => {
+		await grant();
+		await grantGiftHours('user-1', 'gift-2', 4, 'Gift from Sam');
+		lot({ credits: 2, origin: 'gift', source: 'gift', sourceId: null, expiresAt: null });
+
+		await revokeGiftHours('user-1', 'gift-1', 'Refunded');
+
+		const { lots } = await getHourLots('user-1');
+		expect(giftHoursLeft(lots, 'gift-1')).toBe(0);
+		expect(giftHoursLeft(lots, 'gift-2')).toBe(4);
+		expect(cache('user-1')).toMatchObject({ free: 6 });
 	});
 });
 

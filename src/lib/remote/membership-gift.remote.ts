@@ -8,12 +8,14 @@ import { mapDomainError } from '#lib/server/errors.js';
 import { verifyTurnstile } from '#lib/server/turnstile.js';
 import { allowRateLimited } from '#lib/server/rate-limit.js';
 import { getProductConfig } from '#lib/server/finance/product-config-service.js';
+import { membershipGiftKinds } from '#lib/server/db/schema/membership-gift.js';
 import {
 	MAX_GIFT_CENTS,
 	MAX_GIFTER_NAME_LENGTH,
 	MembershipGiftError,
 	getGiftCredit,
 	getGiftForResend,
+	hourGiftTerms,
 	listGiftsForRecipient,
 	listGiftsForStaff,
 	refundGift,
@@ -22,7 +24,7 @@ import {
 } from '#lib/server/finance/membership-gift-service.js';
 
 /**
- * Membership gifts (#3464, #3514). The member's own remotes guard with
+ * Gifts (#3464, #3514, #3522). The member's own remotes guard with
  * `requireMember` and read the caller's id from the session. The public ones
  * take an email or a receipt token and nothing else, and answer the same
  * whether or not a member holds the address.
@@ -39,6 +41,8 @@ export const listMyGifts = query(async () => {
 		gifterName: g.gifterName,
 		amountCents: g.amountCents,
 		monthsCovered: g.monthsCovered,
+		kind: g.kind,
+		hours: g.hours,
 		refunded: g.status === 'refunded',
 		paidAt: g.paidAt
 	}));
@@ -58,7 +62,7 @@ export const getMyGiftCredit = query(async () => {
 // Staff
 // ---------------------------------------------------------------------------
 
-/** Every paid or held gift, with the balance left on a paid one. Refunding is a separate capability, so the page learns it here. */
+/** Every paid or held gift, with the balance or hours left on a paid one and whether staff can refund it. Refunding is a separate capability, so the page learns it here. */
 export const getStaffGifts = query(
 	z.object({ page: z.number().int().min(1).optional() }),
 	async (f) => {
@@ -90,10 +94,11 @@ export const refundGiftForm = form(
 // Public: a gift addressed by email (#3514)
 // ---------------------------------------------------------------------------
 
-/** What the gift form needs to bound the amount. The same for every visitor. */
+/** What the gift form needs to bound each kind. The same for every visitor. */
 export const getGiftTerms = query(async () => ({
 	unitCents: (await getProductConfig('contribution')).unitAmountCents,
-	maxCents: MAX_GIFT_CENTS
+	maxCents: MAX_GIFT_CENTS,
+	...(await hourGiftTerms())
 }));
 
 /**
@@ -110,7 +115,10 @@ export const startEmailGift = form(
 			.min(1, 'Enter your name')
 			.max(MAX_GIFTER_NAME_LENGTH, `Use ${MAX_GIFTER_NAME_LENGTH} characters or fewer`),
 		gifterEmail: z.string().trim().email('Enter an email for your receipt').max(320),
-		amountCents: z.number().int().min(1, 'Enter an amount').max(MAX_GIFT_CENTS),
+		kind: z.enum(membershipGiftKinds),
+		// Only the field of the chosen kind is on the page; the other is absent.
+		amountCents: z.number().int().max(MAX_GIFT_CENTS).optional(),
+		hours: z.number().optional(),
 		turnstileToken: z.string().min(1)
 	}),
 	async ({ turnstileToken, ...data }, issue) => {
@@ -122,18 +130,25 @@ export const startEmailGift = form(
 		if (!(await allowRateLimited(`membership-gift:${email}`, 5, 86_400))) {
 			error(429, 'Too many gifts from this address today. Try again tomorrow.');
 		}
+		if (data.kind === 'hours' && data.hours === undefined) invalid(issue.hours('Enter the hours'));
+		if (data.kind === 'membership' && !data.amountCents)
+			invalid(issue.amountCents('Enter an amount'));
 		try {
 			const { checkoutUrl } = await startEmailGiftService({
 				recipientEmail: data.recipientEmail,
 				gifterName: data.gifterName,
 				gifterEmail: email,
-				amountCents: data.amountCents,
+				...(data.kind === 'hours'
+					? { kind: 'hours' as const, hours: data.hours ?? 0 }
+					: { kind: 'membership' as const, amountCents: data.amountCents ?? 0 }),
 				successUrl: `${url.origin}/gift/thanks`,
 				cancelUrl: `${url.origin}/gift`
 			});
 			return { redirectUrl: checkoutUrl };
 		} catch (err) {
-			if (err instanceof MembershipGiftError) invalid(issue.amountCents(err.message));
+			if (err instanceof MembershipGiftError) {
+				invalid(data.kind === 'hours' ? issue.hours(err.message) : issue.amountCents(err.message));
+			}
 			throw err;
 		}
 	}

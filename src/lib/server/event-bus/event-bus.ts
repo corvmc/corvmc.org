@@ -938,6 +938,9 @@ export interface MembershipGiftReceivedEvent {
 	gifterName: string;
 	gifterEmail: string;
 	amountCents: number;
+	/** `hours` is set when this is an hours gift, which has no months. */
+	giftKind: 'membership' | 'hours';
+	hours: number | null;
 	monthlyCents: number;
 	monthsCovered: number;
 	startsMembership: boolean;
@@ -956,6 +959,8 @@ export interface MembershipGiftPaidEvent {
 	gifterEmail: string;
 	recipientEmail: string;
 	amountCents: number;
+	giftKind: 'membership' | 'hours';
+	hours: number | null;
 	resendToken: string | null;
 }
 
@@ -965,6 +970,8 @@ export interface MembershipGiftHeldEvent {
 	recipientEmail: string;
 	gifterName: string;
 	amountCents: number;
+	giftKind: 'membership' | 'hours';
+	hours: number | null;
 }
 
 /** A held gift is still unclaimed 7 or 30 days after it was paid. */

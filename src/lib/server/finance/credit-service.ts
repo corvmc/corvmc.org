@@ -707,6 +707,85 @@ export async function syncVolunteerHours(
 	return result;
 }
 
+/** Some of a gift's hours were spent, so the gift cannot be taken back whole. */
+export class GiftHoursSpentError extends Error {
+	constructor(readonly spent: number) {
+		super(`${spent} credits of this gift have been spent`);
+		this.name = 'GiftHoursSpentError';
+	}
+}
+
+const isGiftRow = (giftId: string) => (r: { source: string; sourceId: string | null }) =>
+	r.source === 'gift' && r.sourceId === giftId;
+
+/** Credits a gift's lot still holds, for a lot list already replayed. */
+export function giftHoursLeft(lots: Lot[], giftId: string): number {
+	return lots.filter(isGiftRow(giftId)).reduce((sum, l) => sum + l.remaining, 0);
+}
+
+/**
+ * Grants a bought gift's hours as one lot that never expires. Whether the gift
+ * already has a row is read inside the write, so a redelivery, a claim and the sweep
+ * racing each other write it once. Returns whether this call wrote it.
+ */
+export async function grantGiftHours(
+	userId: string,
+	giftId: string,
+	credits: number,
+	description: string
+): Promise<boolean> {
+	if (credits <= 0) throw new Error('Amount must be positive');
+	let granted = false;
+	await writeHours(userId, ({ rows }) => {
+		granted = !rows.some(isGiftRow(giftId));
+		if (!granted) return [];
+		return [
+			{
+				amount: credits,
+				source: 'gift',
+				sourceId: giftId,
+				description,
+				origin: 'gift',
+				expiresAt: null
+			}
+		];
+	});
+	return granted;
+}
+
+/**
+ * Takes a gift's hours back, all or nothing. Nothing is written when the gift's rows
+ * already net to zero; it throws `GiftHoursSpentError` when its lot holds less than it
+ * was given. The check and the clawback are one write, so a spend cannot land between
+ * them. Returns the credits taken back.
+ */
+export async function revokeGiftHours(
+	userId: string,
+	giftId: string,
+	description: string
+): Promise<number> {
+	let taken = 0;
+	await writeHours(userId, ({ rows, lots }) => {
+		taken = 0;
+		const net = rows.filter(isGiftRow(giftId)).reduce((sum, r) => sum + r.amount, 0);
+		if (net <= 0) return [];
+		const held = giftHoursLeft(lots, giftId);
+		if (held < net) throw new GiftHoursSpentError(net - held);
+		taken = net;
+		return [
+			{
+				amount: -net,
+				source: 'gift',
+				sourceId: giftId,
+				description,
+				origin: 'gift',
+				expiresAt: null
+			}
+		];
+	});
+	return taken;
+}
+
 /** Writes off the member's lapsed lots, if any are unwritten. */
 export async function settleExpiredHours(userId: string): Promise<HourWrite> {
 	return writeHours(userId, () => []);

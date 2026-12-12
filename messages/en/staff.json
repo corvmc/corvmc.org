@@ -3738,11 +3738,32 @@
 	"staff_events_id_listing_form_rebook_hold_label": "Rebook the hold",
 	"staff_events_id_listing_form_rebook_moves_text": "{rebookReason}. The hold moves in place and keeps its door code.",
 	"staff_events_id_listing_form_rebooked_text": "The hold moves to the show's new times when you save.",
-	"staff_gifts_label": "Membership gifts",
+	"staff_gifts_label": "Gifts",
 	"staff_gifts_empty_body": "No gifts yet",
 	"staff_gifts_gifter_label": "Gifter",
 	"staff_gifts_recipient_label": "Recipient",
-	"staff_gifts_months_label": "Months",
+	"staff_gifts_covers_label": "Covers",
+	"staff_gifts_months_text": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} month",
+				"countPlural=*": "{count} months"
+			}
+		}
+	],
+	"staff_gifts_hours_text": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} hour",
+				"countPlural=*": "{count} hours"
+			}
+		}
+	],
+	"staff_gifts_refund_blocked_title": "Hours used, so no refund",
 	"staff_gifts_balance_left_label": "Balance left",
 	"staff_gifts_held_label": "Held",
 	"staff_gifts_unclaimed_text": "No verified account has this address",
