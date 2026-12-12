@@ -1664,7 +1664,7 @@ describe('membership notifications', () => {
 			expect(detailText(receipt.email)).toContain('Hours: 3 hours');
 			expect(detailText(invite.email)).toContain('Hours: 3 hours');
 			const words = JSON.stringify(
-				[receipt.email, invite.email].map(({ cta, ...copy }) => copy) // links are not wording
+				[receipt.email, invite.email].map((email) => ({ ...email, cta: null })) // links are not wording
 			);
 			expect(words).not.toMatch(/month|membership|donat|tax/i);
 		});
