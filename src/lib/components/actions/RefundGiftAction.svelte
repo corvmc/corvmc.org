@@ -14,7 +14,15 @@
 		class: className = '',
 		onsuccess
 	}: {
-		gift: { id: string; gifterName: string; recipientName: string; amountCents: number };
+		gift: {
+			id: string;
+			gifterName: string;
+			recipientName: string;
+			amountCents: number;
+			kind: 'membership' | 'hours';
+			/** Nobody holds the gift yet, so there is nothing to take back. */
+			held: boolean;
+		};
 		variant?: ButtonVariant;
 		size?: ButtonSize;
 		outline?: boolean;
@@ -41,11 +49,19 @@
 	{#snippet form()}
 		<input {...action.fields.giftId.as('hidden', gift.id)} />
 		<p>
-			{m.actions_refund_gift_text({
-				amount: formatCents(gift.amountCents),
-				gifter: gift.gifterName,
-				recipient: gift.recipientName
-			})}
+			{#if gift.kind === 'hours'}
+				{(gift.held ? m.actions_refund_gift_held_hours_text : m.actions_refund_gift_hours_text)({
+					amount: formatCents(gift.amountCents),
+					gifter: gift.gifterName,
+					recipient: gift.recipientName
+				})}
+			{:else}
+				{m.actions_refund_gift_text({
+					amount: formatCents(gift.amountCents),
+					gifter: gift.gifterName,
+					recipient: gift.recipientName
+				})}
+			{/if}
 		</p>
 	{/snippet}
 </Action>

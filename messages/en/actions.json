@@ -393,6 +393,8 @@
 	"actions_refund_gift_refund_label": "Refund",
 	"actions_refund_gift_modal_title": "Refund gift",
 	"actions_refund_gift_text": "This returns {amount} to {gifter} and takes back any credit {recipient} has not used. It cannot be undone.",
+	"actions_refund_gift_hours_text": "This returns {amount} to {gifter} and takes back the gifted hours from {recipient}. It cannot be undone.",
+	"actions_refund_gift_held_hours_text": "This returns {amount} to {gifter}. No account holds these hours yet. It cannot be undone.",
 	"actions_refund_gift_toast": "Gift refunded",
 	"actions_restore_media_label": "Restore",
 	"actions_restore_media_text": "Put this file back on {parent}? If that slot already holds a file, it is removed and kept for 30 days.",

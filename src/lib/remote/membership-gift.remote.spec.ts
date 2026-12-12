@@ -19,6 +19,9 @@ vi.mock('#lib/server/finance/product-config-service.js', () => ({
 	getProductConfig: async () => ({ unitAmountCents: 500 }),
 	getStripeProductId: async () => 'prod_contribution'
 }));
+vi.mock('#lib/server/reservation/config.js', () => ({
+	getBookingTerms: async () => ({ hourlyRateCents: 1500 })
+}));
 vi.mock('#lib/server/event-bus/event-bus.js', () => ({
 	domainEvents: { emit: vi.fn(async () => undefined) }
 }));
@@ -123,6 +126,7 @@ describe('startEmailGift', () => {
 		recipientEmail: 'Ada@Example.com',
 		gifterName: 'Pat Parent',
 		gifterEmail: 'Pat@Example.com',
+		kind: 'membership',
 		amountCents: 5000,
 		turnstileToken: 'tok',
 		...extra
@@ -158,6 +162,41 @@ describe('startEmailGift', () => {
 		]);
 	});
 
+	it('starts an hours gift priced at the member rate, with no amount sent', async () => {
+		session.memberId = null;
+
+		const started = await remote.startEmailGift(
+			{ ...emailForm({ hours: 3 }), kind: 'hours', amountCents: undefined },
+			issue
+		);
+
+		expect(started.redirectUrl).toMatch(/^\/checkout\//);
+		expect(giftRows()).toEqual([
+			expect.objectContaining({ kind: 'hours', hours: 3, amount_cents: 4500, status: 'pending' })
+		]);
+	});
+
+	it('reads only the field of the chosen kind', async () => {
+		await remote.startEmailGift({ ...emailForm({ hours: 9 }), kind: 'membership' }, issue);
+		await remote.startEmailGift({ ...emailForm({ hours: 2 }), kind: 'hours' }, issue);
+
+		expect(giftRows()).toEqual([
+			expect.objectContaining({ kind: 'membership', hours: null, amount_cents: 5000 }),
+			expect.objectContaining({ kind: 'hours', hours: 2, amount_cents: 3000 })
+		]);
+	});
+
+	it.each([
+		['hours missing', { kind: 'hours', amountCents: undefined }],
+		['hours in part', { kind: 'hours', amountCents: undefined, hours: 1.5 }],
+		['no hours', { kind: 'hours', amountCents: undefined, hours: 0 }],
+		['over the most hours', { kind: 'hours', amountCents: undefined, hours: 67 }],
+		['an amount missing', { kind: 'membership', amountCents: undefined }]
+	])('refuses a gift with %s and writes nothing', async (_, extra) => {
+		await expect(remote.startEmailGift(emailForm(extra), issue)).rejects.toBeDefined();
+		expect(giftRows()).toEqual([]);
+	});
+
 	it('refuses a failed Turnstile check, and a gifter who asks too often, before any session', async () => {
 		turnstile.ok = false;
 		await expect(remote.startEmailGift(emailForm(), issue)).rejects.toBeDefined();
@@ -179,6 +218,14 @@ describe('startEmailGift', () => {
 	])('refuses a gift %s and writes nothing', async (_, extra) => {
 		await expect(remote.startEmailGift(emailForm(extra), issue)).rejects.toBeDefined();
 		expect(giftRows()).toEqual([]);
+	});
+});
+
+describe('getGiftTerms', () => {
+	it('gives the hour rate and the most hours one gift holds, to anyone', async () => {
+		session.memberId = null;
+
+		expect(await remote.getGiftTerms()).toMatchObject({ hourCents: 1500, maxHours: 66 });
 	});
 });
 
@@ -263,9 +310,25 @@ describe('the staff remotes', () => {
 		const read = await remote.getStaffGifts({});
 		expect(read.rows.map((g: { id: string }) => g.id)).toEqual(['g-1']);
 		expect(read.canRefund).toBe(false);
+		expect(read.rows[0]).toMatchObject({ kind: 'membership', hoursLeft: null, refundable: true });
 
 		session.held = ['finance.read', 'finance.refund'];
 		expect((await remote.getStaffGifts({})).canRefund).toBe(true);
+	});
+
+	it('say a held hours gift is refundable, with no hours left to count', async () => {
+		sqlite
+			.prepare(
+				`insert into membership_gift (id, recipient_email, gifter_name, gifter_email, amount_cents,
+					monthly_cents, months_covered, kind, hours, status, checkout_session_id, paid_at)
+				 values ('g-h', 'new@example.com', 'Pat', 'pat@example.com', 4500, 0, 0, 'hours', 3, 'held', 'cs_h', unixepoch())`
+			)
+			.run();
+		session.held = ['finance.read'];
+
+		const { rows } = await remote.getStaffGifts({});
+
+		expect(rows).toMatchObject([{ kind: 'hours', hours: 3, hoursLeft: null, refundable: true }]);
 	});
 
 	it('refuse a refund without finance.refund, and change nothing', async () => {

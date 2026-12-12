@@ -382,6 +382,9 @@ what someone paid toward a member's contribution (#3464, #3514). Every row carri
 verified account holds that address. `membership_gift_reminder` records the 7- and 30-day
 reminders sent for a held gift. The credit itself lives on the Stripe
 customer balance, and a gift is booked as `earned`/`membership` with `subjectId` the gift's id.
+A gift has one `kind` (#3522): `membership` (the amount above) or `hours`, whole practice hours
+priced at the member booking rate. An hours gift is a ledger lot of origin `gift` with no expiry
+(`sourceId` the gift id), booked as `earned`/`gift`, and refunded only while the lot is whole.
 
 - Not a local mirror of each Stripe charge, because Stripe holds a charge's lifecycle. The
   ledger records purpose (#825).

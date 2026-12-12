@@ -28,7 +28,7 @@
 					<tr>
 						<th>{m.member_membership_gifts_gifter_label()}</th>
 						<th>{m.member_membership_gifts_amount_label()}</th>
-						<th>{m.member_membership_gifts_months_label()}</th>
+						<th>{m.member_membership_gifts_covers_label()}</th>
 						<th>{m.member_membership_gifts_date_label()}</th>
 					</tr>
 				</thead>
@@ -42,7 +42,13 @@
 								{/if}
 							</td>
 							<td class="tabular-nums">{formatCents(gift.amountCents)}</td>
-							<td class="tabular-nums">{gift.monthsCovered}</td>
+							<td class="tabular-nums">
+								{#if gift.kind === 'hours'}
+									{m.member_membership_gifts_hours_text({ count: gift.hours ?? 0 })}
+								{:else}
+									{m.member_membership_gifts_months_text({ count: gift.monthsCovered })}
+								{/if}
+							</td>
 							<td>{gift.paidAt ? formatMonthDayYear(gift.paidAt) : ''}</td>
 						</tr>
 					{/each}
