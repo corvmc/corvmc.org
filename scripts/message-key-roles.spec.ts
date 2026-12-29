@@ -128,5 +128,5 @@ describe('the catalog', () => {
 			renamed: [],
 			unused: []
 		});
-	}, 60_000);
+	}, 120_000); // CPU-bound parse: 21s to over 60s in CI, depending on the runner (#3541)
 });
