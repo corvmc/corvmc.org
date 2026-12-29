@@ -118,6 +118,16 @@ change has its migration committed), and the docs-integrity gate
 (`node scripts/docs/check-docs-drift.mjs --ci`). CI failing does not block the Cloudflare
 deploy mechanically — treat a red CI on `main` as an incident.
 
+### Reading a deploy
+
+- **"Deployment successful" on an open PR means staging.** Only a merge queue branch or `main`
+  publishes to production, although the bot's link has `production` in its path.
+- **After changing branch protection, confirm the required checks are still listed.** Unselecting
+  "Require status checks to pass" removes them all, and the queue then merges without CI.
+- **To test a Worker route before its DNS record exists:**
+  `curl -sD - -o /dev/null --resolve <host>:443:<edge IP> https://<host>/`, with any Cloudflare
+  edge IP of the zone. `x-sveltekit-page: true` in the response means the Worker answered.
+
 ### Manual deploy (fallback)
 
 From a machine with `wrangler login`:
@@ -313,6 +323,9 @@ Node-script vars (drizzle-kit, seed, bridge scripts) go in **`.env`**. Both are 
   source of truth.
   - **`email:push` must run before `wrangler deploy`** — otherwise transactional sends fail
     with template-not-found until it does.
+  - **Merging a `postmark/**` change pushes the templates automatically**
+    (`.github/workflows/email-templates.yml`), possibly before the Worker deploys. Ship a new
+    template field in the Worker first, or it renders empty until the deploy finishes.
   - **Static assets must deploy before `email:push`** on a from-scratch environment — the
     layout hardcodes `https://corvmc.org/email/cmc-speaker.png` (Postmark templates can't
     read env vars), so the logo 404s in every email until `static/email/` is live.
@@ -435,6 +448,8 @@ is the always-pass test key.
   dashboard (Workers & Pages → Observability → Destinations) pointing at Sentry's OTLP
   endpoint. If those destinations are deleted, the export silently stops — recreate them
   with exactly those names.
+- 4xx errors create no Sentry issue. `handleError` logs every error, so search Sentry Logs for
+  `[<status>] <METHOD> <path>`.
 
 ### Meta / Messenger
 
@@ -683,6 +698,12 @@ Also keep current as you change things:
   traces (D1 query timing, KV/R2 ops) exported to Sentry.
 - **Deploy history:** Workers & Pages → corvmc → Deployments (this is also where
   `wrangler rollback` targets show up).
+
+### A feature that "never worked"
+
+Compare production row counts and `created_at` dates (`wrangler d1 execute corvmc-db --remote`,
+read-only) with `wrangler deployments list` before reading code. They show whether the fix is
+deployed, and whether anyone has used the feature since.
 
 ### Latency alerts
 
