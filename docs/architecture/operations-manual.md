@@ -42,9 +42,17 @@ pnpm build`: `build` is `vite build` and does **not** migrate, so the dashboard 
    - applies them before publish if none is a drop, as always;
    - leaves them if all of them are drops, for `pnpm ci:migrate --after-publish` in the deploy
      command to apply once `wrangler deploy` has returned;
-   - **fails the build** if the batch needs both sides — an add and a drop in one PR, or one
-     migration that does both. `drizzle-kit migrate` applies every pending migration at once, so
-     such a batch cannot be split. Ship the drop in a PR of its own.
+   - splits a batch that holds both: the additions run before publish and the drops after it;
+   - **fails the build** if one migration both adds and drops, or if a held-back drop rebuilds a
+     table that a later addition changes, because the rebuild would discard that change. Ship the
+     drop in a PR of its own; `ci:migrate --check-pr` requires it.
+
+   Not a refusal of every mixed batch, because one failed drop then blocked each later deploy:
+   production stood still from 2026-12-08 to 2026-12-31 (#3544). Dropping a table production does
+   not have is not a drop here, since the live Worker cannot be reading it.
+
+   To apply a refused batch by hand, move the drop folders out of `migrations/` in a throwaway
+   worktree, run `drizzle-kit migrate`, then retry the `main` build.
 
    A table rebuild counts as a drop when it loses a column and gains none: SQLite cannot drop a
    column with a table-level `FOREIGN KEY`, so drizzle drops it by rebuilding the table. The
@@ -54,8 +62,7 @@ pnpm build`: `build` is `vite build` and does **not** migrate, so the dashboard 
    Without that variable a batch holding a drop **fails the build** (exit 1), because nothing would
    run it after publish and running it before breaks the Worker still serving. An expand-only
    batch still runs before publish. So a drop needs both dashboard fields below set; if the deploy
-   command loses its `--after-publish` half, drops pile up unapplied until the next add fails the
-   build. The refusals are deliberate: a drop racing code that reads it is an integrity failure,
+   command loses its `--after-publish` half, drops pile up unapplied while additions keep running. The refusals are deliberate: a drop racing code that reads it is an integrity failure,
    not a warning.
 
    **Out-of-order publish.** Two queue entries can build at once, and the older build can finish
@@ -69,11 +76,10 @@ pnpm build`: `build` is `vite build` and does **not** migrate, so the dashboard 
    reads what it removes. A build two or more releases old and still in flight can still slip
    between the check and `wrangler deploy`; only deploys serialised in GitHub Actions close that.
 
-   The queue branch counts as production because Cloudflare builds and publishes it, then
-   does **not** build again when the queue fast-forwards `main` onto that same SHA — the
-   queue build is the only one a queued PR ever gets. #241 landed before this was true and
-   its `band_member.alias` migration was skipped while its code went live, so
-   `/directory/bands/[slug]` 500ed in production until the migration was applied by hand.
+   The queue branch counts as production for additions only. Cloudflare once published that build
+   and never built `main` again, so #241's `band_member.alias` migration was skipped while its code
+   went live, and `/directory/bands/[slug]` 500ed. Today the queue build uploads a preview and the
+   `main` build publishes, so `--after-publish` does nothing except on `main`.
    `scripts/ci-migrate.spec.ts` pins the branch matching.
 
    A `feature/*` branch is not production by that test, and deliberately: its build uploads a

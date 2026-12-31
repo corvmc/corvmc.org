@@ -4,7 +4,10 @@ import {
 	appliedMigrationNames,
 	classifyMigration,
 	contractPrProblems,
+	droppedTables,
 	isProductionBranch,
+	publishes,
+	rebuiltByDrops,
 	pendingMigrations,
 	planMigrate,
 	rebuiltTables,
@@ -171,6 +174,30 @@ describe('classifyMigration on a table rebuild', () => {
 		expect(rebuiltTables(rebuild(['id']))).toEqual(['note']);
 	});
 });
+
+// #3544: a table made and removed inside the same pending batch was never read by the live Worker.
+describe('classifyMigration on a table production lacks', () => {
+	const sql = committed('20261210211633_quick_vanisher');
+
+	it('does not count dropping it as a removal', () => {
+		expect(droppedTables(sql)).toContain('membership_gift_link');
+		expect(classifyMigration(sql, new Map(), new Set(['membership_gift_link']))).toBe('expand');
+	});
+
+	it('still counts the drop when production has the table', () => {
+		expect(classifyMigration(sql)).toBe('mixed');
+	});
+});
+
+// A queue build uploads a preview and publishes nothing, so a drop it ran would hit the live Worker.
+describe('publishes', () => {
+	it('is main alone', () => {
+		expect(publishes('main')).toBe(true);
+		expect(publishes('gh-readonly-queue/main/pr-1-abc')).toBe(false);
+		expect(publishes('')).toBe(false);
+	});
+});
+
 describe('pendingMigrations', () => {
 	it('is every local folder whose name the database has not recorded, in order', () => {
 		expect(pendingMigrations(['b', 'a', 'c'], ['a'])).toEqual(['b', 'c']);
@@ -193,12 +220,29 @@ describe('planMigrate', () => {
 		expect(planMigrate([contract])).toEqual({ when: 'after' });
 	});
 
-	// drizzle-kit migrate applies every pending migration at once, so a batch cannot be
-	// split between the two phases.
-	it('refuses a batch that mixes expand and contract, naming both', () => {
-		const plan = planMigrate([expand, contract]);
-		expect(plan.when).toBe('refuse');
-		expect(plan.when === 'refuse' && plan.reason).toMatch(/1_add[\s\S]*2_drop/);
+	it('splits a batch around the publish, holding back every drop', () => {
+		expect(planMigrate([contract, expand, { name: '3_drop', kind: 'contract' }])).toEqual({
+			when: 'both',
+			hold: ['2_drop', '3_drop']
+		});
+	});
+
+	// The rebuild lists the columns it knew about, so run last it would discard the newer one.
+	it('refuses to hold back a rebuild of a table that a later addition changes', () => {
+		const sql = [
+			'CREATE TABLE `__new_note` (\n\t`id` text\n);',
+			'INSERT INTO `__new_note`(`id`) SELECT `id` FROM `note`;',
+			'DROP TABLE `note`;',
+			'ALTER TABLE `__new_note` RENAME TO `note`;'
+		].join('--> statement-breakpoint\n');
+		expect(rebuiltByDrops(sql)).toEqual(['note']);
+		const rebuild = { name: '1_rebuild', kind: 'contract', sql } as const;
+		const add = (table: string) =>
+			({ name: '2_add', kind: 'expand', sql: `ALTER TABLE \`${table}\` ADD \`x\` text;` }) as const;
+		const plan = planMigrate([rebuild, add('note')]);
+		expect(plan.when === 'refuse' && plan.reason).toMatch(/1_rebuild[\s\S]*2_add/);
+		expect(planMigrate([rebuild, add('other')])).toEqual({ when: 'both', hold: ['1_rebuild'] });
+		expect(planMigrate([{ ...add('note'), name: '0_add' }, rebuild]).when).toBe('both');
 	});
 
 	it('refuses a single mixed migration, naming it', () => {
