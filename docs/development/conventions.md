@@ -1018,14 +1018,14 @@ if it's broadly useful.
 `pnpm.patchedDependencies` in `package.json`, sources in `patches/`. Three of them:
 
 - **`yargs@17.7.2`** — drops `"type": "module"` so its CJS entry resolves.
-- **`@sveltejs/kit@3.5.1`** — a redirected query must not count as loaded. When a remote `query`
+- **`@sveltejs/kit@3.5.3`** — a redirected query must not count as loaded. When a remote `query`
   (or `query.batch`) answers with `redirect()` — an access gate, `requireUser` — kit follows the
   redirect and the fetch resolves with no value; unpatched, `Query#run` then marks the entry ready
   with `undefined`. Entries are evicted only on garbage collection, so the next page to await the
   same query read `undefined` without refetching: `/member/volunteer` after its onboarding redirect
   (#3276). The fetch now returns `QUERY_REDIRECTED` and the entry fetches again on the next await.
   `src/remote-query-redirect.svelte.spec.ts` runs kit's `Query` directly. Still unfixed upstream in
-  3.5.1.
+  3.5.3.
 
   Not a `flushSync` around the first `apply_navigation_result`, because svelte 5.58.1 commits the
   state hydration ran with (svelte#19347, from kit#17383 and svelte#18993). We carried that patch
