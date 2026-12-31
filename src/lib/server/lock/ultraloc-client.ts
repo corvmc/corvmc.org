@@ -204,7 +204,33 @@ async function startCooldown(retryAfter: string | null, detail: string): Promise
 	throw new UtecRateLimitedError(until);
 }
 
+/** Waits before the second and third attempts at a call that is safe to repeat. */
+const RETRY_DELAYS_MS = [500, 2000];
+
+/**
+ * U-tec answers some calls with a 500, 520 or 504 and accepts the same call seconds later
+ * (#3337). `repeatable` is false only for `add`: a failed one may still have been queued, and a
+ * second would put two users on the lock. A 429 pauses every call instead of being retried.
+ */
 async function apiCall(
+	namespace: string,
+	name: string,
+	payload: Record<string, unknown>,
+	repeatable = true
+): Promise<unknown> {
+	const delays = repeatable ? RETRY_DELAYS_MS : [];
+	for (let attempt = 0; ; attempt++) {
+		try {
+			return await callOnce(namespace, name, payload);
+		} catch (err) {
+			const transient = err instanceof UtecApiError && err.status >= 500;
+			if (!transient || attempt >= delays.length) throw err;
+			await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+		}
+	}
+}
+
+async function callOnce(
 	namespace: string,
 	name: string,
 	payload: Record<string, unknown>
@@ -235,6 +261,8 @@ async function apiCall(
 		return startCooldown(res.headers?.get('Retry-After') ?? null, 'HTTP 429');
 	}
 	if (!res.ok) {
+		const headers = [...(res.headers ?? [])].filter(([key]) => key !== 'set-cookie');
+		console.warn(`U-tec answered ${res.status}: ${JSON.stringify(Object.fromEntries(headers))}`);
 		throw new UtecApiError(
 			`Ultraloc API error: ${res.status} ${await res.text()}`,
 			res.status,
@@ -349,18 +377,23 @@ export function lockDateTime(date: Date): string {
 async function lockUserCommand(name: string, args?: Record<string, unknown>): Promise<unknown> {
 	const { deviceId } = await getConfig();
 
-	return apiCall('Uhome.Device', 'Command', {
-		devices: [
-			{
-				id: deviceId,
-				command: {
-					capability: 'st.lockUser',
-					name,
-					...(args ? { arguments: args } : {})
+	return apiCall(
+		'Uhome.Device',
+		'Command',
+		{
+			devices: [
+				{
+					id: deviceId,
+					command: {
+						capability: 'st.lockUser',
+						name,
+						...(args ? { arguments: args } : {})
+					}
 				}
-			}
-		]
-	});
+			]
+		},
+		name !== 'add'
+	);
 }
 
 /**

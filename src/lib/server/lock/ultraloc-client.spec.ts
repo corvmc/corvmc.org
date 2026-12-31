@@ -42,6 +42,7 @@ const {
 	removeTemporaryUser,
 	updateLockUser,
 	listLockUsers,
+	listDevices,
 	getLockUser,
 	queryDeviceHealth,
 	LOCK_GRACE_MINUTES,
@@ -432,13 +433,94 @@ describe('rate limiting', () => {
 	});
 
 	it('reports a non-200 as a distinct error carrying its status', async () => {
-		respond({ status: 504 });
+		respond({ status: 403 });
 
 		const err = await listLockUsers().catch((e) => e);
 
 		expect(err).toBeInstanceOf(UtecApiError);
-		expect((err as InstanceType<typeof UtecApiError>).status).toBe(504);
+		expect((err as InstanceType<typeof UtecApiError>).status).toBe(403);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
 		expect(store.has('ultraloc:cooldownUntil')).toBe(false);
+	});
+});
+
+describe('retrying a 5xx', () => {
+	const OK = { users: [], states: [] };
+
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['setTimeout'] });
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+	});
+
+	/** Answers each command name with these statuses in turn, then 200. Returns the calls made. */
+	function failing(plan: Record<string, number[]>) {
+		const calls: string[] = [];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (_url: string, init: RequestInit) => {
+				const { header, payload } = JSON.parse(init.body as string);
+				const name = payload.devices?.[0]?.command?.name ?? header.name;
+				calls.push(name);
+				const status = plan[name]?.shift() ?? 200;
+				return {
+					ok: status === 200,
+					status,
+					headers: new Headers({ 'cf-ray': 'ray-1', 'set-cookie': 'secret' }),
+					json: async () => ({ payload: { devices: [OK] } }),
+					text: async () => 'Internal Server Error.'
+				};
+			})
+		);
+		return calls;
+	}
+
+	async function settle<T>(promise: Promise<T>): Promise<T | Error> {
+		const settled = promise.catch((e: Error) => e);
+		await vi.runAllTimersAsync();
+		return settled;
+	}
+
+	it.each([
+		['list', () => listLockUsers()],
+		['get', () => getLockUser(5)],
+		['Query', () => queryDeviceHealth()],
+		['Discovery', () => listDevices()],
+		['update', () => updateLockUser(5, { status: 1 })],
+		['delete', () => removeTemporaryUser(5)]
+	])('%s succeeds after two failures', async (name, run) => {
+		const calls = failing({ [name]: [500, 504] });
+		expect(await settle(run() as Promise<unknown>)).not.toBeInstanceOf(Error);
+		expect(calls).toEqual([name, name, name]);
+	});
+
+	it('gives up after the third failure with the last status', async () => {
+		const calls = failing({ list: [500, 520, 504] });
+		expect(await settle(listLockUsers())).toMatchObject({ name: 'UtecApiError', status: 504 });
+		expect(calls).toHaveLength(3);
+	});
+
+	it('never repeats an add, which could put two users on the lock', async () => {
+		const calls = failing({ add: [500] });
+		expect(await settle(addLockUser({ name: 'x' }, 0))).toMatchObject({ status: 500 });
+		expect(calls).toEqual(['list', 'add']);
+	});
+
+	it('keeps an added user when only the list after it fails', async () => {
+		const calls = failing({ list: [200, 500] });
+		expect(await settle(addLockUser({ name: 'x' }, 0))).toBeNull();
+		expect(calls).toEqual(['list', 'add', 'list', 'list']);
+	});
+
+	it('logs the response headers without cookies', async () => {
+		failing({ list: [500] });
+		await settle(listLockUsers());
+		const line = vi.mocked(console.warn).mock.calls.flat().join(' ');
+		expect(line).toContain('ray-1');
+		expect(line).not.toContain('secret');
 	});
 });
 
