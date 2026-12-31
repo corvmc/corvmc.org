@@ -1,0 +1,56 @@
+name: Deploy lag
+
+# Opens an issue when a commit on `main` has gone an hour without reaching production, and closes
+# it once production catches up. Cloudflare's build check is not required, so nothing else reports
+# a run of failed deploys (#3544).
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: deploy-lag
+
+jobs:
+  check:
+    name: Compare production with main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/deploy-lag.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - id: lag
+        env:
+          SITE_URL: https://corvmc.org
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/deploy-lag.mjs
+
+      - name: Open, update or close the issue
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STUCK: ${{ steps.lag.outputs.stuck }}
+          REPORT: ${{ steps.lag.outputs.report }}
+        run: |
+          set -euo pipefail
+          gh label create deploy-lag --color B60205 \
+            --description 'Production is behind main' --force
+          open=$(gh issue list --state open --label deploy-lag --limit 1 \
+            --json number --jq '.[0].number // empty')
+          if [ "$STUCK" = 0 ]; then
+            [ -z "$open" ] || gh issue close "$open" --comment 'Production has caught up with `main`.'
+          elif [ -n "$open" ]; then
+            gh issue edit "$open" --body "$REPORT"
+          else
+            gh issue create --title 'Production is behind main' --body "$REPORT" \
+              --label deploy-lag --label area:platform
+          fi

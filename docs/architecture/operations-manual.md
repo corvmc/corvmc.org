@@ -120,6 +120,14 @@ deploy mechanically — treat a red CI on `main` as an incident.
 
 ### Reading a deploy
 
+- **An open issue labelled `deploy-lag` means production is behind `main`.**
+  `.github/workflows/deploy-lag.yml` compares the live build with `main` every hour and closes the
+  issue once they agree. A failed Workers Builds check does not block the merge queue, so without
+  it a run of failed deploys goes unreported (#3544). Not a check on each build's result, because a
+  build older than the schema fails on purpose.
+- **A drop left pending blocks every later migration.** If `--after-publish` fails, the next PR that
+  adds something makes the batch need both sides of the publish, and each build after it is
+  refused. Fix the pending drop before merging another migration.
 - **"Deployment successful" on an open PR means staging.** Only a merge queue branch or `main`
   publishes to production, although the bot's link has `production` in its path.
 - **After changing branch protection, confirm the required checks are still listed.** Unselecting
