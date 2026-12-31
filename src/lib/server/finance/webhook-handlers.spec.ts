@@ -208,7 +208,7 @@ describe('handleInvoicePaid', () => {
 		);
 	});
 
-	it('skips non-subscription invoices', async () => {
+	it('grants no credits for a one-off invoice', async () => {
 		const invoice = {
 			id: 'inv_one_time',
 			parent: { subscription_details: null },

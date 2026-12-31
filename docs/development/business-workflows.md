@@ -524,6 +524,11 @@ when the member signs up.
      tops up to the plan rather than adding to it, and hours from other origins are untouched;
    - snapshots the subscription state onto the `user.subscription` JSON column
      (`hoursPerReset`, `creditsResetAt`, `coveringFees`, `cancelAtPeriodEnd`).
+     An invoice with no subscription was drawn by hand, usually because the site was down. It
+     grants no credits. `recordOneOffInvoice()` in `finance/one-off-invoice.ts` records it by line:
+     gear rental is `equipment`, anything else is `reservation`. If the member has an unpaid booking
+     owing exactly that amount, it is marked paid too, so do not also take cash for it at the desk.
+     A booking entered after the invoice was paid is not matched: waive what it owes (#3555).
 3. **Changes:** `updateAmount` / `resumeSubscription` forms in `membership.remote.ts` call
    `updateQuantity()` / `resume()` in `subscription-service.ts` and write-through to
    `user.subscription` so the page updates before the webhook lands. `cancelSubscription`
