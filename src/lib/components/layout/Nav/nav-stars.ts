@@ -1,3 +1,4 @@
+import { readStored, writeStored } from '#lib/browser-storage.js';
 import { flattenNav, type NavNode } from './active-nav';
 
 /**
@@ -10,9 +11,8 @@ import { flattenNav, type NavNode } from './active-nav';
 const storageKey = (scope: string) => `cmc:nav-starred:${scope}`;
 
 export function readStarred(scope: string): string[] {
-	if (typeof localStorage === 'undefined') return [];
+	const raw = readStored('local', storageKey(scope));
 	try {
-		const raw = localStorage.getItem(storageKey(scope));
 		const parsed: unknown = raw ? JSON.parse(raw) : [];
 		return Array.isArray(parsed) ? parsed.filter((k): k is string => typeof k === 'string') : [];
 	} catch {
@@ -24,12 +24,8 @@ export function readStarred(scope: string): string[] {
 export function toggleStarred(scope: string, key: string): string[] {
 	const current = readStarred(scope);
 	const next = current.includes(key) ? current.filter((k) => k !== key) : [...current, key];
-	if (typeof localStorage === 'undefined') return next;
-	try {
-		localStorage.setItem(storageKey(scope), JSON.stringify(next));
-	} catch {
-		// Quota or private mode: the star holds for this page view only.
-	}
+	// A failed write leaves the star for this page view only.
+	writeStored('local', storageKey(scope), JSON.stringify(next));
 	return next;
 }
 

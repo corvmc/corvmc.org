@@ -2,6 +2,7 @@ import { handleErrorWithSentry } from '@sentry/sveltekit';
 import * as Sentry from '@sentry/sveltekit';
 import { dev } from '$app/env';
 import * as env from '$app/env/public';
+import { readStored, writeStored } from '#lib/browser-storage.js';
 import { SENTRY_DSN } from '#lib/sentry-dsn.js';
 import { isLocalOrigin } from '#lib/sentry-local-origin.js';
 import { isStaleRemoteResponse } from '#lib/stale-remote-response.js';
@@ -158,9 +159,10 @@ if (sentryEnabled && typeof window !== 'undefined') {
 if (typeof window !== 'undefined') {
 	window.addEventListener('vite:preloadError', () => {
 		const key = 'preload-error-reloaded-at';
-		const last = Number(sessionStorage.getItem(key) ?? 0);
+		const last = Number(readStored('session', key) ?? 0);
 		if (Date.now() - last < 10_000) return;
-		sessionStorage.setItem(key, String(Date.now()));
+		// With nowhere to keep the timestamp, a reload could loop.
+		if (!writeStored('session', key, String(Date.now()))) return;
 		window.location.reload();
 	});
 }

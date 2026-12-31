@@ -1,3 +1,4 @@
+import { readStored, writeStored } from '#lib/browser-storage.js';
 import type { DailyScope } from '#lib/server/inbox/thread-service.js';
 
 /**
@@ -104,19 +105,9 @@ export const session = {
 
 /** Has a session already been finished today? */
 export function doneToday(): boolean {
-	try {
-		return localStorage.getItem(DONE_KEY) === today();
-	} catch {
-		// A browser refusing storage just means Daily is always on offer, which is
-		// the safe direction to fail.
-		return false;
-	}
+	return readStored('local', DONE_KEY) === today();
 }
 
 export function markDoneToday(): void {
-	try {
-		localStorage.setItem(DONE_KEY, today());
-	} catch {
-		// Same.
-	}
+	writeStored('local', DONE_KEY, today());
 }

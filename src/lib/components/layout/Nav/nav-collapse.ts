@@ -10,14 +10,13 @@
  * request. Seven reads on mount cost nothing.
  */
 
+import { readStored, writeStored } from '#lib/browser-storage.js';
+
 const storageKey = (scope: string) => `cmc:nav-collapsed:${scope}`;
 
 function read(scope: string): Record<string, boolean> {
-	// `NavGroup` renders on the server, and Safari's private mode throws on
-	// access rather than returning null.
-	if (typeof localStorage === 'undefined') return {};
+	const raw = readStored('local', storageKey(scope));
 	try {
-		const raw = localStorage.getItem(storageKey(scope));
 		const parsed: unknown = raw ? JSON.parse(raw) : {};
 		return parsed && typeof parsed === 'object' ? (parsed as Record<string, boolean>) : {};
 	} catch {
@@ -30,13 +29,8 @@ export function readCollapsed(scope: string, key: string): boolean {
 }
 
 export function writeCollapsed(scope: string, key: string, collapsed: boolean): void {
-	if (typeof localStorage === 'undefined') return;
 	const next = read(scope);
 	if (collapsed) next[key] = true;
 	else delete next[key];
-	try {
-		localStorage.setItem(storageKey(scope), JSON.stringify(next));
-	} catch {
-		// Quota or private mode. Losing the preference is not worth an error.
-	}
+	writeStored('local', storageKey(scope), JSON.stringify(next));
 }
