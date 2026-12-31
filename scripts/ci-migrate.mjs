@@ -8,16 +8,15 @@
 //
 // Requires CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_D1_TOKEN in the build environment.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { readSnapshot } from './db/d1-ddl.mjs';
 
 const PROD_BRANCH = 'main';
-// GitHub's merge queue builds each entry on a temporary branch named
-// `gh-readonly-queue/<base>/pr-<n>-<sha>`, and Cloudflare builds *that* branch and publishes
-// it to production. It does not build again when the queue fast-forwards `main` onto the
-// identical SHA, so this is the only build a queued PR ever gets: treating it as anything
-// other than production ships the code and skips its migrations. Scoped to the queue for
-// `main` specifically — a queue on another base is not production.
+// GitHub's merge queue builds each entry on a temporary branch, `gh-readonly-queue/<base>/pr-<n>-<sha>`.
+// Cloudflare once published that build and never built `main` again, so it counts as production
+// for additions, which are safe to run early (#241). It now uploads a preview and `main` publishes,
+// so a drop runs from `main` alone: see `publishes`.
 const PROD_QUEUE_PREFIX = `gh-readonly-queue/${PROD_BRANCH}/`;
 
 // Set in the build environment only once the deploy command runs `--after-publish`. Unset, a
@@ -33,6 +32,15 @@ const MIGRATIONS = new URL('../migrations/', import.meta.url);
  */
 export function isProductionBranch(branch) {
 	return branch === PROD_BRANCH || branch.startsWith(PROD_QUEUE_PREFIX);
+}
+
+/**
+ * Whether this branch's build replaces the live Worker, which is when a drop is safe.
+ *
+ * @param {string} branch
+ */
+export function publishes(branch) {
+	return branch === PROD_BRANCH;
 }
 
 /** @param {string} sql */
@@ -78,6 +86,31 @@ export function rebuiltTables(sql) {
 	];
 }
 
+/**
+ * Every table the file drops, a rebuild's own included.
+ *
+ * @param {string} sql
+ */
+export function droppedTables(sql) {
+	return [...new Set(statements(sql).flatMap((s) => DROP_TABLE.exec(s)?.[1] ?? []))];
+}
+
+/**
+ * The tables a file replaces with a copy, detached children included. The copy has the columns
+ * known when the file was written, so running it after a later addition discards that column.
+ *
+ * @param {string} sql
+ */
+export function rebuiltByDrops(sql) {
+	return [
+		...new Set(
+			statements(sql).flatMap(
+				(s) => /^ALTER TABLE\s+\S+\s+RENAME TO\s+[`"]?(\w+)[`"]?$/i.exec(s)?.[1] ?? []
+			)
+		)
+	];
+}
+
 /** @param {string} create */
 function createdColumns(create) {
 	const body = create.slice(create.indexOf('(') + 1, create.lastIndexOf(')'));
@@ -89,12 +122,14 @@ function createdColumns(create) {
  * that reads it is gone. `columns` holds each rebuilt table's columns before the migration:
  * a rebuild that loses one and gains none is contract, and one that loses none is expand.
  * Its copies, index and trigger re-creations change nothing either side of the publish.
+ * Dropping a table in `absent`, which production lacks, takes nothing from the live Worker.
  *
  * @param {string} sql
  * @param {Map<string, string[]>} [columns]
+ * @param {Set<string>} [absent]
  * @returns {'contract' | 'expand' | 'mixed'}
  */
-export function classifyMigration(sql, columns = new Map()) {
+export function classifyMigration(sql, columns = new Map(), absent = new Set()) {
 	const stmts = statements(sql);
 	// Created or renamed into place in this same file: a rebuild or a scratch table.
 	const rebuilt = new Set(
@@ -124,7 +159,7 @@ export function classifyMigration(sql, columns = new Map()) {
 		const renamed = /^ALTER TABLE\s+[`"]?(\w+)[`"]?\s+RENAME TO\b/i.exec(s)?.[1];
 		if (
 			NEUTRAL.test(s) ||
-			(dropped && rebuilt.has(dropped)) ||
+			(dropped && (rebuilt.has(dropped) || absent.has(dropped))) ||
 			(into && SCRATCH.test(into)) ||
 			(renamed && SCRATCH.test(renamed)) ||
 			(on && rebuilt.has(on) && dropsTable(stmts, on))
@@ -156,13 +191,13 @@ export function pendingMigrations(local, applied) {
 }
 
 /**
- * When the pending batch may run. `drizzle-kit migrate` applies all of it in one go, so a batch
- * that needs both sides of the publish cannot be split and is refused instead. Without
+ * When the pending batch may run. One that needs both sides of the publish is split: `hold` names
+ * the drops to leave for `--after-publish`. One migration that does both cannot be. Without
  * `deferDrops` nothing runs after the publish, so a drop is refused rather than run early.
  *
- * @param {{ name: string, kind: 'contract' | 'expand' | 'mixed' }[]} pending
+ * @param {{ name: string, kind: 'contract' | 'expand' | 'mixed', sql?: string }[]} pending
  * @param {{ deferDrops?: boolean }} [options]
- * @returns {{ when: 'none' | 'before' | 'after' } | { when: 'refuse', reason: string }}
+ * @returns {{ when: 'none' | 'before' | 'after' } | { when: 'both', hold: string[] } | { when: 'refuse', reason: string }}
  */
 export function planMigrate(pending, { deferDrops = true } = {}) {
 	if (pending.length === 0) return { when: 'none' };
@@ -189,15 +224,21 @@ export function planMigrate(pending, { deferDrops = true } = {}) {
 		};
 	}
 	if (contract.length > 0 && expand.length > 0) {
-		return {
-			when: 'refuse',
-			reason:
-				`Pending migrations need both sides of the publish: ` +
-				`${expand.map((m) => m.name).join(', ')} before it, ` +
-				`${contract.map((m) => m.name).join(', ')} after it. Ship the drop in a PR of its ` +
-				`own. If a drop was already deployed, the deploy command is not running ` +
-				`\`ci:migrate --after-publish\`.`
-		};
+		for (const drop of contract) {
+			const tables = rebuiltByDrops(drop.sql ?? '');
+			const later = expand.find(
+				(m) => m.name > drop.name && tables.some((t) => new RegExp(`\\b${t}\\b`).test(m.sql ?? ''))
+			);
+			if (later) {
+				return {
+					when: 'refuse',
+					reason:
+						`${drop.name} rebuilds a table that ${later.name} then changes, so running the ` +
+						`rebuild after publish would undo it. Apply the batch by hand (operations manual §1).`
+				};
+			}
+		}
+		return { when: 'both', hold: contract.map((m) => m.name) };
 	}
 	return { when: contract.length > 0 ? 'after' : 'before' };
 }
@@ -300,7 +341,12 @@ async function planFromRemote({ deferDrops }) {
 			const cols = await tableColumns(creds, table);
 			if (cols) columns.set(table, cols);
 		}
-		pending.push({ name, kind: classifyMigration(sql, columns) });
+		/** @type {Set<string>} */
+		const absent = new Set();
+		for (const table of droppedTables(sql)) {
+			if (!(await tableColumns(creds, table))) absent.add(table);
+		}
+		pending.push({ name, sql, kind: classifyMigration(sql, columns, absent) });
 	}
 	for (const m of pending) console.log(`ci:migrate — pending ${m.name} (${m.kind})`);
 	return planMigrate(pending, { deferDrops });
@@ -401,8 +447,24 @@ function checkPr() {
 	);
 }
 
-function migrate() {
-	execFileSync('pnpm', ['exec', 'drizzle-kit', 'migrate'], { stdio: 'inherit' });
+// `drizzle-kit migrate` applies every folder it has not recorded, whatever the order, so the ones
+// in `hold` are moved out of its sight while it runs.
+/** @param {string[]} [hold] */
+function migrate(hold = []) {
+	const aside = mkdtempSync(fileURLToPath(new URL('../.migrations-held-', import.meta.url)));
+	const from = (/** @type {string} */ name) => fileURLToPath(new URL(name, MIGRATIONS));
+	/** @type {string[]} */
+	const moved = [];
+	try {
+		for (const name of hold) {
+			renameSync(from(name), `${aside}/${name}`);
+			moved.push(name);
+		}
+		execFileSync('pnpm', ['exec', 'drizzle-kit', 'migrate'], { stdio: 'inherit' });
+	} finally {
+		for (const name of moved) renameSync(`${aside}/${name}`, from(name));
+		rmdirSync(aside);
+	}
 }
 
 // Upserts src/content/help into production (#1698). It runs in the last step that touches the
@@ -438,6 +500,9 @@ async function main() {
 		process.exit(1);
 	}
 	if (afterPublish) {
+		if (!publishes(branch)) {
+			return console.log(`ci:migrate — "${branch}" does not publish, leaving any drop for main.`);
+		}
 		// Whatever the build step left pending is contract-only by construction.
 		console.log(`ci:migrate — applying deferred D1 migrations after publish (${kind})…`);
 		migrate();
@@ -463,8 +528,10 @@ async function main() {
 	if (plan.when === 'after') {
 		return console.log('ci:migrate — contract-only batch, deferred to --after-publish.');
 	}
+	const hold = plan.when === 'both' ? plan.hold : [];
+	if (hold.length > 0) console.log(`ci:migrate — held for --after-publish: ${hold.join(', ')}`);
 	console.log(`ci:migrate — applying D1 migrations to remote (${kind}, branch "${branch}")…`);
-	migrate();
+	migrate(hold);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
