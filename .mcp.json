@@ -5,6 +5,7 @@
 			"url": "https://mcp.svelte.dev/mcp"
 		},
 		"Sentry": {
+			"type": "http",
 			"url": "https://mcp.sentry.dev/mcp/corvallis-music-collective/javascript-sveltekit"
 		}
 	}
