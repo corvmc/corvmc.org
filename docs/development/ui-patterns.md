@@ -88,7 +88,7 @@ When `<Form>` must wrap both the header (for SubmitButton) and the body fields, 
 
 The panel layouts (`member/+layout.svelte`, `staff/+layout.svelte`, `band/[slug]/+layout.svelte`) wrap `{@render children()}` in `ErrorToastBoundary`, with a failed snippet (Alert with Retry) for client-side errors. Pages **do not** need to add their own boundary or failed snippet — the layout handles it.
 
-All three panel layouts pass `showPending={false}`, so the server awaits the page's queries and sends its content, and an error during the server render reaches `+error.svelte` with its status (#3158). `src/routes/layout-boundary-ssr.spec.ts` fails a layout that brings the spinner back.
+All three panel layouts pass `showPending={false}`, so the server awaits the page's queries and sends its content, and an error during the server render reaches `+error.svelte` with its status (#3158). `src/routes/layout-boundary-ssr.spec.ts` fails a layout or a public page that brings the spinner back.
 
 The server sends only what the page awaits. An `{#await}` block sends its pending branch, and `new Latest(() => promise)` resolves in an effect the server never runs, so both send a placeholder that hydration replaces (#3183). Await page content in the script or the template instead. Where `Latest` keeps rows mounted across a refresh, read `latest.current ?? (await promise)`, as `DataList` does. `src/await-block-ssr.spec.ts` lists the components that still send a placeholder; the list only shrinks.
 

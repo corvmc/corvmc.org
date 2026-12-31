@@ -32,7 +32,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<ErrorToastBoundary>
+<ErrorToastBoundary showPending={false}>
 	<div class="flex items-center justify-center px-4 py-16">
 		<div class="w-full max-w-sm">
 			<div class="card shadow-xl surface">
