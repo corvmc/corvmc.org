@@ -12,7 +12,11 @@ vi.mock('#lib/server/db/index.js', () => ({ db: testDb }));
 const mockGetJson = vi.fn();
 const mockPutJson = vi.fn();
 vi.mock('#lib/server/kv.js', () => ({
-	getJson: (...args: unknown[]) => mockGetJson(...args),
+	// Settings read as unset, so the spare-code pool is off here; its own spec turns it on.
+	getJson: async (key: string, ...rest: unknown[]) => {
+		const value = await mockGetJson(key, ...rest);
+		return key.startsWith('ultraloc:') ? value : null;
+	},
 	putJson: (...args: unknown[]) => mockPutJson(...args)
 }));
 

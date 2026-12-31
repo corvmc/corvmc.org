@@ -126,7 +126,10 @@ export const getVenueSettings = query(async () => {
 
 export const getIntegrationSettings = query(async () => {
 	await requireCapability('settings.read');
-	const raw = await getConfigsByPrefix('integration.utec');
+	const [raw, lock] = await Promise.all([
+		getConfigsByPrefix('integration.utec'),
+		getConfigsByPrefix('lock')
+	]);
 
 	// Presence, never the value, for the two that mint an access token. Both are
 	// stored now (#745 reversed), and everything this query returns is
@@ -143,7 +146,8 @@ export const getIntegrationSettings = query(async () => {
 		deviceId: raw.deviceId ? String(raw.deviceId) : '',
 		// Presence alone, and only because it is what "Connected" means. There is
 		// no field for it: the Connect flow writes it and nothing else reads it.
-		connected: refreshToken.configured
+		connected: refreshToken.configured,
+		poolSize: Number(lock.poolSize ?? 0)
 	};
 });
 
@@ -537,6 +541,26 @@ export const updateIntegrationSettings = form(
 
 		void getIntegrationSettings().refresh();
 
+		return { success: true };
+	})
+);
+
+/** Spare door codes to keep on the lock (#2120). 50 is well inside what the lock holds. */
+const doorPoolSchema = z.object({
+	poolSize: z
+		.string()
+		.regex(/^\d+$/, 'Enter a whole number')
+		.transform(Number)
+		.refine((n) => n <= 50, 'Enter 50 or fewer')
+});
+
+export const updateDoorPool = form(
+	doorPoolSchema,
+	writesAudit('settings.changed', async (raw) => {
+		await requireCapability('settings.update');
+		const data = raw as z.infer<typeof doorPoolSchema>;
+		await saveSettings([{ key: 'lock.poolSize', value: data.poolSize }]);
+		void getIntegrationSettings().refresh();
 		return { success: true };
 	})
 );

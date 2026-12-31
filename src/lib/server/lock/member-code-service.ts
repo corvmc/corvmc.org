@@ -22,7 +22,8 @@ import type { LockMemberCode } from '#lib/server/db/schema/reservation.js';
 
 /** The self-test's own user, which is not a member code. */
 const SELF_TEST_NAME = 'CMC Self-Test';
-const FALLBACK_NAME_PREFIX = 'CMC Fallback';
+/** Break-glass and spare codes, which the app adds itself. */
+const SERVICE_NAME_PREFIXES = ['CMC Fallback', 'CMC Door'];
 
 export interface UnmanagedLockUser {
 	lockAccessId: number;
@@ -52,7 +53,9 @@ export async function listUnmanagedLockUsers(): Promise<UnmanagedLockUser[]> {
 	return users
 		.filter((u) => u.type === 0)
 		.filter((u) => !known.has(String(u.id)))
-		.filter((u) => u.name !== SELF_TEST_NAME && !u.name.startsWith(FALLBACK_NAME_PREFIX))
+		.filter(
+			(u) => u.name !== SELF_TEST_NAME && !SERVICE_NAME_PREFIXES.some((p) => u.name.startsWith(p))
+		)
 		.map((u) => ({ lockAccessId: u.id, label: u.name, synced: u.syncStatus === 1 }));
 }
 

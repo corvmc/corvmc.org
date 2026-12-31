@@ -118,7 +118,11 @@ export const DEFAULTS: Record<string, string | number | boolean> = {
 	'integration.utec.clientId': '',
 	'integration.utec.clientSecret': '',
 	'integration.utec.deviceId': '',
-	'integration.utec.refreshToken': ''
+	'integration.utec.refreshToken': '',
+
+	// Spare door codes to keep on the lock for bookings (#2120). 0 is off: each
+	// booking then gets a code of its own.
+	'lock.poolSize': 0
 };
 
 export type SiteConfigKey = keyof typeof DEFAULTS;

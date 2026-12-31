@@ -96,6 +96,19 @@
 			{/each}
 		</ul>
 
+		{#if codes.spares.size > 0 || codes.spares.ready > 0}
+			<h3 class="mt-3 text-muted text-sm font-medium">
+				{m.staff_reservations_spare_codes_title()}
+			</h3>
+			<p class="py-2" data-testid="spare-codes">
+				{m.staff_reservations_spare_codes_text({
+					ready: codes.spares.ready,
+					size: codes.spares.size,
+					waiting: codes.spares.waiting
+				})}
+			</p>
+		{/if}
+
 		<h3 class="mt-3 text-muted text-sm font-medium">
 			{m.staff_reservations_break_glass_codes_title()}
 		</h3>

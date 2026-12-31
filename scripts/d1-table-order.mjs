@@ -133,6 +133,8 @@ export const tableOrder = [
 	// Both ends reference work_order (#2625).
 	'work_order_dependency',
 	'volunteer_signup',
+	// References reservation (the claiming booking).
+	'lock_pool_code',
 	// independents (no FKs)
 	'closure',
 	'lock_fallback_code',

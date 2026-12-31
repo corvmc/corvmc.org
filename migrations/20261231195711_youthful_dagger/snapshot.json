@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "b9bd1f98-62b9-482c-bef3-2a94f3a405aa",
+  "id": "2fcea7bd-83de-4e1c-b240-e9474c632a94",
   "prevIds": [
-    "7ee7be51-16a9-49f7-9aca-007f71628816"
+    "b9bd1f98-62b9-482c-bef3-2a94f3a405aa"
   ],
   "ddl": [
     {
@@ -52,6 +52,10 @@
     },
     {
       "name": "lock_member_code",
+      "entityType": "tables"
+    },
+    {
+      "name": "lock_pool_code",
       "entityType": "tables"
     },
     {
@@ -1785,6 +1789,86 @@
       "name": "created_at",
       "entityType": "columns",
       "table": "lock_member_code"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "id",
+      "entityType": "columns",
+      "table": "lock_pool_code"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "code",
+      "entityType": "columns",
+      "table": "lock_pool_code"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "lock_access_id",
+      "entityType": "columns",
+      "table": "lock_pool_code"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "synced_at",
+      "entityType": "columns",
+      "table": "lock_pool_code"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "claimed_by_reservation_id",
+      "entityType": "columns",
+      "table": "lock_pool_code"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "claimed_at",
+      "entityType": "columns",
+      "table": "lock_pool_code"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "removed_at",
+      "entityType": "columns",
+      "table": "lock_pool_code"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "(unixepoch())",
+      "generated": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "table": "lock_pool_code"
     },
     {
       "type": "text",
@@ -17188,6 +17272,21 @@
     },
     {
       "columns": [
+        "claimed_by_reservation_id"
+      ],
+      "tableTo": "reservation",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "nameExplicit": false,
+      "name": "fk_lock_pool_code_claimed_by_reservation_id_reservation_id_fk",
+      "entityType": "fks",
+      "table": "lock_pool_code"
+    },
+    {
+      "columns": [
         "created_by_user_id"
       ],
       "tableTo": "user",
@@ -22405,6 +22504,15 @@
         "id"
       ],
       "nameExplicit": false,
+      "name": "lock_pool_code_pk",
+      "table": "lock_pool_code",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
       "name": "reservation_pk",
       "table": "reservation",
       "entityType": "pks"
@@ -23758,6 +23866,20 @@
       "name": "idx_lock_member_code_user",
       "entityType": "indexes",
       "table": "lock_member_code"
+    },
+    {
+      "columns": [
+        {
+          "value": "claimed_by_reservation_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": "removed_at IS NULL",
+      "origin": "manual",
+      "name": "uq_lock_pool_live_claim",
+      "entityType": "indexes",
+      "table": "lock_pool_code"
     },
     {
       "columns": [

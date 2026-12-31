@@ -9,6 +9,7 @@ import {
 	getPendingFallbackCode
 } from './fallback-code-service';
 import { listMemberCodes } from './member-code-service';
+import { poolStatus } from './door-pool-service';
 import { LOCK_GRACE_MINUTES } from './ultraloc-client';
 
 /**
@@ -33,10 +34,12 @@ export async function listActiveCodes(now: Date): Promise<{
 	reservations: Array<ActiveCode & { startsAt: Date; endsAt: Date }>;
 	keyHolders: Array<ActiveCode & { adopted: boolean }>;
 	breakGlass: Array<ActiveCode & { rotatesAt: Date | null }>;
+	/** Spare codes for bookings (#2120); a claimed one is listed as its reservation's. */
+	spares: { size: number; ready: number; waiting: number };
 }> {
 	// A booking's code stays on the lock for the grace period after it ends.
 	const graceStart = new Date(now.getTime() - LOCK_GRACE_MINUTES * 60_000);
-	const [bookings, members, active, pending] = await Promise.all([
+	const [bookings, members, active, pending, spares] = await Promise.all([
 		db
 			.select({
 				id: reservation.id,
@@ -59,13 +62,15 @@ export async function listActiveCodes(now: Date): Promise<{
 			.limit(LIST_LIMIT),
 		listMemberCodes(),
 		getActiveFallbackCode(),
-		getPendingFallbackCode()
+		getPendingFallbackCode(),
+		poolStatus()
 	]);
 
 	const rotation = (syncedAt: Date) =>
 		new Date(syncedAt.getTime() + FALLBACK_ROTATION_DAYS * 86_400_000);
 
 	return {
+		spares,
 		reservations: bookings.map((b) => ({
 			id: b.id,
 			name: b.name,

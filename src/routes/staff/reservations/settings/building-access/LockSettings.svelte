@@ -8,12 +8,17 @@
 	import SubmitButton from '#lib/components/ui/Form/SubmitButton.svelte';
 	import {
 		getIntegrationSettings,
+		updateDoorPool,
 		updateIntegrationSettings,
 		testUtecConnection,
 		runLockSelfTest,
 		revokeLockTest
 	} from '#lib/remote/settings.remote.js';
-	import { getLockHealth, getUnmanagedLockUsers } from '#lib/remote/lock.remote.js';
+	import {
+		getBuildingAccess,
+		getLockHealth,
+		getUnmanagedLockUsers
+	} from '#lib/remote/lock.remote.js';
 	import { errorMessage } from '#lib/error-message.js';
 	import { retryQuery } from '#lib/utils/retry-query.js';
 	import { resolve } from '$app/paths';
@@ -212,6 +217,33 @@
 			</Alert>
 		{/snippet}
 	</svelte:boundary>
+{/if}
+
+{#if connected}
+	<Form
+		remote={updateDoorPool}
+		successToast={m.staff_reservations_spare_codes_saved_toast()}
+		onsuccess={() => void getBuildingAccess().refresh()}
+		class="mt-3 space-y-3 border-t border-base-200 pt-3"
+	>
+		<FormField
+			field={updateDoorPool.fields.poolSize}
+			submitAs="text"
+			label={m.staff_reservations_spare_codes_label()}
+			type="number"
+			value={String(integration.poolSize)}
+			min="0"
+			max="50"
+			description={m.staff_reservations_spare_codes_body()}
+		/>
+		<SubmitButton
+			label={m.staff_settings_save_label()}
+			successLabel={m.staff_settings_saved_label()}
+			errorLabel={m.staff_settings_error_label()}
+			variant="primary"
+			size="sm"
+		/>
+	</Form>
 {/if}
 
 {#if showCredentials}
