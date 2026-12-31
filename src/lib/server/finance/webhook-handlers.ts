@@ -10,6 +10,7 @@ import { buildMemberSubscriptionState } from './subscription-service';
 import { syncCardFromSubscription } from './billing-service';
 import { syncFromWebhook } from '#lib/server/band/band-subscription-service.js';
 import { recordBandPremiumInvoice } from './band-premium-entries';
+import { recordOneOffInvoice } from './one-off-invoice';
 import { fulfillDoorSale } from '#lib/server/ticket/door-sale.js';
 import { fulfillDoorDonation } from './door-donation';
 import { settleReservationAtReader } from '#lib/server/reservation/reader-payment.js';
@@ -96,9 +97,13 @@ export async function handleCheckoutCompleted(session: Stripe.Checkout.Session):
 // ---------------------------------------------------------------------------
 
 export async function handleInvoicePaid(invoice: Stripe.Invoice): Promise<void> {
-	// Only process subscription invoices
 	const subDetails = invoice.parent?.subscription_details;
-	if (!subDetails) return;
+	if (!subDetails) {
+		const payer = typeof invoice.customer === 'string' ? invoice.customer : invoice.customer?.id;
+		const member = payer ? await findUserByStripeId(payer) : null;
+		await recordOneOffInvoice(invoice, member?.id ?? null);
+		return;
+	}
 
 	// A band premium invoice bills the BAND's own Stripe customer (#1081), so
 	// everything below finds no member and warns. It is a different payer and a

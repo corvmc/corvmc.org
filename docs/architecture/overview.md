@@ -534,7 +534,7 @@ All payments run through Stripe; the app never touches card data. The moving par
 - `webhook-handlers.ts` — the single Stripe webhook entry point
   (`src/routes/api/stripe/webhook/+server.ts`) dispatches by event type:
   `checkout.session.completed` (emits `checkout.completed` on the event bus),
-  `invoice.paid` (allocates monthly credits), `customer.subscription.updated/deleted`
+  `invoice.paid` (allocates monthly credits, records one-off invoices), `customer.subscription.updated/deleted`
   (syncs subscription state).
 
 **Stripe is the payment ledger.** There are no local order, transaction or line-item tables.
