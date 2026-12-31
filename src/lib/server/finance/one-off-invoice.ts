@@ -149,7 +149,7 @@ export async function recordOneOffInvoice(
 			.where(and(eq(reservation.id, id), isNull(reservation.paidAt)))
 	);
 	const cache =
-		refundable && bookings.length === 1
+		refundable && userId && bookings.length === 1
 			? [
 					db
 						.insert(paymentCache)
