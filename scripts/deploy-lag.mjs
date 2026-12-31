@@ -61,6 +61,7 @@ async function main() {
 		`https://api.github.com/repos/${GH_REPO}/commits?sha=main&per_page=100`,
 		GH_TOKEN ? { Authorization: `Bearer ${GH_TOKEN}` } : {}
 	);
+	/** @type {{ sha: string, title: string, committedAt: string }[]} */
 	const commits = raw.map((/** @type {any} */ c) => ({
 		sha: c.sha,
 		title: c.commit.message.split('\n')[0],
