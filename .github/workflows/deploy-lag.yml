@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  checks: read
   contents: read
   issues: write
 
@@ -29,7 +30,6 @@ jobs:
 
       - id: lag
         env:
-          SITE_URL: https://corvmc.org
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/deploy-lag.mjs
