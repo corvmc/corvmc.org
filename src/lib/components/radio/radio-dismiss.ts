@@ -13,6 +13,8 @@
  * the same reason.
  */
 
+import { readStored, writeStored } from '#lib/browser-storage.js';
+
 const STORAGE_KEY = 'cmc:radio-widget';
 
 export type RadioWidgetState = 'open' | 'collapsed' | 'hidden';
@@ -25,23 +27,10 @@ const VALID: RadioWidgetState[] = ['open', 'collapsed', 'hidden'];
  * the station, and nobody's stored `hidden` is lost by adding a state later.
  */
 export function readWidgetState(): RadioWidgetState {
-	// The widget renders on the server, and Safari's private mode throws on
-	// access rather than returning null.
-	if (typeof localStorage === 'undefined') return 'open';
-	try {
-		const raw = localStorage.getItem(STORAGE_KEY);
-		return VALID.includes(raw as RadioWidgetState) ? (raw as RadioWidgetState) : 'open';
-	} catch {
-		return 'open';
-	}
+	const raw = readStored('local', STORAGE_KEY);
+	return VALID.includes(raw as RadioWidgetState) ? (raw as RadioWidgetState) : 'open';
 }
 
 export function writeWidgetState(state: RadioWidgetState): void {
-	if (typeof localStorage === 'undefined') return;
-	try {
-		if (state === 'open') localStorage.removeItem(STORAGE_KEY);
-		else localStorage.setItem(STORAGE_KEY, state);
-	} catch {
-		// Quota, or private mode. Losing the preference is not worth an error.
-	}
+	writeStored('local', STORAGE_KEY, state === 'open' ? null : state);
 }

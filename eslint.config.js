@@ -133,6 +133,11 @@ const IMPORT_PATTERNS = [
 	}
 ];
 
+const STORAGE_GLOBALS = ['localStorage', 'sessionStorage'].map((name) => ({
+	name,
+	message: 'Use readStored() and writeStored() from #lib/browser-storage.js.'
+}));
+
 const GUARD_HELPERS = {
 	name: '#lib/server/authorization.js',
 	importNames: ['requireStaff', 'isStaff', 'hasRole', 'hasAnyRole'],
@@ -211,6 +216,20 @@ export default defineConfig(
 					selector: "CallExpression[callee.property.name='enhance']",
 					message: 'Wrap a remote form in <Form remote={…}> from ui/Form, not .enhance().'
 				}
+			]
+		}
+	},
+	{
+		// With site storage blocked, naming either global throws, `typeof` included (#3545).
+		files: ['src/**/*.{ts,js,svelte}'],
+		ignores: ['src/**/*.spec.ts', 'src/lib/browser-storage.ts'],
+		rules: {
+			'no-restricted-globals': ['error', ...STORAGE_GLOBALS],
+			'no-restricted-properties': [
+				'error',
+				...['window', 'globalThis', 'self'].flatMap((object) =>
+					STORAGE_GLOBALS.map(({ name, message }) => ({ object, property: name, message }))
+				)
 			]
 		}
 	},

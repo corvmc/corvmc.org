@@ -1,5 +1,6 @@
 import { updated } from '$app/state';
 import { toast } from 'svelte-sonner';
+import { readStored, writeStored } from '#lib/browser-storage.js';
 import { isStaleRemoteResponse } from '#lib/stale-remote-response.js';
 
 /**
@@ -38,12 +39,9 @@ const RELOADED_AT = 'stale-build-reloaded-at';
  */
 export function reloadIfStaleBuild(): boolean {
 	if (!updated.current) return false;
-	try {
-		if (Date.now() - Number(sessionStorage.getItem(RELOADED_AT) ?? 0) < 10_000) return false;
-		sessionStorage.setItem(RELOADED_AT, String(Date.now()));
-	} catch {
-		return false;
-	}
+	if (Date.now() - Number(readStored('session', RELOADED_AT) ?? 0) < 10_000) return false;
+	// With nowhere to keep the timestamp, a reload could loop.
+	if (!writeStored('session', RELOADED_AT, String(Date.now()))) return false;
 	location.reload();
 	return true;
 }

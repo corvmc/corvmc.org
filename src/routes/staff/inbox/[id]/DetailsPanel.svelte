@@ -22,6 +22,7 @@
 	import RelatedTasks from '#lib/components/task/RelatedTasks.svelte';
 	import { channelLabel } from '#lib/components/inbox/channels.js';
 	import { formatDate, formatDateTime } from '#lib/utils/format.js';
+	import { readStored, writeStored } from '#lib/browser-storage.js';
 	import { errorMessage } from '#lib/error-message.js';
 	import { getInboxThreadContext } from '#lib/remote/inbox.remote.js';
 
@@ -57,23 +58,23 @@
 	// you are chasing and not on the next one you glance at.
 	$effect(() => {
 		try {
-			const raw = localStorage.getItem(STORAGE_KEY);
+			const raw = readStored('local', STORAGE_KEY);
 			open = raw ? (JSON.parse(raw) as string[]).includes(thread.id) : false;
 		} catch {
-			// A browser refusing storage is not a reason to fail to render.
+			// A malformed record is not a reason to fail to render.
 		}
 	});
 
 	function remember(next: boolean) {
 		try {
-			const raw = localStorage.getItem(STORAGE_KEY);
+			const raw = readStored('local', STORAGE_KEY);
 			// A plain array, not a Set: the lint rule bans mutable built-in
 			// collections in Svelte files, and this one is neither reactive nor big.
 			const ids = (raw ? (JSON.parse(raw) as string[]) : []).filter((id) => id !== thread.id);
 			if (next) ids.push(thread.id);
 			// Bounded: this is a convenience, not a record, and an unbounded list of
 			// every thread ever opened is not one.
-			localStorage.setItem(STORAGE_KEY, JSON.stringify(ids.slice(-50)));
+			writeStored('local', STORAGE_KEY, JSON.stringify(ids.slice(-50)));
 		} catch {
 			// Same.
 		}
