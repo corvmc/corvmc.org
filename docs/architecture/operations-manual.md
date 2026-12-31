@@ -413,6 +413,10 @@ user, since cleanup re-lists every type-2 user and the lock enforces each window
 (#3277), and confirming a standing code's sync, which stays unconfirmed until a later run reads
 it (#3333). Building access shows `errors` only.
 
+**A U-tec 5xx is retried twice, after 0.5 s and 2 s.** Every call except `add` is safe to repeat.
+Not `add`, because a failed one may still be queued, and a second would put two users on the lock
+(#3337). Each 5xx logs its response headers, for a report to U-tec. A 429 pauses all calls instead.
+
 **The Building access view reads KV and D1 only.** Lock status is the daily job's last
 health reading (`ultraloc:lastSeenOnline`) and last-seen time (`ultraloc:lastOnlineAt`); the
 Lock offline link in the Practice space header is the same reading. Active codes list
