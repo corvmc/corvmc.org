@@ -11,20 +11,13 @@ const layouts = import.meta.glob<string>('./**/+layout.svelte', {
 });
 
 // A public page is read before it hydrates, so a pending boundary there leaves the
-// HTML without its form (#3452). These four still do and are tracked in #3456;
-// none may be added to this list.
+// HTML without its form (#3452, #3456).
 const pages = import.meta.glob<string>('./**/+page.svelte', {
 	query: '?raw',
 	import: 'default',
 	eager: true
 });
 const publicPages = Object.keys(pages).filter((f) => f.startsWith('./(public)/'));
-const PENDING_PUBLIC_PAGES = [
-	'./(public)/confirm-email/[token]/+page.svelte',
-	'./(public)/contribute/pledge/[token]/+page.svelte',
-	'./(public)/forgot-password/+page.svelte',
-	'./(public)/reset-password/+page.svelte'
-];
 
 const PANELS = [
 	'./staff/+layout.svelte',
@@ -54,14 +47,7 @@ describe('public page boundaries', () => {
 		expect(publicPages).toContain('./(public)/login/+page.svelte');
 	});
 
-	it.each(publicPages.filter((f) => !PENDING_PUBLIC_PAGES.includes(f)))(
-		'%s server-renders what its boundary wraps',
-		(file) => {
-			expect(rendersSpinner(pages[file])).toBe(false);
-		}
-	);
-
-	it('lists only pages that still render a spinner', () => {
-		for (const file of PENDING_PUBLIC_PAGES) expect(rendersSpinner(pages[file])).toBe(true);
+	it.each(publicPages)('%s server-renders what its boundary wraps', (file) => {
+		expect(rendersSpinner(pages[file])).toBe(false);
 	});
 });
