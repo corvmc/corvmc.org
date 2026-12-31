@@ -9,6 +9,9 @@ const { sqlite, testDb } = await vi.hoisted(async () => {
 
 vi.mock('#lib/server/db/index.js', () => ({ db: testDb }));
 
+vi.mock('#lib/server/kv.js', () => ({ getJson: async () => 5, putJson: async () => undefined }));
+vi.mock('$app/env/private', async () => (await import('#lib/testing/env-mock.js')).envMock({}));
+
 const { listActiveCodes } = await import('./building-access');
 const { reservation, lockMemberCode, lockFallbackCode } =
 	await import('#lib/server/db/schema/reservation.js');
@@ -103,5 +106,14 @@ describe('listActiveCodes', () => {
 			['fb-next', false]
 		]);
 		expect(breakGlass[0].rotatesAt).toEqual(at(24 * 20));
+	});
+
+	it('counts the spare codes still free, and lists no digits of them', async () => {
+		sqlite.exec(`insert into lock_pool_code (id, code, synced_at, claimed_at, removed_at) values
+			('ready', '11111111', 1, null, null), ('waiting', '22222222', null, null, null),
+			('claimed', '33333333', 1, 1, null), ('gone', '44444444', 1, null, 1)`);
+		const { spares } = await listActiveCodes(now);
+		expect(spares).toEqual({ size: 5, ready: 1, waiting: 1 });
+		sqlite.exec('delete from lock_pool_code');
 	});
 });

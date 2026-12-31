@@ -189,6 +189,25 @@ the daily lock job (`runDailyLockJob()`, which provisions across the same window
 anything it missed. A booking made further ahead gets its code from the daily job once it
 comes inside that lead.
 
+**Spare door codes (#2120).** A code reaches the lock only while the lock is online, so one minted
+during an outage opens nothing. `src/lib/server/lock/door-pool-service.ts` keeps spare codes on the
+lock ahead of time. The `lock.poolSize` setting in Building access says how many; it is 0, off,
+until staff set it. With at least one spare ready, bookings are not given a code of their own:
+
+- **Claim.** `claimDueCodes()` gives each confirmed booking starting within a day a spare and writes
+  it to the booking's lock columns, stamped as synced, so pages and the `door_code_ready` notice
+  need no other path. It runs on confirm, in the daily job, and every 15 minutes in `lock-sync`,
+  online or not. Tours claim nothing. A member who owes a fee, and unpaid teaching time, claim once
+  paid. A standing-code holder's own booking claims nothing; their band's does, for a bandmate who
+  arrives first.
+- **Empty.** With no spare ready the booking gets a code of its own, the break-glass code covers the
+  wait, and staff are emailed once a day (`lock_pool_empty`).
+- **Removal.** `maintainPool()` removes a claimed code 30 minutes after its booking ends, or when the
+  booking is cancelled. A claimed code is never handed out again. While the lock is offline the
+  removal waits, and the code keeps working.
+- Not a lock-side expiry on a spare, because the lock must be online to learn one (#2120).
+- Not reading an unreadable setting as 0, because that would take every spare off the lock.
+
 **The other half of the lifecycle — cron.** Endpoints under `src/routes/api/cron/`
 (all `POST` with `Authorization: Bearer <CRON_SECRET>`, invoked by the Worker's own
 `scheduled` handler on native Cloudflare cron triggers — see the operations manual):
@@ -242,6 +261,9 @@ only stamps `refundedAt`, which `reservationTrack` reads ahead of `paidAt`.
   read from the audit log: `reservation.door_code_assigned`, `_cleared` and `_failed`, written by
   `lock/lock-audit.ts` on the member who booked. A row names the lock access id, never the code
   (#3425). Not a column on the reservation, because the clear is what erased the history.
+- **Spare codes never fill** → `lock-sync` adds five a pass and only while the lock is online. A row
+  in `lock_pool_code` with no `synced_at` is waiting for the lock; one the lock never lists is
+  deleted after ten minutes and added again.
 - **Double-deducted credits** → shouldn't happen: `commitReservationCredits` is idempotent
   (keyed on the reservation). If suspected, read the `creditTransaction` ledger for the
   reservation id.

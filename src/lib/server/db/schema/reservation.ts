@@ -190,6 +190,42 @@ export const lockFallbackCode = sqliteTable(
 );
 
 /**
+ * Spare door codes (#2120): lock users added ahead of time, so a booking can be
+ * handed a code the lock already holds. Ready means synced, unclaimed and not
+ * removed. A claim copies the code onto the booking's lock columns and lasts
+ * until the booking ends; a claimed code is never handed out again.
+ */
+export const lockPoolCode = sqliteTable(
+	'lock_pool_code',
+	{
+		id: text('id')
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+		/** The keypad code itself. */
+		code: text('code').notNull(),
+		/** Lock-assigned user id; null until the add is found in the lock's list. */
+		lockAccessId: text('lock_access_id'),
+		/** Set when the lock reports sync_status 1. Until then it opens nothing. */
+		syncedAt: integer('synced_at', { mode: 'timestamp' }),
+		claimedByReservationId: text('claimed_by_reservation_id').references(() => reservation.id, {
+			onDelete: 'set null'
+		}),
+		claimedAt: integer('claimed_at', { mode: 'timestamp' }),
+		/** When the lock user was seen gone. Until then a spent code still opens the door. */
+		removedAt: integer('removed_at', { mode: 'timestamp' }),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.default(sql`(unixepoch())`)
+	},
+	(t) => [
+		// One live code per booking, so two passes at once cannot each claim one.
+		uniqueIndex('uq_lock_pool_live_claim')
+			.on(t.claimedByReservationId)
+			.where(sql`removed_at IS NULL`)
+	]
+);
+
+/**
  * A member's persistent door code. These predate the app, so nothing revoked
  * one when a person stopped being a member.
  *
@@ -275,5 +311,6 @@ export const accessHolding = sqliteTable(
 export type Reservation = typeof reservation.$inferSelect;
 export type Closure = typeof closure.$inferSelect;
 export type LockFallbackCode = typeof lockFallbackCode.$inferSelect;
+export type LockPoolCode = typeof lockPoolCode.$inferSelect;
 export type LockMemberCode = typeof lockMemberCode.$inferSelect;
 export type AccessHolding = typeof accessHolding.$inferSelect;

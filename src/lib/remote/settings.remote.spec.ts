@@ -236,6 +236,7 @@ const STAFF_ONLY: Array<{ name: string; cap: string; args?: unknown[] }> = [
 		cap: 'settings.update',
 		args: [{ hourValueCents: 3766, hourValueSource: 'Independent Sector, Oregon, 2025' }]
 	},
+	{ name: 'updateDoorPool', cap: 'settings.update', args: [{ poolSize: 20 }] },
 	{ name: 'updateVenueSettings', cap: 'settings.update', args: [{ consoleChannels: 16 }] },
 	{ name: 'updateFeeGateSettings', cap: 'settings.update', args: [{ feeGateFrom: '2026-12-01' }] },
 	{
@@ -426,7 +427,8 @@ describe('settings.remote staff guards', () => {
 			deviceId: 'device-1',
 			// Presence alone: there is no refresh-token field, and "Connected" is
 			// the only thing the page does with it.
-			connected: true
+			connected: true,
+			poolSize: 0
 		});
 	});
 
@@ -471,6 +473,12 @@ describe('settings.remote staff guards', () => {
 		expect(JSON.stringify(writes), 'the refresh token was written by the form').not.toContain(
 			CREDENTIALS.refreshToken
 		);
+	});
+
+	it('updateDoorPool writes the number of spare codes and nothing else', async () => {
+		requireCapability.mockResolvedValue(undefined);
+		await settings.updateDoorPool({ poolSize: 20 });
+		expect(updateSiteConfigs.mock.calls[0][0]).toEqual([{ key: 'lock.poolSize', value: 20 }]);
 	});
 
 	// Same rule as the refresh token below, and for the same reason: the field

@@ -3,6 +3,7 @@ import {
 	closure,
 	reservation,
 	lockFallbackCode,
+	lockPoolCode,
 	lockMemberCode,
 	accessHolding
 } from '../../src/lib/server/db/schema/reservation';
@@ -380,6 +381,17 @@ export async function seedLockAccess(users: SeedUser[]) {
 		lockAccessId: String(randomInt(100000, 999999)),
 		syncedAt: ptDate(-12, 9)
 	});
+
+	// Spare codes: two on the lock, one still on its way. The setting that keeps
+	// them is off until staff turn it on in Building access.
+	await batchInsert(
+		lockPoolCode,
+		[ptDate(-3, 9), ptDate(-3, 9), null].map((syncedAt) => ({
+			code: String(randomInt(10000000, 99999999)),
+			lockAccessId: syncedAt ? String(randomInt(100000, 999999)) : null,
+			syncedAt
+		}))
+	);
 
 	const [holder, lapsed, pending] = users;
 	if (!holder) return;

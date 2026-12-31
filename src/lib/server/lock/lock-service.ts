@@ -16,6 +16,13 @@ import {
 	type LockDeviceHealth
 } from './ultraloc-client';
 import { maintainFallbackCode } from './fallback-code-service';
+import {
+	claimDueCodes,
+	claimPoolCode,
+	maintainPool,
+	poolCodeFor,
+	poolCovers
+} from './door-pool-service';
 import { lockAuditEntry, lockAuditStatements, recordLockAudit } from './lock-audit';
 import {
 	currentActor,
@@ -122,10 +129,12 @@ export async function runDailyLockJob(triggeredBy: string | null = null): Promis
 
 	const online = await step('Lock health check', null, () => checkDeviceHealth(errors));
 	let cleaned = await step('Cleanup', 0, () => cleanupPreviousDayAccess(errors, warnings));
+	await step('Spare codes', undefined, () => maintainPool(errors));
 	const provisioned = await step('Provisioning', 0, () => provisionDailyAccess(errors));
 	const confirmed =
 		(await step('Sync reconciliation', 0, () => reconcileSyncState(errors))) +
 		(await step('Member code sync', 0, () => reconcileMemberCodeSync(warnings)));
+	await step('Spare code claims', 0, () => claimSpareCodes(errors));
 	cleaned += await step('Cancelled-booking sweep', 0, () => revokeCancelledAccess(errors));
 	const fallback = await step('Fallback code', { active: null, rotated: false }, () =>
 		maintainFallbackCode(errors)
@@ -278,6 +287,8 @@ export interface UpcomingSyncResult {
 	confirmed: number;
 	errors: string[];
 	skipped?: 'lock-offline' | 'rate-limited';
+	/** Bookings given a spare code; absent while the pool is off. */
+	claimed?: number;
 }
 
 /**
@@ -287,14 +298,28 @@ export interface UpcomingSyncResult {
  *
  * An offline lock or a U-tec cooldown is a skip, not an error: nothing can
  * sync, and the daily lock-access run is the one that alerts on an outage.
+ * Spare codes are claimed either way, since they are already on the lock.
  */
 export async function reconcileUpcomingSync(now = new Date()): Promise<UpcomingSyncResult> {
+	const result = await confirmUpcomingSync(now);
+	try {
+		const claimed = await claimSpareCodes(result.errors, now);
+		return claimed > 0 ? { ...result, claimed } : result;
+	} catch (err) {
+		const msg = `Spare code claims failed: ${(err as Error).message}`;
+		console.error(msg);
+		return { ...result, errors: [...result.errors, msg] };
+	}
+}
+
+async function confirmUpcomingSync(now: Date): Promise<UpcomingSyncResult> {
 	const errors: string[] = [];
 	try {
 		if (!(await queryDeviceHealth()).online) {
 			return { confirmed: 0, errors, skipped: 'lock-offline' };
 		}
 		const confirmed = await reconcileSyncState(errors, { now });
+		await maintainPool(errors, now);
 		return { confirmed, errors };
 	} catch (err) {
 		if (err instanceof UtecRateLimitedError) {
@@ -320,6 +345,9 @@ export async function reconcileUpcomingSync(now = new Date()): Promise<UpcomingS
  * especially now a member holding a standing code is skipped entirely.
  */
 async function provisionDailyAccess(errors: string[]): Promise<number> {
+	// Each booking claims a spare a day before it starts instead (#2120).
+	if (await poolCovers()) return 0;
+
 	const { start: dayStart, end: windowEnd } = provisioningWindow();
 
 	const rows = await db
@@ -360,6 +388,31 @@ async function provisionDailyAccess(errors: string[]): Promise<number> {
 	}
 
 	return count;
+}
+
+/**
+ * Give bookings starting within a day a spare code (#2120). One the pool could
+ * not cover gets a code of its own, unless it has another way in: that code
+ * works once the lock receives it, and the break-glass code covers the wait.
+ */
+async function claimSpareCodes(
+	errors: string[],
+	now = new Date(),
+	reservationId?: string
+): Promise<number> {
+	const { claimed, uncovered } = await claimDueCodes(now, reservationId);
+	for (const row of uncovered) {
+		if (row.hasOther) continue;
+		try {
+			await provisionAccessFor(row);
+		} catch (err) {
+			if (err instanceof UtecRateLimitedError) break;
+			const msg = `Failed to provision lock access for reservation ${row.id}: ${(err as Error).message}`;
+			console.error(msg);
+			errors.push(msg);
+		}
+	}
+	return claimed;
 }
 
 /**
@@ -409,6 +462,8 @@ export async function provisionOnConfirm(reservationId: string): Promise<boolean
 		const { start, end } = provisioningWindow();
 		if (row.startsAt < start || row.startsAt >= end) return false;
 
+		if (await poolCovers()) return (await claimSpareCodes([], new Date(), row.id)) > 0;
+
 		if (await hasActiveMemberCode(row.createdByUserId)) return false;
 
 		return (await provisionAccessFor(row)) !== null;
@@ -435,6 +490,9 @@ export async function reprovisionAccessFor(row: {
 	code?: number;
 }): Promise<{ ok: boolean; code?: number; error?: string }> {
 	try {
+		const spare = (await poolCodeFor(row.id)) !== null || (await poolCovers());
+		const claimed = spare ? await claimPoolCode(row.id, new Date(), currentActor()) : null;
+		if (claimed) return { ok: true, code: Number(claimed) };
 		const code = await provisionAccessFor(row, currentActor());
 		if (code === null) return { ok: false, error: 'Reservation is not confirmed' };
 		return { ok: true, code };
@@ -581,6 +639,9 @@ export async function syncAccessWindow(
 		if (row.startsAt < start || row.startsAt >= end) return { synced: false, errors };
 
 		try {
+			if (await poolCovers()) {
+				return { synced: (await claimSpareCodes(errors, new Date(), row.id)) > 0, errors };
+			}
 			// A standing member code already opens the door, as in the other mint paths.
 			if (await hasActiveMemberCode(row.createdByUserId)) return { synced: false, errors };
 			return { synced: (await provisionAccessFor(row)) !== null, errors };
@@ -593,6 +654,9 @@ export async function syncAccessWindow(
 	}
 
 	if (unmoved) return { synced: false, errors };
+
+	// A spare code has no window on the lock, so there is nothing to move.
+	if (await poolCodeFor(row.id)) return { synced: true, errors };
 
 	// --- A code is live against the old window ------------------------------
 	// Preferred path: re-point the existing lock user in place. The member keeps

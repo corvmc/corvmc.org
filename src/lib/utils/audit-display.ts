@@ -307,6 +307,7 @@ export const SETTING_LABELS: Record<string, string> = {
 	'integration.utec.clientId': 'U-tec client ID',
 	'integration.utec.clientSecret': 'U-tec client secret',
 	'integration.utec.deviceId': 'U-tec device ID',
+	'lock.poolSize': 'Spare door codes',
 	'integration.utec.refreshToken': 'U-tec refresh token'
 };
 

@@ -70,7 +70,8 @@ const READERS: Record<string, string> = {
 	'integration.utec.clientId': 'src/lib/server/lock/ultraloc-client.ts',
 	'integration.utec.clientSecret': 'src/lib/server/lock/ultraloc-client.ts',
 	'integration.utec.deviceId': 'src/lib/server/lock/ultraloc-client.ts',
-	'integration.utec.refreshToken': 'src/lib/server/lock/ultraloc-client.ts'
+	'integration.utec.refreshToken': 'src/lib/server/lock/ultraloc-client.ts',
+	'lock.poolSize': 'src/lib/server/lock/door-pool-service.ts'
 };
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
