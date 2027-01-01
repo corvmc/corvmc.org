@@ -56,6 +56,7 @@ import {
 	adjustStock,
 	consumeStock,
 	getAcquisitionById,
+	awaitingReimbursement,
 	countAwaitingReimbursement,
 	listAcquisitions,
 	markReimbursed,
@@ -689,6 +690,7 @@ export const receiveStock = form(
 		intendedUse: z.string().max(1000).optional(),
 		monetized: z.boolean().optional().default(false),
 		paidByUserId: z.string().optional(),
+		paidAsGift: z.boolean().optional().default(false),
 		locationId: z.string().optional(),
 		/**
 		 * When it actually arrived. Absent means today.
@@ -717,6 +719,7 @@ export const receiveStock = form(
 			intendedUse?: string;
 			monetized?: boolean;
 			paidByUserId?: string;
+			paidAsGift?: boolean;
 			locationId?: string;
 			occurredAt?: string;
 			notes?: string;
@@ -733,6 +736,7 @@ export const receiveStock = form(
 			intendedUse: data.intendedUse || undefined,
 			monetized: data.monetized ?? false,
 			paidByUserId: data.paidByUserId || undefined,
+			paidAsGift: data.paidAsGift ?? false,
 			locationId: data.locationId || undefined,
 			notes: data.notes,
 			recordedByUserId: currentUser.id,
@@ -851,6 +855,7 @@ export const recordIntake = form(
 		reference: z.string().max(100).optional(),
 		donorUserId: z.string().optional(),
 		paidByUserId: z.string().optional(),
+		paidAsGift: z.boolean().optional().default(false),
 		locationId: z.string().optional(),
 		notes: z.string().max(2000).optional(),
 		/** Set when this arrival is being received against an order. */
@@ -878,6 +883,7 @@ export const recordIntake = form(
 			reference?: string;
 			donorUserId?: string;
 			paidByUserId?: string;
+			paidAsGift?: boolean;
 			locationId?: string;
 			notes?: string;
 			purchaseOrderId?: string;
@@ -910,6 +916,7 @@ export const recordIntake = form(
 				reference: data.reference || undefined,
 				donorUserId: data.donorUserId || undefined,
 				paidByUserId: data.paidByUserId || undefined,
+				paidAsGift: data.paidAsGift ?? false,
 				locationId: data.locationId || undefined,
 				notes: data.notes || undefined,
 				totalCents: data.totalCents,
@@ -1654,7 +1661,8 @@ export const getAcquisitions = query(
 				totalCents: r.totalCents ?? r.linesTotalCents,
 				lineCount: r.lineCount,
 				paidByName: r.paidByName,
-				awaitingReimbursement: r.paidByUserId !== null && r.reimbursedAt === null,
+				awaitingReimbursement: awaitingReimbursement(r),
+				paidAsGift: r.paidAsGift,
 				reimbursedAt: r.reimbursedAt,
 				acknowledgedAt: r.acknowledgedAt
 			})),
@@ -1693,7 +1701,7 @@ export const getStaffAcquisitionDetail = query(z.string(), async (id) => {
 		fulfils,
 		items: items.map((i) => ({ id: i.id, name: i.name, kind: i.kind })),
 		linesTotalCents: acq.lines.reduce((sum, l) => sum + l.quantity * (l.unitValueCents ?? 0), 0),
-		awaitingReimbursement: acq.paidByUserId !== null && acq.reimbursedAt === null
+		awaitingReimbursement: awaitingReimbursement(acq)
 	};
 });
 
@@ -1715,6 +1723,7 @@ export const editAcquisition = form(
 		intendedUse: z.string().max(1000).optional(),
 		monetized: z.boolean().optional().default(false),
 		paidByUserId: z.string().optional(),
+		paidAsGift: z.boolean().optional().default(false),
 		/** What the receipt says. Authoritative over the lines — see the detail page. */
 		totalCents: z.number().int().min(0).optional(),
 		/**
@@ -1746,6 +1755,7 @@ export const editAcquisition = form(
 			intendedUse?: string;
 			monetized?: boolean;
 			paidByUserId?: string;
+			paidAsGift?: boolean;
 			occurredAt?: string;
 			kind?: AcquisitionKind;
 			notes?: string;
@@ -1764,6 +1774,7 @@ export const editAcquisition = form(
 				intendedUse: data.intendedUse || null,
 				monetized: data.monetized ?? false,
 				paidByUserId: data.paidByUserId || null,
+				paidAsGift: data.paidAsGift ?? false,
 				totalCents: data.totalCents ?? null,
 				donorUserId: data.donorUserId || null,
 				notes: data.notes || null

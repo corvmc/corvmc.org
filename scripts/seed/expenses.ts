@@ -1,7 +1,11 @@
 import { bill, expense } from '../../src/lib/server/db/schema/expense';
 import { financialEntry } from '../../src/lib/server/db/schema/financial';
+import { acquisition } from '../../src/lib/server/db/schema/inventory';
+import { eventListing } from '../../src/lib/server/db/schema/event';
+import { production, productionExpense } from '../../src/lib/server/db/schema/production';
 import { toLocalDate } from '../../src/lib/utils/format';
-import { batchInsert } from './db';
+import { and, eq, gt, inArray } from 'drizzle-orm';
+import { batchInsert, db } from './db';
 import { type SeedUser } from './types';
 
 /**
@@ -168,4 +172,74 @@ export async function seedExpenses(users: SeedUser[]) {
 	await batchInsert(financialEntry, entries);
 
 	return { bills: bills.length, expenses: rows.length };
+}
+
+/**
+ * What the seeded purchases and settled shows' costs book, as their services
+ * would, so the expenses list shows them beside what was entered there. Runs
+ * after both are seeded.
+ */
+export async function seedSpendingEntries() {
+	const purchases = await db
+		.select()
+		.from(acquisition)
+		.where(and(eq(acquisition.kind, 'purchase'), gt(acquisition.totalCents, 0)));
+	const costs = await db
+		.select({ line: productionExpense, eventId: eventListing.id, startsAt: eventListing.startsAt })
+		.from(productionExpense)
+		.innerJoin(production, eq(production.id, productionExpense.productionId))
+		.innerJoin(eventListing, eq(eventListing.projectId, production.projectId))
+		.where(inArray(production.status, ['settled', 'closed']));
+
+	type Entry = typeof financialEntry.$inferInsert;
+	const paid = (spent: Entry, gift: { giver: string | null; subjectId: string } | null): Entry[] =>
+		gift
+			? [
+					spent,
+					{
+						...spent,
+						amountCents: 0 - spent.amountCents,
+						kind: 'earned',
+						category: 'donation',
+						subjectId: gift.subjectId,
+						userId: gift.giver
+					}
+				]
+			: [spent];
+
+	const entries = [
+		...purchases.flatMap((a) =>
+			paid(
+				{
+					amountCents: 0 - (a.totalCents ?? 0),
+					kind: 'spent',
+					category: 'equipment',
+					occurredAt: a.occurredAt,
+					settlement: 'none',
+					subjectType: 'acquisition',
+					subjectId: `${a.id}:spend`,
+					description: a.sourceName ? `Bought from ${a.sourceName}` : 'Purchase'
+				},
+				a.paidAsGift ? { giver: a.paidByUserId, subjectId: `${a.id}:gift` } : null
+			)
+		),
+		...costs.flatMap(({ line, eventId, startsAt }) =>
+			paid(
+				{
+					amountCents: 0 - line.amountCents,
+					kind: 'spent',
+					category: 'production',
+					occurredAt: startsAt,
+					settlement: line.paidBy === 'gift' ? 'none' : 'cash',
+					settlementGroup: eventId,
+					subjectType: 'production_expense',
+					subjectId: line.id,
+					description: line.label
+				},
+				line.paidBy === 'gift' ? { giver: line.paidByUserId, subjectId: line.id } : null
+			)
+		)
+	];
+	await batchInsert(financialEntry, entries);
+	return entries.length;
 }

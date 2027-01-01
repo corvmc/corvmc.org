@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PurchasePayerFields from '#lib/components/money/PurchasePayerFields.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import Action from '../ui/Action.svelte';
 	import type { ButtonSize, ButtonVariant } from '../ui/Button.svelte';
@@ -6,7 +7,6 @@
 	import { receiveStock } from '#lib/remote/inventory.remote.js';
 	import LocationField from '#lib/components/inventory/LocationField.svelte';
 	import { Field, MoneyField } from '../ui/Form';
-	import MemberPicker from '../ui/MemberPicker.svelte';
 	import { acquisitionKinds, acquisitionKindLabels, clubToday } from '#lib/config.js';
 
 	const { fields } = receiveStock;
@@ -136,12 +136,7 @@
 		{/if}
 		<!-- Distinct from the donor: a volunteer who buys strings is owed for them,
 		     and one who donates strings is not. -->
-		<MemberPicker
-			field={fields.paidByUserId}
-			bind:value={paidByUserId}
-			bind:name={paidByName}
-			label={m.actions_receive_stock_paid_by_leave_blank_if_label()}
-		/>
+		<PurchasePayerFields {fields} bind:value={paidByUserId} bind:name={paidByName} />
 		<LocationField field={fields.locationId} />
 		<Field field={fields.notes} type="textarea" label={m.actions_notes_label()} />
 	{/snippet}

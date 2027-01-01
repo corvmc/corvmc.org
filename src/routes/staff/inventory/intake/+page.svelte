@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PurchasePayerFields from '#lib/components/money/PurchasePayerFields.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
 	import { withQuery } from '#lib/utils/with-query.js';
@@ -210,12 +211,7 @@
 				{/if}
 
 				{#if kind === 'purchase'}
-					<MemberPicker
-						field={fields.paidByUserId}
-						bind:value={paidByUserId}
-						bind:name={paidByName}
-						label={m.staff_inventory_intake_paid_by_owed_back_leave_label()}
-					/>
+					<PurchasePayerFields {fields} bind:value={paidByUserId} bind:name={paidByName} />
 				{/if}
 
 				<LocationField

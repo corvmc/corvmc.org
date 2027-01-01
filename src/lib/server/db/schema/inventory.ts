@@ -382,6 +382,8 @@ export const acquisition = sqliteTable(
 		 * and conflating the two would turn a gift into a debt.
 		 */
 		paidByUserId: text('paid_by_user_id').references(() => user.id, { onDelete: 'set null' }),
+		/** `paidByUserId` gave the money, so nothing is owed back (#3560). */
+		paidAsGift: integer('paid_as_gift', { mode: 'boolean' }).notNull().default(false),
 		/**
 		 * The order this arrival fulfilled, when it fulfilled one.
 		 *

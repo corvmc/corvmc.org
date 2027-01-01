@@ -39,18 +39,20 @@ export async function postProductionExpenses(productionId: string, eventId: stri
 		// picked up by the next transition rather than skipped as already posted.
 		// Net rather than "any row": a show walked back below `settled` reversed
 		// the line, and settling it again has to post it again.
-		const already = await listForSubject('production_expense', line.id);
+		// Only the cost: a gift's donation beside it would cancel the sum.
+		const already = (await listForSubject('production_expense', line.id)).filter(
+			(e) => e.kind === 'spent'
+		);
 		if (already.reduce((t, e) => t + e.amountCents, 0) !== 0) continue;
 
-		entries.push({
-			amountCents: -line.amountCents,
-			kind: 'spent',
-			category: 'production',
+		const gift = line.paidBy === 'gift';
+		const shared = {
 			occurredAt,
 			// Cash or a transfer out of the till. A show cost never touches Stripe,
 			// which is the whole reason the ledger has to hold it.
-			settlement: 'cash',
-			subjectType: 'production_expense',
+			// A gift never passes through CMC's hands.
+			settlement: gift ? ('none' as const) : ('cash' as const),
+			subjectType: 'production_expense' as const,
 			subjectId: line.id,
 			projectId,
 			// The show's group, so what a night cost and what it took net together.
@@ -59,7 +61,22 @@ export async function postProductionExpenses(productionId: string, eventId: stri
 			settlementGroup: eventId,
 			description: line.paidTo ? `${line.label} — ${line.paidTo}` : line.label,
 			metadata: { productionId, category: line.category, deductible: line.deductible }
+		};
+		entries.push({
+			...shared,
+			amountCents: -line.amountCents,
+			kind: 'spent',
+			category: 'production'
 		});
+		if (gift) {
+			entries.push({
+				...shared,
+				amountCents: line.amountCents,
+				kind: 'earned',
+				category: 'donation',
+				userId: line.paidByUserId
+			});
+		}
 	}
 
 	await recordEntries(entries);

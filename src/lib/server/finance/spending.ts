@@ -2,6 +2,7 @@ import { db } from '#lib/server/db/index.js';
 import { financialEntry } from '#lib/server/db/schema/financial.js';
 import { expense } from '#lib/server/db/schema/expense.js';
 import { acquisition } from '#lib/server/db/schema/inventory.js';
+import { productionExpense } from '#lib/server/db/schema/production.js';
 import { contractorJob } from '#lib/server/db/schema/contractor.js';
 import { user } from '#lib/server/db/schema/authentication.js';
 import { and, desc, eq, gte, lt, notInArray, sql } from 'drizzle-orm';
@@ -39,14 +40,18 @@ function spendingLines() {
 				sql<string>`coalesce(${expense.paidTo}, ${acquisition.sourceName}, ${e.description})`.as(
 					'line_paid_to'
 				),
-			gift: sql<number>`coalesce(${expense.paidBy} = 'gift', 0)`.as('line_gift'),
-			owed: sql<number>`(coalesce(${expense.paidBy} = 'owed', 0) and ${expense.reimbursedAt} is null)
-				or (${acquisition.paidByUserId} is not null and ${acquisition.reimbursedAt} is null)`.as(
-				'line_owed'
+			gift: sql<number>`coalesce(${expense.paidBy} = 'gift', ${productionExpense.paidBy} = 'gift', ${acquisition.paidAsGift}, 0)`.as(
+				'line_gift'
 			),
+			owed: sql<number>`(coalesce(${expense.paidBy}, ${productionExpense.paidBy}, '') = 'owed'
+					and coalesce(${expense.reimbursedAt}, ${productionExpense.reimbursedAt}) is null)
+				or (${acquisition.paidByUserId} is not null and ${acquisition.paidAsGift} = 0
+					and ${acquisition.reimbursedAt} is null)`.as('line_owed'),
 			payerId: sql<
 				string | null
-			>`coalesce(${expense.paidByUserId}, ${acquisition.paidByUserId})`.as('line_payer'),
+			>`coalesce(${expense.paidByUserId}, ${productionExpense.paidByUserId}, ${acquisition.paidByUserId})`.as(
+				'line_payer'
+			),
 			acquisitionId: sql<string | null>`${acquisition.id}`.as('line_acquisition'),
 			workOrderId: sql<string | null>`${contractorJob.workOrderId}`.as('line_work_order'),
 			/** The show's event, which its costs are grouped under. */
@@ -61,6 +66,10 @@ function spendingLines() {
 				eq(e.subjectType, 'acquisition'),
 				eq(acquisition.id, sql`replace(${e.subjectId}, ':spend', '')`)
 			)
+		)
+		.leftJoin(
+			productionExpense,
+			and(eq(e.subjectType, 'production_expense'), eq(productionExpense.id, e.subjectId))
 		)
 		.leftJoin(
 			contractorJob,

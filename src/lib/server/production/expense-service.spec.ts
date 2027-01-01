@@ -23,6 +23,7 @@ const {
 	addExpense,
 	deductibleTotalCents,
 	expenseLines,
+	markShowCostReimbursed,
 	listExpenses,
 	listExpensesForProject,
 	removeExpense,
@@ -135,7 +136,11 @@ describe('the cost sheet the worksheet reads', () => {
 			'deductible',
 			'id',
 			'label',
-			'paidTo'
+			'paidBy',
+			'paidByUserId',
+			'paidTo',
+			'payerName',
+			'reimbursedAt'
 		]);
 		expect(line.paidTo).toBe('Sam');
 	});
@@ -186,5 +191,35 @@ describe('what a percentage divides against', () => {
 		expect(
 			await shareBaseCents({ productionId: 'prod-1', doorCents: 120_000, againstNet: true })
 		).toBe(120_000);
+	});
+});
+
+describe('who paid', () => {
+	beforeEach(() => {
+		sqlite.exec(`delete from user; insert into user (id, name, email, email_verified)
+			values ('u-pat', 'Pat', 'p@example.com', 1)`);
+		recordAuditEntry.mockClear();
+	});
+
+	it('names a payer who is owed, until they are repaid once', async () => {
+		const id = await addExpense(forShow({ paidBy: 'owed', paidByUserId: 'u-pat' }));
+		expect(await expenseLines('prod-1')).toMatchObject([
+			{ paidBy: 'owed', payerName: 'Pat', reimbursedAt: null }
+		]);
+
+		const first = new Date('2026-11-01T12:00:00Z');
+		await markShowCostReimbursed(id, first);
+		await markShowCostReimbursed(id, new Date('2026-12-01T12:00:00Z'));
+		expect((await expenseLines('prod-1'))[0].reimbursedAt).toEqual(first);
+		expect(recordAuditEntry).toHaveBeenCalledOnce();
+	});
+
+	it('refuses an unnamed payer, and repaying a cost nobody is owed for', async () => {
+		await expect(addExpense(forShow({ paidBy: 'gift' }))).rejects.toMatchObject({
+			httpStatus: 400
+		});
+		const id = await addExpense(forShow({ paidByUserId: 'u-pat' }));
+		expect(await expenseLines('prod-1')).toMatchObject([{ paidBy: 'cmc', paidByUserId: null }]);
+		await expect(markShowCostReimbursed(id)).rejects.toMatchObject({ httpStatus: 400 });
 	});
 });

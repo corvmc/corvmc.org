@@ -18,6 +18,7 @@ import {
 	listBills,
 	updateBill as updateBillService
 } from '#lib/server/finance/bill-service.js';
+import { markShowCostReimbursed } from '#lib/server/production/expense-service.js';
 import { listSpending } from '#lib/server/finance/spending.js';
 import { buildDateInTz, startOfNextDay } from '#lib/server/reservation/timezone.js';
 import {
@@ -171,6 +172,16 @@ export const reimburseExpense = form(
 	writesAudit('expense.reimbursed', async ({ id }) => {
 		await requireCapability('finance.record');
 		await markExpenseReimbursed(id);
+		return { success: true };
+	})
+);
+
+/** A show's cost has no page here, so the list is where its payer is marked repaid. */
+export const reimburseShowCost = form(
+	z.object({ id: z.string().min(1) }),
+	writesAudit('production.expense_reimbursed', async ({ id }) => {
+		await requireCapability('finance.record');
+		await markShowCostReimbursed(id);
 		return { success: true };
 	})
 );

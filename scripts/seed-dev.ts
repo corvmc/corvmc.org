@@ -66,7 +66,7 @@ import { seedBandReservations } from './seed/band-reservations';
 import { seedBandSites, seedBandPageConfigs, seedFreePressKits } from './seed/band-sites';
 import { seedRecurringSeries } from './seed/recurring';
 import { seedFinancialEntries } from './seed/financial-entries';
-import { seedExpenses } from './seed/expenses';
+import { seedExpenses, seedSpendingEntries } from './seed/expenses';
 import { seedPaymentRecords } from './seed/payments';
 import { seedTickets } from './seed/tickets';
 import { seedRsvps } from './seed/rsvps';
@@ -229,6 +229,7 @@ async function main() {
 	const upcomingShow = events.find((e) => e.status === 'published' && e.startsAt >= new Date());
 	const marketing = await seedMarketing(allUsers, upcomingShow?.id);
 	const eq = await seedEquipment(allUsers);
+	const spendingEntries = await seedSpendingEntries();
 	// After the equipment, which is the last thing it borrows from: the rest of
 	// what a weekly booker accumulates — bookings, a ticket, credits — needs only
 	// the events that already exist.
@@ -428,6 +429,7 @@ async function main() {
 	console.log(`  ${payments.length} payment records`);
 	console.log(`  ${audit.entries} audit log entries (one purged account)`);
 	console.log(`  ${financialEntries.length} financial entries`);
+	console.log(`  ${spendingEntries} entries for purchases and show costs`);
 	console.log(
 		`  ${expenses.bills} monthly bills (fixed, varying, ended), ${expenses.expenses} expenses (paid by CMC, owed, reimbursed, gift, no charge, removed)`
 	);

@@ -160,6 +160,34 @@ export async function seedProductions(events: SeedEvent[], users: SeedUser[]) {
 	// not deductible: it is the collective's cost whatever happens, and an act
 	// on a percentage of net does not share it.
 	const settledShow = withEvent.find((p) => p.status === 'completed') ?? inserted[0];
+	// Already settled, so these costs are in the ledger and on Money's list.
+	const booked = withEvent.find((p) => p.status === 'settled');
+	if (booked) {
+		await batchInsert(productionExpense, [
+			{
+				productionId: booked.id,
+				label: 'Sound engineer',
+				category: 'sound' as const,
+				amountCents: 12_000
+			},
+			{
+				productionId: booked.id,
+				label: 'Ice and water',
+				category: 'hospitality' as const,
+				amountCents: 1_800,
+				paidBy: 'owed' as const,
+				paidByUserId: users[1].id
+			},
+			{
+				productionId: booked.id,
+				label: 'Poster printing',
+				category: 'other' as const,
+				amountCents: 3_000,
+				paidBy: 'gift' as const,
+				paidByUserId: users[2].id
+			}
+		]);
+	}
 	if (settledShow) {
 		await batchInsert(productionExpense, [
 			{
@@ -174,6 +202,8 @@ export async function seedProductions(events: SeedEvent[], users: SeedUser[]) {
 				label: 'Door staff',
 				category: 'staffing' as const,
 				amountCents: 8_000,
+				paidBy: 'gift' as const,
+				paidByUserId: users[2].id,
 				deductible: true
 			},
 			{
@@ -181,6 +211,8 @@ export async function seedProductions(events: SeedEvent[], users: SeedUser[]) {
 				label: 'Rider — green room',
 				category: 'hospitality' as const,
 				amountCents: 4_500,
+				paidBy: 'owed' as const,
+				paidByUserId: users[1].id,
 				deductible: true
 			},
 			{
