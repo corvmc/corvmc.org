@@ -396,6 +396,11 @@ const WRITES: Write[] = [
 		capability: RUN
 	},
 	{
+		name: 'searchShowCostPayers',
+		args: [{ productionId: 'prod-1', q: 'p' }],
+		capability: RUN
+	},
+	{
 		name: 'removeProductionExpense',
 		args: [{ eventId: 'evt-1', expenseId: 'exp-1' }],
 		capability: RUN
@@ -526,6 +531,16 @@ describe('the production matrix', () => {
 			status: 403
 		});
 		expect(expenses.addExpense).not.toHaveBeenCalled();
+	});
+
+	it('searches payers only for a show the caller runs', async () => {
+		persona = 'production';
+		const search = productions.searchShowCostPayers as unknown as (a: object) => Promise<unknown>;
+		expect(await search({ productionId: 'prod-1', q: 'p' })).toEqual([]);
+		expect(requireProjectCommittee).toHaveBeenCalledWith('proj-show', 'production.run');
+		await expect(search({ productionId: 'prod-other', q: 'pat' })).rejects.toMatchObject({
+			status: 403
+		});
 	});
 
 	it('removes a cost from the Budget page, guarded by the line’s project', async () => {

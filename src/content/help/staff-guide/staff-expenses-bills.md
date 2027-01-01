@@ -27,6 +27,8 @@ open it.
 
 Equipment and supplies go through **Equipment → Intake**, show costs go on the show, and contractor
 invoices go on the task. They appear in this list on their own, so do not enter them again here.
+A show's costs appear once the show is settled. Intake and the show's cost form also ask who paid,
+so a gift or an amount to repay is recorded there.
 
 ## Monthly bills
 

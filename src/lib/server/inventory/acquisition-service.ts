@@ -43,6 +43,23 @@ export class AcquisitionNotFoundError extends DomainError {
 	}
 }
 
+/** A gift of money needs a giver; with nobody named, CMC paid. */
+const isGiftPaid = (d: { paidByUserId?: string | null; paidAsGift?: boolean }) =>
+	!!d.paidAsGift && !!d.paidByUserId;
+
+/** Somebody fronted the money, did not give it, and has not been paid back. */
+const isOwed = and(
+	isNotNull(acquisition.paidByUserId),
+	isNull(acquisition.reimbursedAt),
+	eq(acquisition.paidAsGift, false)
+);
+
+export const awaitingReimbursement = (a: {
+	paidByUserId: string | null;
+	paidAsGift: boolean;
+	reimbursedAt: Date | null;
+}) => a.paidByUserId !== null && !a.paidAsGift && a.reimbursedAt === null;
+
 export interface AcquisitionLineInput {
 	itemId: string;
 	quantity: number;
@@ -64,6 +81,8 @@ export interface CreateAcquisitionData {
 	monetized?: boolean;
 	/** Who fronted the money, when the collective's own card was not used. */
 	paidByUserId?: string;
+	/** They gave the money, so nothing is owed back. */
+	paidAsGift?: boolean;
 	locationId?: string;
 	notes?: string;
 	/**
@@ -114,6 +133,7 @@ export async function recordAcquisition(data: CreateAcquisitionData) {
 			intendedUse: data.intendedUse ?? null,
 			monetized: data.monetized ?? false,
 			paidByUserId: data.paidByUserId ?? null,
+			paidAsGift: isGiftPaid(data),
 			recordedByUserId: data.recordedByUserId ?? null,
 			suggestionId: data.suggestionId ?? null,
 			notes: data.notes ?? null
@@ -127,30 +147,49 @@ export async function recordAcquisition(data: CreateAcquisitionData) {
 		});
 	}
 
-	// A gift valued at entry. One recorded from its receipt alone has no fair
-	// value yet, so this writes nothing and `updateAcquisition` picks it up when
-	// somebody prices it.
+	await bookArrival(header);
+	return header;
+}
+
+/**
+ * What a new acquisition books. Both ways in call it, with lines and without.
+ * One with no total or fair value yet books nothing; `updateAcquisition` picks
+ * it up when somebody enters it.
+ */
+async function bookArrival(
+	header: Pick<
+		typeof acquisition.$inferSelect,
+		| 'id'
+		| 'kind'
+		| 'occurredAt'
+		| 'sourceName'
+		| 'donorUserId'
+		| 'totalCents'
+		| 'fairValueCents'
+		| 'paidByUserId'
+		| 'paidAsGift'
+		| 'projectId'
+		| 'recordedByUserId'
+	>
+): Promise<void> {
 	await syncAcquisitionInKind({
 		acquisitionId: header.id,
 		before: null,
-		after: { kind: header.kind, fairValueCents: header.fairValueCents },
+		after: header,
 		occurredAt: header.occurredAt,
 		donorUserId: header.donorUserId,
 		recordedByUserId: header.recordedByUserId,
 		description: header.sourceName ? `Gift in kind — ${header.sourceName}` : 'Gift in kind'
 	});
-
 	await syncAcquisitionSpend({
 		acquisitionId: header.id,
 		before: null,
-		after: { kind: header.kind, totalCents: header.totalCents },
+		after: header,
 		occurredAt: header.occurredAt,
 		projectId: header.projectId,
 		recordedByUserId: header.recordedByUserId,
 		description: header.sourceName ? `Bought from ${header.sourceName}` : 'Purchase'
 	});
-
-	return header;
 }
 
 /**
@@ -452,6 +491,7 @@ export async function recordAcquisitionBulk(
 			intendedUse: data.intendedUse ?? null,
 			monetized: data.monetized ?? false,
 			paidByUserId: data.paidByUserId ?? null,
+			paidAsGift: isGiftPaid(data),
 			recordedByUserId: data.recordedByUserId ?? null,
 			suggestionId: data.suggestionId ?? null,
 			notes: data.notes ?? null
@@ -473,6 +513,20 @@ export async function recordAcquisitionBulk(
 		await db.batch(batch as unknown as Parameters<typeof db.batch>[0]);
 	}
 	await afterStockChange(movementRows.map((r) => r.itemId));
+
+	await bookArrival({
+		id: acquisitionId,
+		kind: data.kind,
+		occurredAt,
+		sourceName: data.sourceName ?? null,
+		donorUserId: data.donorUserId ?? null,
+		totalCents: data.totalCents ?? null,
+		fairValueCents: data.fairValueCents ?? null,
+		paidByUserId: data.paidByUserId ?? null,
+		paidAsGift: isGiftPaid(data),
+		projectId: null,
+		recordedByUserId: data.recordedByUserId ?? null
+	});
 
 	return {
 		acquisitionId,
@@ -592,9 +646,7 @@ export async function listAcquisitions(
 		opts.from ? gte(acquisition.occurredAt, opts.from) : undefined,
 		opts.to ? lt(acquisition.occurredAt, opts.to) : undefined,
 		// Owed, not merely unpaid: an acquisition nobody fronted is not a debt.
-		opts.awaitingReimbursement
-			? and(isNotNull(acquisition.paidByUserId), isNull(acquisition.reimbursedAt))
-			: undefined
+		opts.awaitingReimbursement ? isOwed : undefined
 	].filter(Boolean);
 
 	const where = filters.length ? and(...filters) : undefined;
@@ -648,10 +700,7 @@ export async function listAcquisitions(
  * exists to say there is something off-screen worth filtering to.
  */
 export async function countAwaitingReimbursement() {
-	const [row] = await db
-		.select({ count: count() })
-		.from(acquisition)
-		.where(and(isNotNull(acquisition.paidByUserId), isNull(acquisition.reimbursedAt)));
+	const [row] = await db.select({ count: count() }).from(acquisition).where(isOwed);
 	return row?.count ?? 0;
 }
 
@@ -692,6 +741,7 @@ export interface UpdateAcquisitionData {
 	monetized?: boolean;
 	appraisalRef?: string | null;
 	paidByUserId?: string | null;
+	paidAsGift?: boolean;
 	notes?: string | null;
 }
 
@@ -702,16 +752,21 @@ export async function updateAcquisition(id: string, data: UpdateAcquisitionData)
 		.select({
 			kind: acquisition.kind,
 			fairValueCents: acquisition.fairValueCents,
-			totalCents: acquisition.totalCents
+			totalCents: acquisition.totalCents,
+			paidByUserId: acquisition.paidByUserId,
+			paidAsGift: acquisition.paidAsGift
 		})
 		.from(acquisition)
 		.where(eq(acquisition.id, id))
 		.limit(1);
-	const beforeSpend = before && { kind: before.kind, totalCents: before.totalCents };
 
 	const [row] = await db
 		.update(acquisition)
-		.set({ ...data, updatedAt: new Date() })
+		.set({
+			...data,
+			...(data.paidAsGift === undefined ? {} : { paidAsGift: isGiftPaid(data) }),
+			updatedAt: new Date()
+		})
 		.where(eq(acquisition.id, id))
 		.returning();
 
@@ -728,8 +783,8 @@ export async function updateAcquisition(id: string, data: UpdateAcquisitionData)
 
 	await syncAcquisitionSpend({
 		acquisitionId: row.id,
-		before: beforeSpend ?? null,
-		after: { kind: row.kind, totalCents: row.totalCents },
+		before: before ?? null,
+		after: row,
 		occurredAt: row.occurredAt,
 		projectId: row.projectId,
 		description: row.sourceName ? `Bought from ${row.sourceName}` : 'Purchase'

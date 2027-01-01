@@ -174,6 +174,8 @@ export async function seedProductions(events: SeedEvent[], users: SeedUser[]) {
 				label: 'Door staff',
 				category: 'staffing' as const,
 				amountCents: 8_000,
+				paidBy: 'gift' as const,
+				paidByUserId: users[2].id,
 				deductible: true
 			},
 			{
@@ -181,6 +183,8 @@ export async function seedProductions(events: SeedEvent[], users: SeedUser[]) {
 				label: 'Rider — green room',
 				category: 'hospitality' as const,
 				amountCents: 4_500,
+				paidBy: 'owed' as const,
+				paidByUserId: users[1].id,
 				deductible: true
 			},
 			{

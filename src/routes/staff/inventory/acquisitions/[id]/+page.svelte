@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PurchasePayerFields from '#lib/components/money/PurchasePayerFields.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { ParaglideMessage } from '@inlang/paraglide-js-svelte';
 	import { IconDeviceFloppy, IconFileText, IconUpload } from '@tabler/icons-svelte';
@@ -233,11 +234,11 @@
 				     who is owed goes here, a member who gave goes above. Filling
 				     both turns a gift into a debt. -->
 				<div class="mt-3">
-					<MemberPicker
-						field={fields.paidByUserId}
+					<PurchasePayerFields
+						{fields}
 						bind:value={paidByUserId}
 						bind:name={paidByName}
-						label={m.staff_inventory_acquisitions_id_paid_by_owed_back_leave_label()}
+						gift={data.paidAsGift}
 					/>
 				</div>
 
@@ -288,7 +289,9 @@
 					{#if data.paidByName}
 						<Fact label={m.staff_inventory_acquisitions_id_paid_by_label()}>
 							{data.paidByName}
-							{#if data.reimbursedAt}
+							{#if data.paidAsGift}
+								<Badge variant="info" size="sm">{m.staff_money_gift_label()}</Badge>
+							{:else if data.reimbursedAt}
 								<span class="text-subtle">
 									{m.staff_inventory_acquisitions_id_reimbursed_text({
 										formatDateShort: formatDateShort(data.reimbursedAt)

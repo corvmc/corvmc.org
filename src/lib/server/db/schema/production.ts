@@ -12,7 +12,7 @@ import { eventBand } from './event';
 import { user } from './authentication';
 import { project } from './project';
 import { contact } from './contact';
-import { productionExpenseCategories } from '../../../config';
+import { expensePayers, productionExpenseCategories } from '../../../config';
 
 // ---------------------------------------------------------------------------
 // Productions
@@ -390,6 +390,12 @@ export const productionExpense = sqliteTable(
 
 		paidTo: text('paid_to'),
 		paidAt: integer('paid_at', { mode: 'timestamp' }),
+		/** Who paid, as on `expense` (#3560). */
+		paidBy: text('paid_by', { enum: expensePayers }).notNull().default('cmc'),
+		/** Bare `text`: a foreign key on an existing table is a rebuild on D1. */
+		paidByUserId: text('paid_by_user_id'),
+		/** When an `owed` payer was paid back. The transfer happens outside the app. */
+		reimbursedAt: integer('reimbursed_at', { mode: 'timestamp' }),
 		notes: text('notes'),
 
 		recordedByUserId: text('recorded_by_user_id').references(() => user.id, {

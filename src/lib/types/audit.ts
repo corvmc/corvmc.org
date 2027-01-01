@@ -97,6 +97,7 @@ export const auditActions = [
 	'music_purchase.refunded',
 	'membership_gift.refunded',
 	'production.expense_removed',
+	'production.expense_reimbursed',
 	'classified.visibility_changed',
 	'suggestion.visibility_changed',
 	'group.visibility_changed',
@@ -475,6 +476,12 @@ export interface AuditDetailsByAction {
 	'bill.ended': { paidTo: string };
 	/** A cost-sheet line, as it was. A settled one is reversed in the ledger. */
 	'production.expense_removed': {
+		eventId: string | null;
+		label: string;
+		category: string;
+		amountCents: number;
+	};
+	'production.expense_reimbursed': {
 		eventId: string | null;
 		label: string;
 		category: string;

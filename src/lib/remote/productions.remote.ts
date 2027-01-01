@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { form } from './_remote';
 import { getRequestEvent, query } from '$app/server';
+import { asc } from 'drizzle-orm';
+import { db } from '#lib/server/db/index.js';
+import { user } from '#lib/server/db/schema/authentication.js';
+import { containsLiteral } from '#lib/server/db/like.js';
 import { error } from '@sveltejs/kit';
 import { addShowActContact } from '#lib/server/directory/contact-service.js';
 import { createExternalAct } from '#lib/server/directory/entry-service.js';
@@ -57,6 +61,8 @@ import { setRiderElementStock } from '#lib/server/production/rider-stock-service
 import {
 	DEFAULT_TIMEZONE,
 	SHORT_TEXT_MAX,
+	SEARCH_LIMIT,
+	expensePayers,
 	productionExpenseCategories,
 	requestableArtifacts
 } from '#lib/config.js';
@@ -669,7 +675,9 @@ export const addProductionExpense = form(
 		category: z.enum(productionExpenseCategories),
 		amountCents: z.number().int().min(0).max(100_000_000),
 		deductible: z.boolean().optional().default(true),
-		paidTo: z.string().max(120).optional()
+		paidTo: z.string().max(120).optional(),
+		paidBy: z.enum(expensePayers).optional().default('cmc'),
+		paidByUserId: z.string().optional()
 	}),
 	async (data) => {
 		const projectId = await projectOfProduction(data.productionId);
@@ -682,6 +690,8 @@ export const addProductionExpense = form(
 				amountCents: data.amountCents,
 				deductible: data.deductible,
 				paidTo: data.paidTo?.trim() || null,
+				paidBy: data.paidBy,
+				paidByUserId: data.paidByUserId || null,
 				recordedByUserId: staff.id
 			});
 		} catch (err) {
@@ -689,6 +699,21 @@ export const addProductionExpense = form(
 		}
 		await refreshCosts(data.eventId, projectId);
 		return { success: true };
+	}
+);
+
+/** Who paid for a show cost. Names only: whoever runs the show may not list members. */
+export const searchShowCostPayers = query(
+	z.object({ productionId: z.string().min(1), q: z.string().trim().max(100) }),
+	async ({ productionId, q }) => {
+		await requireProjectCommittee(await projectOfProduction(productionId), 'production.run');
+		if (q.length < 2) return [];
+		return db
+			.select({ id: user.id, name: user.name })
+			.from(user)
+			.where(containsLiteral(user.name, q))
+			.orderBy(asc(user.name))
+			.limit(SEARCH_LIMIT);
 	}
 );
 
