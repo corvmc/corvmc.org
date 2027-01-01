@@ -20,6 +20,9 @@ const rename = readFileSync(
 	'utf8'
 );
 
+/** Seats for jobs added since, each from its own `*_seat` migration. */
+const later = globSync('migrations/*_seat/migration.sql').map((f) => readFileSync(f, 'utf8'));
+
 const { sqlite } = migratedSqlite({ foreignKeys: true, through: 'operations_job' });
 const all = (sql: string) => sqlite.prepare(sql).all();
 
@@ -47,6 +50,7 @@ beforeAll(() => {
 		(4, 'u-member')`);
 	for (const s of carry) sqlite.exec(s);
 	sqlite.exec(rename);
+	for (const s of later) sqlite.exec(s);
 });
 
 describe('operations seats migration', () => {

@@ -386,6 +386,22 @@ A gift has one `kind` (#3522): `membership` (the amount above) or `hours`, whole
 priced at the member booking rate. An hours gift is a ledger lot of origin `gift` with no expiry
 (`sourceId` the gift id), booked as `earned`/`gift`, and refunded only while the lot is whole.
 
+`expense` is something CMC paid for outside intake, shows and contracted work: rent, utilities,
+insurance, software (#3560). `paidBy` says who paid. `cmc` and `owed` post one `spent` entry, and
+`reimbursedAt` marks an `owed` payer repaid and posts nothing, because the cost is already booked.
+`gift` posts an `earned`/`donation` entry and the `spent` one in the same batch, sharing a
+`settlementGroup`. Editing or removing one reverses its entries on their own dates.
+`bill` is a cost that comes back every month and posts nothing itself: each month is an `expense`
+naming the bill and the `YYYY-MM` it settles, and a month with none is unrecorded. A unique index
+allows one live expense per bill and month. `listSpending` (`finance/spending.ts`) is the expense
+list, read from the ledger, so purchases, show costs and contractor invoices appear in it too.
+
+- Not a correction dated the day it is made, because the month of the mistake would keep the wrong
+  amount (#3560). A refund is dated when the money came back, because that is when it moved.
+- Not a bill posted on its due date by a cron, because the ledger would then hold payments nobody
+  made (#3560).
+- Not equipment or show costs on the expense form, because intake and the show already post them
+  and each would count twice (#3560).
 - Not a local mirror of each Stripe charge, because Stripe holds a charge's lifecycle. The
   ledger records purpose (#825).
 - Not double-entry bookkeeping, because an account tree, period closing and statements are more

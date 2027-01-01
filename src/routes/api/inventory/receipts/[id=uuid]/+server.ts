@@ -14,19 +14,25 @@ import { contentDispositionAttachment, isReceiptKey } from '#lib/server/storage-
  * `media_attachment` is served straight off media.corvmc.org, which is why
  * this route exists only for the one slot that must not be.
  */
-export const GET: RequestHandler = async ({ params }) => {
-	await requireCapability('inventory.read');
+export const GET: RequestHandler = async ({ params, locals }) => {
+	if (!locals.user) error(401, 'Not authenticated');
 
 	const attachmentId = params.id;
 	if (!attachmentId) error(404, 'Not found');
 
 	const [link] = await db
-		.select({ mediaId: mediaAttachment.mediaId, slot: mediaAttachment.slot })
+		.select({
+			mediaId: mediaAttachment.mediaId,
+			slot: mediaAttachment.slot,
+			type: mediaAttachment.attachableType
+		})
 		.from(mediaAttachment)
 		.where(eq(mediaAttachment.id, attachmentId))
 		.limit(1);
 
 	if (!link || link.slot !== 'receipt') error(404, 'Not found');
+	// Each kind of receipt opens to whoever may read the record it is on.
+	await requireCapability(link.type === 'expense' ? 'finance.read' : 'inventory.read');
 
 	const [row] = await db
 		.select({ key: media.key, contentType: media.contentType, filename: media.filename })

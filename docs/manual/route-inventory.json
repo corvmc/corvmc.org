@@ -676,6 +676,18 @@
 		"panel": "staff"
 	},
 	{
+		"route": "/staff/money/bills",
+		"panel": "staff"
+	},
+	{
+		"route": "/staff/money/expenses",
+		"panel": "staff"
+	},
+	{
+		"route": "/staff/money/expenses/[id]",
+		"panel": "staff"
+	},
+	{
 		"route": "/staff/music",
 		"panel": "staff"
 	},

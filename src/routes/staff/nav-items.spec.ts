@@ -113,6 +113,8 @@ describe('activeNavKey', () => {
 		['/staff/moderation/flags', 'moderation'],
 		['/staff/flags/abc', 'moderation'],
 		// Incidents are a Governance row (#3112).
+		['/staff/money/expenses/abc', 'money'],
+		['/staff/money/bills', 'money'],
 		['/staff/incidents', 'incidents'],
 		['/staff/incidents/abc', 'incidents'],
 		['/staff/reports', 'reports'],
@@ -261,6 +263,7 @@ describe('the nav tree', () => {
 			'projects',
 			'volunteer-schedule',
 			'committees',
+			'money',
 			'incidents',
 			'suggestions',
 			'ballots'
@@ -349,6 +352,9 @@ describe('route coverage', () => {
 		'/staff/system/transactions/payments',
 		'/staff/system/transactions/credits',
 		'/staff/system/transactions/gifts',
+		// Money views, reached from its tab bar (#3560).
+		'/staff/money/expenses',
+		'/staff/money/bills',
 		// Reports views, reached from its tab bar (#2396).
 		'/staff/reports/annual',
 		'/staff/reports/volunteering',

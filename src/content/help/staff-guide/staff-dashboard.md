@@ -65,7 +65,7 @@ Everything else is in four groups, each answering one question:
   with **Building access** in its settings), **Equipment** (with **Supplies** as one of its
   tabs), **Clubs**, **Music** and **Productions** (the events CMC runs, from draft to
   closed).
-- **Governance**, how CMC runs itself — **Tasks**, **Shifts**, **Committees**, **Incidents**,
+- **Governance**, how CMC runs itself — **Tasks**, **Shifts**, **Committees**, **Money**, **Incidents**,
   **Suggestions** and **Ballots**. Every task, in a project or not, is on **Tasks**, with
   **Projects** beside it and **Recurring work** and **Templates** in its header. A task can wait
   on others: set it on the task's page under **Waits on**. It shows as **Blocked** on the table

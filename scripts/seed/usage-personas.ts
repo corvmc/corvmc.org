@@ -69,7 +69,7 @@ export const USAGE_PERSONAS = [
 		name: 'Beatriz Okonkwo',
 		memberNumber: 64,
 		/** "I reconcile what came in." */
-		job: 'treasurer — Transactions in /staff/system, and no other System page',
+		job: 'treasurer — Money, and Transactions in /staff/system',
 		roles: ['member', 'treasurer'] as const
 	},
 	{
@@ -125,6 +125,15 @@ export const USAGE_PERSONAS = [
 		/** "I review who applies to teach." */
 		job: 'teacher reviewer — the teacher queue, not the member list',
 		roles: ['member', 'teacher_reviewer'] as const
+	},
+	{
+		id: 'seed-use-reviewer',
+		email: 'reviewer@corvallismusic.org',
+		name: 'Linnea Achebe',
+		memberNumber: 97,
+		/** "I check the books somebody else keeps." */
+		job: 'finance reviewer — reads Money and reports, records nothing',
+		roles: ['member', 'finance_reviewer'] as const
 	},
 	{
 		id: 'seed-use-auditor',

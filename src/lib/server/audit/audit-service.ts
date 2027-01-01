@@ -237,11 +237,13 @@ function subjectRef(row: SubjectRow): EntityRef {
 			return { type: 'classified', id: entry.subjectId, title };
 		case 'suggestion':
 			return { type: 'suggestion', id: entry.subjectId, title };
-		// Only deletions are recorded against these, so there is nothing to link to.
+		// No page of its own, or one a deletion may have taken: the stored label, unlinked.
 		case 'clearance':
 			return { type: 'role', id: null, title };
 		case 'venue':
 		case 'membership_gift':
+		case 'expense':
+		case 'bill':
 			return { type: 'setting', id: null, title };
 		// The id is the key prefix (`reservation`, `feature`); settings span several pages.
 		case 'setting': {

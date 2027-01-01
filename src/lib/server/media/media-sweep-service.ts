@@ -8,6 +8,7 @@ import {
 	inventoryAsset,
 	inventoryItem
 } from '#lib/server/db/schema/inventory.js';
+import { expense } from '#lib/server/db/schema/expense.js';
 import { group } from '#lib/server/db/schema/group.js';
 import { user } from '#lib/server/db/schema/authentication.js';
 import { audioRelease } from '#lib/server/db/schema/audio.js';
@@ -44,6 +45,7 @@ const PARENT_TABLES = {
 	inventory_asset: inventoryAsset,
 	work_request: workRequest,
 	acquisition,
+	expense,
 	// Cover art only. A release's recordings are in the private bucket and are
 	// not `media` rows, so this pass reaps the cover of a deleted release and
 	// has nothing to say about the audio — which `audio_track` deletes outright,

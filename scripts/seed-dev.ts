@@ -66,6 +66,7 @@ import { seedBandReservations } from './seed/band-reservations';
 import { seedBandSites, seedBandPageConfigs, seedFreePressKits } from './seed/band-sites';
 import { seedRecurringSeries } from './seed/recurring';
 import { seedFinancialEntries } from './seed/financial-entries';
+import { seedExpenses } from './seed/expenses';
 import { seedPaymentRecords } from './seed/payments';
 import { seedTickets } from './seed/tickets';
 import { seedRsvps } from './seed/rsvps';
@@ -218,6 +219,7 @@ async function main() {
 	const series = await seedRecurringSeries(allUsers);
 	const payments = await seedPaymentRecords(allUsers, reservations);
 	const financialEntries = await seedFinancialEntries(allUsers, reservations);
+	const expenses = await seedExpenses(allUsers);
 	const tickets = await seedTickets(allUsers, events);
 	const rsvps = await seedRsvps(allUsers);
 	const notifications = await seedNotifications(allUsers);
@@ -426,6 +428,9 @@ async function main() {
 	console.log(`  ${payments.length} payment records`);
 	console.log(`  ${audit.entries} audit log entries (one purged account)`);
 	console.log(`  ${financialEntries.length} financial entries`);
+	console.log(
+		`  ${expenses.bills} monthly bills (fixed, varying, ended), ${expenses.expenses} expenses (paid by CMC, owed, reimbursed, gift, no charge, removed)`
+	);
 	console.log(`  ${tickets.length} tickets`);
 	console.log(`  ${recapPhotos} recap photos on past shows`);
 	console.log(`  ${rsvps.length} RSVPs`);

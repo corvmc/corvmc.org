@@ -55,10 +55,11 @@ const subsets = Array.from({ length: 2 ** positionOrder.length }, (_, mask) =>
 	positionOrder.filter((_, i) => mask & (1 << i))
 );
 
-function call(slot: string, type = 'image/jpeg') {
+function call(slot: string, type = 'image/jpeg', attachableType?: string) {
 	const form = new FormData();
 	form.set('file', new File([new Uint8Array([1, 2, 3])], 'thing.jpg', { type }));
 	form.set('slot', slot);
+	if (attachableType) form.set('attachableType', attachableType);
 	form.set('attachableId', 'acq-1');
 	return (POST as unknown as (e: unknown) => Promise<Response>)({
 		request: new Request('http://x/', { method: 'POST', body: form }),
@@ -94,6 +95,19 @@ describe('inventory media upload', () => {
 		expect(attach).toHaveBeenCalledWith(
 			expect.objectContaining({ attachableType: 'acquisition', slot: 'receipt' })
 		);
+	});
+
+	it("files an expense's receipt privately, for whoever records expenses", async () => {
+		heldPositions = ['treasurer'];
+		await call('receipt', 'application/pdf', 'expense');
+		expect(putPrivateObject).toHaveBeenCalledOnce();
+		expect(attach).toHaveBeenCalledWith(
+			expect.objectContaining({ attachableType: 'expense', slot: 'receipt' })
+		);
+
+		heldPositions = ['finance_reviewer'];
+		await expect(call('receipt', 'image/jpeg', 'expense')).rejects.toMatchObject({ status: 403 });
+		expect(putPrivateObject).toHaveBeenCalledOnce();
 	});
 
 	it('refuses a receipt from a caller without manageAcquisitions', async () => {

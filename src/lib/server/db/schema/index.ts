@@ -53,3 +53,4 @@ export * from './ballot';
 export * from './group-application';
 export * from './outbox';
 export * from './membership-gift';
+export * from './expense';

@@ -832,7 +832,7 @@ gap register.
 A column map only catches money that lands in a local column. Membership revenue has none — it
 exists in Stripe and in `payment_cache` — which is how #1172 survived. So the same file carries the
 other direction: every value in `financialCategories` is written by something, or declared in
-`manualOnlyCategories` (a grant cheque, rent — it arrives outside the app) or in
+`manualOnlyCategories` (a grant cheque — it arrives outside the app) or in
 `unwrittenCategories` with the issue that owes it a writer. Both lists are claims about the present,
 and the spec fails once a writer lands without the claim being withdrawn.
 

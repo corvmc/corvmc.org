@@ -160,8 +160,32 @@ export async function reverseEntriesForSubject(
 async function reverseAll(
 	rows: FinancialEntry[],
 	occurredAt: Date,
-	label = 'Refund'
+	label?: string
 ): Promise<number> {
+	const reversals = reversalsOf(rows, { occurredAt, label });
+	await recordEntries(reversals);
+	return reversals.length;
+}
+
+/**
+ * The entries that undo what a mistyped record posted, each on the date of the
+ * one it undoes. For a caller that commits them with the corrected entries;
+ * money that came back is `reverseEntriesForSubject`, dated when it did.
+ */
+export async function reversalsForSubject(
+	subjectType: FinancialSubject,
+	subjectId: string,
+	recordedByUserId: string
+): Promise<RecordEntryInput[]> {
+	const rows = await listForSubject(subjectType, subjectId);
+	return reversalsOf(rows, { label: 'Correction' }).map((r) => ({ ...r, recordedByUserId }));
+}
+
+/** Without `occurredAt`, each reversal keeps the date of the entry it undoes. */
+function reversalsOf(
+	rows: FinancialEntry[],
+	{ occurredAt, label = 'Refund' }: { occurredAt?: Date; label?: string }
+): RecordEntryInput[] {
 	const reversed = new Set<string>();
 	for (const r of rows) {
 		const of = readMetadata(r.metadata)?.reversalOf;
@@ -171,28 +195,21 @@ async function reverseAll(
 	const originals = rows.filter(
 		(r) => !readMetadata(r.metadata)?.reversalOf && !reversed.has(r.id)
 	);
-	if (originals.length === 0) return 0;
-
-	await recordEntries(
-		originals.map((r) => ({
-			amountCents: -r.amountCents,
-			kind: r.kind,
-			category: r.category,
-			// When the money came back, not when it went out.
-			occurredAt,
-			settlement: r.settlement,
-			stripePaymentRecordId: r.stripePaymentRecordId,
-			settlementGroup: r.settlementGroup,
-			subjectType: r.subjectType,
-			subjectId: r.subjectId,
-			projectId: r.projectId,
-			userId: r.userId,
-			description: `${label} — ${r.description}`,
-			metadata: { reversalOf: r.id }
-		}))
-	);
-
-	return originals.length;
+	return originals.map((r) => ({
+		amountCents: -r.amountCents,
+		kind: r.kind,
+		category: r.category,
+		occurredAt: occurredAt ?? r.occurredAt,
+		settlement: r.settlement,
+		stripePaymentRecordId: r.stripePaymentRecordId,
+		settlementGroup: r.settlementGroup,
+		subjectType: r.subjectType,
+		subjectId: r.subjectId,
+		projectId: r.projectId,
+		userId: r.userId,
+		description: `${label} — ${r.description}`,
+		metadata: { reversalOf: r.id }
+	}));
 }
 
 function readMetadata(raw: unknown): Record<string, unknown> | null {

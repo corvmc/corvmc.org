@@ -3,7 +3,7 @@ import { readFileSync, globSync } from 'node:fs';
 import { is, getTableColumns, getTableName } from 'drizzle-orm';
 import { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import * as schema from '#lib/server/db/schema.js';
-import { financialCategories } from '#lib/config.js';
+import { expenseCategories, financialCategories } from '#lib/config.js';
 import {
 	moneyColumns,
 	manualOnlyCategories,
@@ -104,7 +104,8 @@ describe('the map stays honest', () => {
 describe('every category is written or declared manual', () => {
 	/** Only files that write entries: `notification.ts` has an unrelated `category`. */
 	const writtenCategories = (): Set<string> => {
-		const written = new Set<string>();
+		// The expense form writes the category it was given, so no literal names it.
+		const written = new Set<string>(expenseCategories);
 		for (const file of globSync('src/**/*.ts')) {
 			if (file.endsWith('.spec.ts')) continue;
 			const source = readFileSync(file, 'utf8');
