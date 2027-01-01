@@ -92,7 +92,12 @@ describe('addresses', () => {
 	it.each([
 		[oldPayments, 'http://x/staff/payments?q=a', {}, '/staff/system/transactions/payments?q=a'],
 		[oldCredits, 'http://x/staff/credits', {}, '/staff/system/transactions/credits'],
-		[oldMoney, 'http://x/staff/money?q=a', { rest: '' }, '/staff/system/transactions?q=a'],
+		[
+			oldMoney,
+			'http://x/staff/money/payments?q=a',
+			{ rest: 'payments' },
+			'/staff/system/transactions/payments?q=a'
+		],
 		[
 			oldMoney,
 			'http://x/staff/money/settings',

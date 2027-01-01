@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "2fcea7bd-83de-4e1c-b240-e9474c632a94",
+  "id": "529b6add-a1c3-4f97-a439-421ca5acc45d",
   "prevIds": [
-    "b9bd1f98-62b9-482c-bef3-2a94f3a405aa"
+    "2fcea7bd-83de-4e1c-b240-e9474c632a94"
   ],
   "ddl": [
     {
@@ -628,6 +628,14 @@
     },
     {
       "name": "membership_gift_reminder",
+      "entityType": "tables"
+    },
+    {
+      "name": "bill",
+      "entityType": "tables"
+    },
+    {
+      "name": "expense",
       "entityType": "tables"
     },
     {
@@ -17091,6 +17099,226 @@
       "table": "membership_gift_reminder"
     },
     {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "id",
+      "entityType": "columns",
+      "table": "bill"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "paid_to",
+      "entityType": "columns",
+      "table": "bill"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "category",
+      "entityType": "columns",
+      "table": "bill"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "amount_cents",
+      "entityType": "columns",
+      "table": "bill"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "due_day",
+      "entityType": "columns",
+      "table": "bill"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "first_month",
+      "entityType": "columns",
+      "table": "bill"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "ended_at",
+      "entityType": "columns",
+      "table": "bill"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "(unixepoch())",
+      "generated": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "table": "bill"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "id",
+      "entityType": "columns",
+      "table": "expense"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "paid_to",
+      "entityType": "columns",
+      "table": "expense"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "category",
+      "entityType": "columns",
+      "table": "expense"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "amount_cents",
+      "entityType": "columns",
+      "table": "expense"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "paid_at",
+      "entityType": "columns",
+      "table": "expense"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "'cmc'",
+      "generated": null,
+      "name": "paid_by",
+      "entityType": "columns",
+      "table": "expense"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "paid_by_user_id",
+      "entityType": "columns",
+      "table": "expense"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "reimbursed_at",
+      "entityType": "columns",
+      "table": "expense"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "bill_id",
+      "entityType": "columns",
+      "table": "expense"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "bill_month",
+      "entityType": "columns",
+      "table": "expense"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "notes",
+      "entityType": "columns",
+      "table": "expense"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "removed_at",
+      "entityType": "columns",
+      "table": "expense"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "recorded_by_user_id",
+      "entityType": "columns",
+      "table": "expense"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "(unixepoch())",
+      "generated": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "table": "expense"
+    },
+    {
       "columns": [
         "user_id"
       ],
@@ -22252,6 +22480,51 @@
     },
     {
       "columns": [
+        "paid_by_user_id"
+      ],
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "nameExplicit": false,
+      "name": "fk_expense_paid_by_user_id_user_id_fk",
+      "entityType": "fks",
+      "table": "expense"
+    },
+    {
+      "columns": [
+        "bill_id"
+      ],
+      "tableTo": "bill",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "nameExplicit": false,
+      "name": "fk_expense_bill_id_bill_id_fk",
+      "entityType": "fks",
+      "table": "expense"
+    },
+    {
+      "columns": [
+        "recorded_by_user_id"
+      ],
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "nameExplicit": false,
+      "name": "fk_expense_recorded_by_user_id_user_id_fk",
+      "entityType": "fks",
+      "table": "expense"
+    },
+    {
+      "columns": [
         "role_id",
         "user_id"
       ],
@@ -23649,6 +23922,24 @@
       "nameExplicit": false,
       "name": "membership_gift_reminder_pk",
       "table": "membership_gift_reminder",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "bill_pk",
+      "table": "bill",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "expense_pk",
+      "table": "expense",
       "entityType": "pks"
     },
     {
@@ -28982,6 +29273,24 @@
       "name": "uq_membership_gift_reminder",
       "entityType": "indexes",
       "table": "membership_gift_reminder"
+    },
+    {
+      "columns": [
+        {
+          "value": "bill_id",
+          "isExpression": false
+        },
+        {
+          "value": "bill_month",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": "removed_at is null",
+      "origin": "manual",
+      "name": "uq_expense_bill_month",
+      "entityType": "indexes",
+      "table": "expense"
     },
     {
       "columns": [

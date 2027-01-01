@@ -55,6 +55,9 @@ export const tableOrder = [
 	'purchase_order',
 	// References `project` and `user`, so it clears after both.
 	'financial_entry',
+	'bill',
+	// References user and bill, so it follows both.
+	'expense',
 	// A root: no foreign key at all. `subject_id` is polymorphic, so it names
 	// reservations and signups without referencing either.
 	'reminder_sent',

@@ -3,6 +3,7 @@ import type {
 	AuditAction,
 	AuditSubjectType,
 	AuditEntry,
+	AuditFieldChange,
 	AuditProfileField,
 	EventEditField,
 	ProjectField,
@@ -12,10 +13,12 @@ import type {
 import {
 	assetStatusLabels,
 	contractorJobStatusLabels,
+	financialCategoryLabels,
 	formatVolunteerHours,
 	orderStatusLabels,
 	positionLabels,
-	projectStatusLabels
+	projectStatusLabels,
+	type FinancialCategory
 } from '#lib/config.js';
 import {
 	clubInstant,
@@ -34,6 +37,7 @@ type Area =
 	| 'Tasks'
 	| 'Projects'
 	| 'Equipment'
+	| 'Money'
 	| 'Programs and access'
 	| 'Records and settings';
 
@@ -44,6 +48,7 @@ const AREAS: Area[] = [
 	'Tasks',
 	'Projects',
 	'Equipment',
+	'Money',
 	'Programs and access',
 	'Records and settings'
 ];
@@ -154,7 +159,14 @@ const ACTIONS: Record<AuditAction, [Area, string]> = {
 	'band.member_removed': ['Programs and access', 'Band member removed'],
 	'gift.recorded': ['Records and settings', 'Gift recorded'],
 	'media.restored': ['Records and settings', 'File restored'],
-	'media.removed': ['Records and settings', 'File removed']
+	'media.removed': ['Records and settings', 'File removed'],
+	'expense.recorded': ['Money', 'Expense recorded'],
+	'expense.changed': ['Money', 'Expense changed'],
+	'expense.removed': ['Money', 'Expense removed'],
+	'expense.reimbursed': ['Money', 'Expense reimbursed'],
+	'bill.added': ['Money', 'Bill added'],
+	'bill.changed': ['Money', 'Bill changed'],
+	'bill.ended': ['Money', 'Bill ended']
 };
 
 /** What the log's action filter calls an action. */
@@ -194,7 +206,9 @@ const SUBJECT_LABELS: Record<Exclude<AuditSubjectType, 'production'>, string> = 
 	suggestion: 'Suggestion',
 	clearance: 'Clearance',
 	venue: 'Venue',
-	membership_gift: 'Membership gift'
+	membership_gift: 'Membership gift',
+	expense: 'Expense',
+	bill: 'Bill'
 };
 
 /** The record types the log can filter by, labelled. */
@@ -326,6 +340,40 @@ export function settingLabel(key: string): string {
 		return `${product[1].replace(/_/g, ' ')} product ${PRODUCT_FIELDS[product[2]]}`;
 	}
 	return key;
+}
+
+const MONEY_FIELDS: Record<string, string> = {
+	paidTo: 'payee',
+	category: 'category',
+	amountCents: 'amount',
+	paidAt: 'date',
+	paidBy: 'paid by',
+	paidByUserId: 'payer',
+	notes: 'notes',
+	dueDay: 'due day'
+};
+
+const PAYERS: Record<string, string> = {
+	cmc: 'CMC',
+	owed: 'a person to reimburse',
+	gift: 'a person, as a gift'
+};
+
+const payerNote = (paidBy: string) => (paidBy === 'cmc' ? '' : `, paid by ${PAYERS[paidBy]}`);
+
+/** One changed field of an expense or a bill. The payer is an id and the notes free text, so neither shows its value. */
+function moneyChange({ key, from, to }: AuditFieldChange): string {
+	const label = MONEY_FIELDS[key] ?? key;
+	if (key === 'paidByUserId' || key === 'notes') return label;
+	const word = (v: AuditFieldChange['from']) => {
+		if (key === 'amountCents') return v === null ? 'varies' : formatCents(Number(v));
+		if (key === 'paidAt') return day(String(v));
+		if (key === 'paidBy') return PAYERS[String(v)] ?? String(v);
+		if (key === 'category')
+			return financialCategoryLabels[v as FinancialCategory]?.toLowerCase() ?? String(v);
+		return String(v);
+	};
+	return `${label} from ${word(from)} to ${word(to)}`;
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -681,6 +729,19 @@ export function summarizeAuditEntry(entry: AuditEntry): string {
 			return `Refunded a ${formatCents(entry.details.amountCents)} purchase of “${entry.details.releaseTitle}”`;
 		case 'membership_gift.refunded':
 			return `Refunded a ${formatCents(entry.details.amountCents)} membership gift from ${entry.details.gifterName}`;
+		case 'expense.recorded':
+			return `Recorded ${formatCents(entry.details.amountCents)} to ${entry.details.paidTo}${payerNote(entry.details.paidBy)}`;
+		case 'expense.removed':
+			return `Removed ${formatCents(entry.details.amountCents)} to ${entry.details.paidTo}${payerNote(entry.details.paidBy)}`;
+		case 'expense.reimbursed':
+			return `Recorded the ${formatCents(entry.details.amountCents)} for ${entry.details.paidTo} as reimbursed`;
+		case 'expense.changed':
+		case 'bill.changed':
+			return `Changed ${entry.details.paidTo}: ${entry.details.changes.map(moneyChange).join('; ')}`;
+		case 'bill.added':
+			return `Added a monthly bill from ${entry.details.paidTo}${entry.details.amountCents === null ? '' : `, ${formatCents(entry.details.amountCents)}`}`;
+		case 'bill.ended':
+			return `Ended the monthly bill from ${entry.details.paidTo}`;
 		case 'production.expense_removed':
 			return `Removed the ${formatCents(entry.details.amountCents)} expense “${entry.details.label}”`;
 		case 'classified.visibility_changed':

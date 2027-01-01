@@ -2,7 +2,13 @@ import { resolve } from '$app/paths';
 import type { StaffNavSection } from './types';
 
 export type GovernanceNavKey =
-	'projects' | 'volunteer-schedule' | 'committees' | 'incidents' | 'suggestions' | 'ballots';
+	| 'projects'
+	| 'volunteer-schedule'
+	| 'committees'
+	| 'money'
+	| 'incidents'
+	| 'suggestions'
+	| 'ballots';
 
 /** How CMC runs itself (#3112). */
 export const governance: StaffNavSection = {
@@ -36,6 +42,14 @@ export const governance: StaffNavSection = {
 			alsoFor: ['committee.reviewApplications'],
 			label: 'Committees',
 			href: resolve('staff/committees')
+		},
+		// What CMC pays for (#3560). Member payments stay in Transactions, the log
+		// a payment problem is traced in.
+		{
+			key: 'money',
+			capability: 'finance.read',
+			label: 'Money',
+			href: resolve('staff/money')
 		},
 		// Building and safety reports, not member posts (#3112).
 		{

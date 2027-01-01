@@ -29,7 +29,7 @@ describe('the grantable-capability allowlist', () => {
 	// Resources whose every action is admin work or moves money, plus the one
 	// money-moving action elsewhere. A role or a committee must never carry one.
 	const neverGrantable: readonly string[] = ['user', 'audit', 'credit', 'settings', 'lock'];
-	const neverGrantableActions: readonly string[] = ['finance.refund'];
+	const neverGrantableActions: readonly string[] = ['finance.refund', 'finance.record'];
 
 	it('names only real capabilities', () => {
 		for (const cap of Object.keys(grantableCapabilities)) {
@@ -345,6 +345,11 @@ describe('job positions (#2838)', () => {
 	it('gives teacher review to the teacher reviewer', () => {
 		expect(grantsCapability(positions.teacher_reviewer, 'instructor.review')).toBe(true);
 		expect(grantsCapability(positions.teacher_reviewer, 'user.list')).toBe(false);
+	});
+
+	it('lets a finance reviewer read the money records and change none', () => {
+		expect(positions.finance_reviewer).toEqual({ finance: ['read'] });
+		expect(positionsGranting('finance.record').sort()).toEqual(['admin', 'staff', 'treasurer']);
 	});
 
 	it('gives the audit log to the auditor', () => {

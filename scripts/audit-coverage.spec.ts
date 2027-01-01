@@ -37,6 +37,7 @@ const CLASSES: AuditClass[] = [
 			[
 				'finance.refund',
 				'finance.collect',
+				'finance.record',
 				'reservation.comp',
 				'credit.adjust',
 				'credit.comp'

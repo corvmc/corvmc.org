@@ -111,7 +111,14 @@ export const auditActions = [
 	'band.member_removed',
 	'gift.recorded',
 	'media.restored',
-	'media.removed'
+	'media.removed',
+	'expense.recorded',
+	'expense.changed',
+	'expense.removed',
+	'expense.reimbursed',
+	'bill.added',
+	'bill.changed',
+	'bill.ended'
 ] as const;
 export type AuditAction = (typeof auditActions)[number];
 
@@ -135,7 +142,9 @@ export const auditSubjectTypes = [
 	'suggestion',
 	'clearance',
 	'venue',
-	'membership_gift'
+	'membership_gift',
+	'expense',
+	'bill'
 ] as const;
 export type AuditSubjectType = (typeof auditSubjectTypes)[number];
 
@@ -148,6 +157,8 @@ export type AuditFieldChange = {
 
 /** Profile field names only — never values, which would copy phone numbers into a second table. */
 export type AuditProfileField = 'name' | 'pronouns' | 'phone' | 'dateOfBirth';
+
+type ExpenseSummary = { paidTo: string; category: string; amountCents: number; paidBy: string };
 
 export interface AuditDetailsByAction {
 	/** The subject is the member who booked. Date and times are pre-formatted in the space's zone. */
@@ -452,6 +463,16 @@ export interface AuditDetailsByAction {
 		kind?: 'membership' | 'hours';
 		hours?: number | null;
 	};
+	/** The subject is the expense. `paidBy` is who paid: CMC, a person to reimburse, or a person's gift. */
+	'expense.recorded': ExpenseSummary;
+	/** `changes` holds no note text: a changed note has both ends null. */
+	'expense.changed': { paidTo: string; changes: AuditFieldChange[] };
+	'expense.removed': ExpenseSummary;
+	'expense.reimbursed': { paidTo: string; amountCents: number };
+	/** The subject is the bill. A null amount changes each month. */
+	'bill.added': { paidTo: string; amountCents: number | null };
+	'bill.changed': { paidTo: string; changes: AuditFieldChange[] };
+	'bill.ended': { paidTo: string };
 	/** A cost-sheet line, as it was. A settled one is reversed in the ledger. */
 	'production.expense_removed': {
 		eventId: string | null;

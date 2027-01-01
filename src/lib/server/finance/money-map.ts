@@ -196,6 +196,13 @@ export const moneyColumns = {
 		writer: 'src/lib/server/finance/door-donation.ts'
 	},
 
+	// --------------------------------------------------------------- expenses
+	'expense.amount_cents': {
+		movement: 'expense',
+		writer: 'src/lib/server/finance/expense-service.ts'
+	},
+	'bill.amount_cents': { notAccounting: 'what a month is expected to cost, before it is paid' },
+
 	// ------------------------------------------------------- membership gifts
 	'membership_gift.amount_cents': {
 		unaccounted: 'booked as membership revenue when paid, once the gift service exists',
@@ -208,17 +215,15 @@ export const moneyColumns = {
 } satisfies Record<string, MoneyColumn>;
 
 /**
- * Categories with no writer on purpose — a grant cheque, rent: it arrives
+ * Categories with no writer on purpose — a grant cheque: it arrives
  * outside the app. Declared rather than quietly absent, because
  * `annual-report-service.ts` reads only `totalsByKindAndCategory`, so a
  * category nothing writes is a silent zero on the report.
  */
 export const manualOnlyCategories = {
 	grant: 'A grant arrives as a cheque or a transfer, outside any app flow',
-	facility: 'Rent and utilities are paid from the bank, not from here',
 	payout_rounding: 'Reserved for the cash round-up a settlement has not needed yet',
-	refund_absorbed: 'A refund the collective ate, entered by hand when it happens',
-	other: 'The escape hatch a manual entry uses'
+	refund_absorbed: 'A refund the collective ate, entered by hand when it happens'
 } as const;
 
 /**

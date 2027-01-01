@@ -485,6 +485,9 @@ export const financialCategories = [
 	'grant',
 	'equipment',
 	'facility',
+	'utilities',
+	'insurance',
+	'software',
 	'production',
 	'contractor',
 	'refund_absorbed',
@@ -510,12 +513,46 @@ export const financialCategoryLabels: Record<FinancialCategory, string> = {
 	donation: 'Donations',
 	grant: 'Grants',
 	equipment: 'Equipment',
-	facility: 'Facility',
+	facility: 'Rent and facility',
+	utilities: 'Utilities',
+	insurance: 'Insurance',
+	software: 'Software and services',
 	production: 'Show costs',
 	contractor: 'Contracted work',
 	refund_absorbed: 'Refunds',
 	other: 'Other'
 };
+
+/**
+ * What the expense form may file under. Equipment is entered at intake, show
+ * costs on the show and contracted work on its work order, so each of those is
+ * counted once.
+ */
+export const expenseCategories = [
+	'facility',
+	'utilities',
+	'insurance',
+	'software',
+	'other'
+] as const satisfies readonly FinancialCategory[];
+export type ExpenseCategory = (typeof expenseCategories)[number];
+
+/** What the expense list can be narrowed to: the form's own, and what other screens record. */
+export const spendingCategories = [
+	...expenseCategories.filter((c) => c !== 'other'),
+	'equipment',
+	'production',
+	'act_guarantee',
+	'contractor',
+	'other'
+] as const satisfies readonly FinancialCategory[];
+
+/**
+ * Who paid. `owed` is a person waiting to be repaid. `gift` is a person who
+ * will not be, and it books a donation beside the cost.
+ */
+export const expensePayers = ['cmc', 'owed', 'gift'] as const;
+export type ExpensePayer = (typeof expensePayers)[number];
 
 /**
  * What a show's expense was for.
@@ -582,6 +619,7 @@ export const financialSubjects = [
 	'band_premium',
 	'market_vendor',
 	'donation',
+	'expense',
 	// The giver of an in-kind gift (#2727); `metadata.giftId` tells gifts apart.
 	'organization',
 	'contact',
@@ -2473,7 +2511,8 @@ export const capabilities = {
 	// `collect` is taking a card at the door (#612). It is not `refund`: taking
 	// money and giving it back are different authorities, and the door is the
 	// least supervised place in the building.
-	finance: ['read', 'refund', 'collect'],
+	// `record` is entering expenses and bills. A reviewer holds `read` without it.
+	finance: ['read', 'record', 'refund', 'collect'],
 	settings: ['read', 'update'],
 	directory: ['readContact', 'shareContactSheet'],
 	band: ['read', 'manage', 'manageMembers', 'setTier'],
@@ -2597,6 +2636,7 @@ export const positionLabels = {
 	volunteer_coordinator: 'Volunteer coordinator',
 	site_moderator: 'Site moderator',
 	treasurer: 'Treasurer',
+	finance_reviewer: 'Finance reviewer',
 	outreach_coordinator: 'Outreach coordinator',
 	content_editor: 'Content editor',
 	teacher_reviewer: 'Teacher reviewer',
@@ -2620,7 +2660,9 @@ export const positionDescriptions: Record<Position, string> = {
 	volunteer_coordinator:
 		'Runs volunteer shifts, roles and hours, and reviews committee applications.',
 	site_moderator: 'Reviews flags, suggestions, listings and releases, and answers the inbox.',
-	treasurer: 'Handles refunds, contractor invoices, equipment purchases and comped reservations.',
+	treasurer:
+		'Records expenses, and handles refunds, contractor invoices, equipment purchases and comped reservations.',
+	finance_reviewer: 'Reads the money records and reports, and changes nothing.',
 	outreach_coordinator: 'Sends the newsletter and show announcements.',
 	content_editor: 'Edits the local resources directory and the help articles.',
 	teacher_reviewer: 'Reviews teacher applications.',
@@ -2773,7 +2815,7 @@ export const positions: Record<Position, Grants> = {
 		media: ['manage']
 	},
 	treasurer: {
-		finance: ['read', 'refund'],
+		finance: ['read', 'record', 'refund'],
 		// Read, not adjust: see `adminOnlyCapabilities`.
 		credit: ['read'],
 		contractor: ['read', 'recordInvoice'],
@@ -2793,6 +2835,9 @@ export const positions: Record<Position, Grants> = {
 		// one load-bearing query.
 		event: ['read'],
 		user: ['list', 'read']
+	},
+	finance_reviewer: {
+		finance: ['read']
 	},
 	// The newsletter and show announcements. The campaign editor's show picker is
 	// `searchEventsForCampaign`, so no `event.read` comes with it.
@@ -3060,6 +3105,8 @@ export const attachableTypes = [
 	'work_request',
 	/** How stock arrived: the receipt or the donation paperwork behind it. */
 	'acquisition',
+	/** What was paid, and the receipt for it. */
+	'expense',
 	/**
 	 * A band's record. Its cover art only — the recordings themselves are in the
 	 * private bucket and deliberately outside this table, since everything here

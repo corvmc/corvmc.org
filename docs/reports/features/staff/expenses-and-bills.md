@@ -1,0 +1,5 @@
+# Expenses and monthly bills
+
+Status: ✅ /staff/money/expenses
+
+Money, in Governance: what CMC pays for (#3560). **Record expense** asks for the amount, date, who was paid, category and who paid: CMC, a person to reimburse, or a person giving it, which books a donation beside the cost. It lands on the expense's page, which holds receipts in the private bucket, Edit, Remove and **Mark reimbursed**. The list is read from `financial_entry`, so purchases from intake, show costs and contractor invoices appear beside them, and its total matches the annual report's spending less card fees and refunds. `/staff/money/bills` holds costs that come back every month; each month shows under **Unrecorded bills** from two weeks before it is due until somebody records it, and nothing posts before then. Reading is `finance.read` and recording is `finance.record`, so the finance reviewer position reads everything and changes nothing. Every change writes an audit row. See `docs/architecture/domain-model.md#4-the-append-only-ledger-one-per-vertical-plus-money`

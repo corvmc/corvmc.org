@@ -12,6 +12,9 @@ const rename = readFileSync(
 	'utf8'
 );
 
+/** Seats for jobs added since, each from its own `*_seat` migration. */
+const later = globSync('migrations/*_seat/migration.sql').map((f) => readFileSync(f, 'utf8'));
+
 type Sqlite = ReturnType<typeof migratedSqlite>['sqlite'];
 
 const names = (sqlite: Sqlite) =>
@@ -37,6 +40,7 @@ describe('position names migration', () => {
 			`update group_position set name = 'Moderator' where id = 'operations-site_moderator'`
 		);
 		sqlite.exec(rename);
+		for (const s of later) sqlite.exec(s);
 		const once = names(sqlite);
 		sqlite.exec(rename);
 

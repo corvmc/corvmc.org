@@ -8,7 +8,7 @@ import { can } from '#lib/server/authorization.js';
 import type { MediaSlot } from '#lib/server/db/schema/media.js';
 
 /**
- * Uploading a file for an inventory item, unit, or acquisition.
+ * Uploading a file for an inventory item, unit or acquisition, or an expense's receipt.
  *
  * An API route rather than a remote function because a remote `form()` carries
  * fields, not a multipart body — the same reason `/api/bands/[id]/media` exists.
@@ -36,7 +36,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	// The slot decides both who may write and what may be written. A manual is
 	// documentation (`inventory.manageItems`); damage evidence is something any
 	// member can add, because the person who finds a broken amp is rarely a staffer.
-	let attachableType: 'inventory_item' | 'inventory_asset' | 'acquisition';
+	let attachableType: 'inventory_item' | 'inventory_asset' | 'acquisition' | 'expense';
 	let allowed: string[];
 
 	if (slot === 'manual') {
@@ -46,6 +46,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	} else if (slot === 'damage') {
 		attachableType = 'inventory_asset';
 		allowed = IMAGE_TYPES;
+	} else if (slot === 'receipt' && form.get('attachableType') === 'expense') {
+		if (!(await can('finance.record'))) error(403, 'Not permitted');
+		attachableType = 'expense';
+		allowed = MANUAL_TYPES;
 	} else if (slot === 'receipt') {
 		// What was paid, against the row that records it. `manageAcquisitions`
 		// because an acquisition is an accounting record, not something a member touches —
