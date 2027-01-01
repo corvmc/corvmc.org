@@ -150,6 +150,7 @@
 				<th class="whitespace-nowrap">{m.staff_date_label()}</th>
 				<th class="cell-num">{m.staff_amount_label()}</th>
 				<th class="col-support">{m.staff_money_paid_by_label()}</th>
+				<th class="w-px"><span class="sr-only">{m.staff_actions_label()}</span></th>
 			{/snippet}
 			{#each data.rows as row (`${row.subjectType}:${row.subjectId}:${row.category}`)}
 				{@const href = hrefFor(row)}
@@ -167,32 +168,34 @@
 									? m.staff_money_owed_to_label({ name: row.payerName })
 									: m.staff_money_owed_label()}
 							</Badge>
-							{#if data.canRecord && row.subjectType === 'production_expense'}
-								{@const repay = reimburseShowCost.for(row.subjectId)}
-								<Action
-									action={repay}
-									label={m.actions_mark_reimbursed_label()}
-									modalTitle={m.actions_mark_reimbursed_modal_title()}
-									confirm={m.staff_money_reimburse_body({
-										name: row.payerName ?? m.staff_money_payer_unknown_text(),
-										amount: formatCents(row.amountCents)
-									})}
-									successToast={m.actions_mark_reimbursed_success_toast()}
-									variant="ghost"
-									size="xs"
-									onsuccess={() => refreshAll()}
-								>
-									{#snippet form()}
-										<input {...repay.fields.id.as('hidden', row.subjectId)} />
-									{/snippet}
-								</Action>
-							{/if}
 						{:else if row.gift}
 							<Badge variant="info" size="sm">
 								{row.payerName
 									? m.staff_money_gift_from_label({ name: row.payerName })
 									: m.staff_money_gift_label()}
 							</Badge>
+						{/if}
+					</td>
+					<td class="w-px">
+						{#if data.canRecord && row.owed && row.subjectType === 'production_expense'}
+							{@const repay = reimburseShowCost.for(row.subjectId)}
+							<Action
+								action={repay}
+								label={m.actions_mark_reimbursed_label()}
+								modalTitle={m.actions_mark_reimbursed_modal_title()}
+								confirm={m.staff_money_reimburse_body({
+									name: row.payerName ?? m.staff_money_payer_unknown_text(),
+									amount: formatCents(row.amountCents)
+								})}
+								successToast={m.actions_mark_reimbursed_success_toast()}
+								variant="ghost"
+								size="xs"
+								onsuccess={() => refreshAll()}
+							>
+								{#snippet form()}
+									<input {...repay.fields.id.as('hidden', row.subjectId)} />
+								{/snippet}
+							</Action>
 						{/if}
 					</td>
 				</tr>

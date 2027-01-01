@@ -7,7 +7,6 @@
 	import { receiveStock } from '#lib/remote/inventory.remote.js';
 	import LocationField from '#lib/components/inventory/LocationField.svelte';
 	import { Field, MoneyField } from '../ui/Form';
-	import MemberPicker from '../ui/MemberPicker.svelte';
 	import { acquisitionKinds, acquisitionKindLabels, clubToday } from '#lib/config.js';
 
 	const { fields } = receiveStock;
