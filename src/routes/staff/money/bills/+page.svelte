@@ -23,6 +23,7 @@
 	{#if data.canRecord}
 		<Action
 			action={addBill}
+			data-testid="add-bill"
 			label={m.staff_money_add_bill_label()}
 			modalTitle={m.staff_money_add_bill_title()}
 			submitLabel={m.staff_money_add_bill_label()}
@@ -72,7 +73,7 @@
 					</td>
 					<td class="cell-num">{b.dueDay}</td>
 					<td class="cell-num">
-						{b.amountCents === null ? m.staff_money_varies_label() : formatCents(b.amountCents)}
+						{b.amountCents === null ? m.staff_money_varies_text() : formatCents(b.amountCents)}
 					</td>
 					<td class="w-px">
 						{#if data.canRecord && !b.endedAt}

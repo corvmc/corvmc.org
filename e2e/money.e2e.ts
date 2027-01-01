@@ -20,7 +20,7 @@ test('a treasurer records a bill and an expense, and corrects one', async ({ pag
 	await signInAs(page, { email: SEED_STAFF_EMAIL, password: SEED_STAFF_PASSWORD });
 
 	await page.goto('/staff/money/bills');
-	await page.getByRole('main').getByRole('button', { name: /bill/i }).first().click();
+	await page.getByTestId('add-bill').click();
 	await field(page, 'paidTo').fill(landlord);
 	await amount(page).fill('900');
 	await field(page, 'firstDueOn').fill(today);
@@ -38,23 +38,21 @@ test('a treasurer records a bill and an expense, and corrects one', async ({ pag
 	await expect(page.getByRole('link', { name: landlord })).toBeVisible();
 
 	// A new expense opens its own page, where the amount is corrected.
-	await page
-		.locator('header button, [data-status]')
-		.filter({ hasText: /expense/i })
-		.first()
-		.click();
+	await page.getByTestId('record-expense').click();
 	await field(page, 'paidTo').fill(shop);
 	await amount(page).fill('12.50');
 	await submit(page);
 	await expect(page).toHaveURL(/\/staff\/money\/expenses\/[0-9a-f-]{36}$/);
 	await expect(page.getByRole('heading', { level: 1 })).toContainText(shop);
 
-	await page.getByRole('button', { name: 'Edit' }).click();
+	await page.getByTestId('edit-expense').click();
 	await expect(amount(page)).toHaveValue('12.50');
 	await amount(page).fill('15.25');
 	await submit(page);
-	await expect(page.getByRole('main')).toContainText('$15.25');
+	await expect(dialog(page)).toHaveCount(0);
 
 	await page.goto('/staff/money/expenses');
-	await expect(page.getByRole('row').filter({ hasText: shop })).toContainText('$15.25');
+	await page.getByRole('link', { name: shop }).click();
+	await page.getByTestId('edit-expense').click();
+	await expect(amount(page)).toHaveValue('15.25');
 });

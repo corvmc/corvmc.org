@@ -69,7 +69,7 @@ export const getExpensesPage = query(
 	}),
 	async (f) => {
 		await requireCapability('finance.read');
-		const [spending, bills, canRecord] = await Promise.all([
+		const [spending, bills, canRecord, inventory, tasks, events] = await Promise.all([
 			listSpending(
 				{
 					category: f.category,
@@ -80,7 +80,10 @@ export const getExpensesPage = query(
 				{ page: f.page ?? 1 }
 			),
 			listBills(),
-			can('finance.record')
+			can('finance.record'),
+			can('inventory.read'),
+			can('project.read'),
+			can('event.read')
 		]);
 		const due = bills
 			.flatMap((b) =>
@@ -93,7 +96,8 @@ export const getExpensesPage = query(
 				}))
 			)
 			.sort((a, b) => a.dueOn.localeCompare(b.dueOn));
-		return { ...spending, due, canRecord };
+		// A line entered on another screen links there only for a viewer it opens to.
+		return { ...spending, due, canRecord, opens: { inventory, tasks, events } };
 	}
 );
 

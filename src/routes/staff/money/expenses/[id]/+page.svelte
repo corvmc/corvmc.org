@@ -54,7 +54,7 @@
 	}
 </script>
 
-<PageHeader width="3xl" title={data.paidTo} subtitle={m.staff_money_expense_label()}>
+<PageHeader width="3xl" title={data.paidTo} subtitle={m.staff_money_expense_body()}>
 	{#if data.canRecord}
 		{#if owed}
 			<Action
@@ -75,6 +75,7 @@
 		{/if}
 		<Action
 			action={updateExpense}
+			data-testid="edit-expense"
 			label={m.staff_edit_label()}
 			modalTitle={m.staff_money_edit_expense_title()}
 			submitLabel={m.staff_save_label()}
@@ -122,7 +123,7 @@
 				<Fact label={m.staff_category_label()}>{financialCategoryLabels[data.category]}</Fact>
 				<Fact label={m.staff_money_paid_by_label()}>
 					{#if data.paidBy === 'cmc'}
-						{m.staff_money_paid_by_cmc_label()}
+						{m.staff_money_paid_by_cmc_text()}
 					{:else if data.paidBy === 'gift'}
 						{payer}
 						<Badge variant="info" size="sm">{m.staff_money_gift_label()}</Badge>

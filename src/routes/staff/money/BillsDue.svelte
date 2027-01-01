@@ -44,7 +44,7 @@
 				</td>
 				<td class="whitespace-nowrap">{formatDateShortYear(clubInstant(d.dueOn, '12:00'))}</td>
 				<td class="cell-num">
-					{d.amountCents === null ? m.staff_money_varies_label() : formatCents(d.amountCents)}
+					{d.amountCents === null ? m.staff_money_varies_text() : formatCents(d.amountCents)}
 				</td>
 				<td class="w-px">
 					{#if canRecord}

@@ -13,8 +13,7 @@
 	import Select from '#lib/components/ui/Form/Select.svelte';
 	import Table from '#lib/components/ui/Table.svelte';
 	import { rowLink } from '#lib/actions/row-link.js';
-	import { financialCategoryLabels, hasCapability, spendingCategories } from '#lib/config.js';
-	import { getStaffLayout } from '#lib/remote/layout.remote.js';
+	import { financialCategoryLabels, spendingCategories } from '#lib/config.js';
 	import { getExpensesPage, recordExpense } from '#lib/remote/money.remote.js';
 	import { formatCents, formatDateShortYear } from '#lib/utils/format.js';
 	import { withQuery } from '#lib/utils/with-query.js';
@@ -49,7 +48,6 @@
 		void goto(withQuery(resolve('staff/money/expenses'), search), { replace: true, reset: false });
 	}
 
-	const caps = $derived((await getStaffLayout()).capabilities);
 	const data = $derived(
 		await getExpensesPage({
 			category,
@@ -64,12 +62,10 @@
 	/** Where a line was entered, when the viewer may open it. */
 	function hrefFor(row: Row) {
 		if (row.subjectType === 'expense') return resolve(`staff/money/expenses/${row.subjectId}`);
-		if (row.acquisitionId && hasCapability(caps, 'inventory.read'))
+		if (row.acquisitionId && data.opens.inventory)
 			return resolve(`staff/inventory/acquisitions/${row.acquisitionId}`);
-		if (row.workOrderId && hasCapability(caps, 'volunteer.read'))
-			return resolve(`staff/tasks/${row.workOrderId}`);
-		if (row.eventId && hasCapability(caps, 'event.read'))
-			return resolve(`staff/events/${row.eventId}`);
+		if (row.workOrderId && data.opens.tasks) return resolve(`staff/tasks/${row.workOrderId}`);
+		if (row.eventId && data.opens.events) return resolve(`staff/events/${row.eventId}`);
 		return null;
 	}
 </script>
@@ -79,6 +75,7 @@
 	{#if data.canRecord}
 		<Action
 			action={recordExpense}
+			data-testid="record-expense"
 			label={m.staff_money_record_expense_label()}
 			modalTitle={m.staff_money_record_expense_title()}
 			submitLabel={m.staff_money_record_expense_label()}
