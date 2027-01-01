@@ -5,7 +5,8 @@ import { SEED_STAFF_EMAIL, SEED_STAFF_PASSWORD } from './fixtures/seed-staff-use
 /** Money (#3560): a bill's first month and a one-off expense, entered and then corrected. */
 
 const dialog = (page: Page) => page.getByRole('dialog');
-const field = (page: Page, name: string) => dialog(page).locator(`[name$="${name}"]`);
+const field = (page: Page, name: string) =>
+	dialog(page).locator(`:is([name="${name}"], [name^="${name}/"])`);
 const submit = (page: Page) => dialog(page).locator('button[type="submit"]').click();
 /** The dollars box shares its field with the hidden input that carries the cents. */
 const amount = (page: Page) => dialog(page).locator('input[step="0.01"]');
