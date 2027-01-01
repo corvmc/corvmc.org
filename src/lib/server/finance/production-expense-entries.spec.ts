@@ -73,7 +73,7 @@ describe('posting a settled show', () => {
 	it('posts a line once, so a later transition adds only what is new', async () => {
 		// `closed` runs this again after `settled`, which is how a line added in
 		// between is picked up rather than skipped.
-		posted = { 'exp-1': [{ id: 'entry-1', amountCents: -15000 }] };
+		posted = { 'exp-1': [{ id: 'entry-1', kind: 'spent', amountCents: -15000 }] };
 		lines = [line(), line({ id: 'exp-2', label: 'Door staff', amountCents: 8000 })];
 
 		await postProductionExpenses('prod-1', 'evt-1');
@@ -86,8 +86,8 @@ describe('posting a settled show', () => {
 		// A show walked back below `settled` and settled again.
 		posted = {
 			'exp-1': [
-				{ id: 'entry-1', amountCents: -15000 },
-				{ id: 'entry-2', amountCents: 15000 }
+				{ id: 'entry-1', kind: 'spent', amountCents: -15000 },
+				{ id: 'entry-2', kind: 'spent', amountCents: 15000 }
 			]
 		};
 		lines = [line()];
@@ -95,6 +95,20 @@ describe('posting a settled show', () => {
 		await postProductionExpenses('prod-1', 'evt-1');
 
 		expect(written()).toHaveLength(1);
+	});
+
+	it('books a gift as a donation and a cost, once', async () => {
+		lines = [line({ paidBy: 'gift', paidByUserId: 'u-pat' })];
+		await postProductionExpenses('prod-1', 'evt-1');
+		expect(written()).toMatchObject([
+			{ kind: 'spent', amountCents: -15_000, settlement: 'none' },
+			{ kind: 'earned', category: 'donation', amountCents: 15_000, userId: 'u-pat' }
+		]);
+
+		posted = { 'exp-1': written() };
+		recordEntries.mockClear();
+		await postProductionExpenses('prod-1', 'evt-1');
+		expect(written()).toEqual([]);
 	});
 
 	it('writes nothing for a show with no costs', async () => {

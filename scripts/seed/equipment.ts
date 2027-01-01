@@ -270,6 +270,17 @@ export async function seedEquipment(users: SeedUser[]) {
 		paidByUserId: users[1].id,
 		recordedByUserId: staffId
 	};
+	/** Paid for by a member who does not want it back (#3560). */
+	const giftPaid = {
+		id: randomUUID(),
+		kind: 'purchase' as const,
+		occurredAt: new Date(now.getTime() - 20 * day),
+		sourceName: 'Cable and Connector Co',
+		totalCents: 2_600,
+		paidByUserId: users[2].id,
+		paidAsGift: true,
+		recordedByUserId: staffId
+	};
 	/** The same, already settled — so the cleared state renders too. */
 	const frontedSettled = {
 		id: randomUUID(),
@@ -319,6 +330,7 @@ export async function seedEquipment(users: SeedUser[]) {
 		unackedGift,
 		fronted,
 		frontedSettled,
+		giftPaid,
 		openingBalance
 	];
 
@@ -453,6 +465,7 @@ export async function seedEquipment(users: SeedUser[]) {
 	received(fronted, "D'Addario EXL110 Strings", 4, 700, {
 		locationId: locByName['Supply shelf']
 	});
+	received(giftPaid, '9V Batteries', 1, 2_600, { locationId: locByName['Supply shelf'] });
 	received(frontedSettled, '9V Batteries', 2, 1_400, { locationId: locByName['Supply shelf'] });
 	/**
 	 * What the stocktake actually looks like: several kinds of thing on one

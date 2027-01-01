@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { goto, refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
@@ -14,7 +14,7 @@
 	import Table from '#lib/components/ui/Table.svelte';
 	import { rowLink } from '#lib/actions/row-link.js';
 	import { financialCategoryLabels, spendingCategories } from '#lib/config.js';
-	import { getExpensesPage, recordExpense } from '#lib/remote/money.remote.js';
+	import { getExpensesPage, recordExpense, reimburseShowCost } from '#lib/remote/money.remote.js';
 	import { formatCents, formatDateShortYear } from '#lib/utils/format.js';
 	import { withQuery } from '#lib/utils/with-query.js';
 	import StaffViews from '../../StaffViews.svelte';
@@ -167,6 +167,26 @@
 									? m.staff_money_owed_to_label({ name: row.payerName })
 									: m.staff_money_owed_label()}
 							</Badge>
+							{#if data.canRecord && row.subjectType === 'production_expense'}
+								{@const repay = reimburseShowCost.for(row.subjectId)}
+								<Action
+									action={repay}
+									label={m.actions_mark_reimbursed_label()}
+									modalTitle={m.actions_mark_reimbursed_modal_title()}
+									confirm={m.staff_money_reimburse_body({
+										name: row.payerName ?? m.staff_money_payer_unknown_text(),
+										amount: formatCents(row.amountCents)
+									})}
+									successToast={m.actions_mark_reimbursed_success_toast()}
+									variant="ghost"
+									size="xs"
+									onsuccess={() => refreshAll()}
+								>
+									{#snippet form()}
+										<input {...repay.fields.id.as('hidden', row.subjectId)} />
+									{/snippet}
+								</Action>
+							{/if}
 						{:else if row.gift}
 							<Badge variant="info" size="sm">
 								{row.payerName

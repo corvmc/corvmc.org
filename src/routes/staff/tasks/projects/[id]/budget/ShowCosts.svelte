@@ -9,7 +9,12 @@
 	import { IconTrash } from '@tabler/icons-svelte';
 	import { formatCents } from '#lib/utils/format.js';
 	import { productionExpenseCategoryLabels, productionExpenseCategories } from '#lib/config.js';
-	import { addProductionExpense, removeProductionExpense } from '#lib/remote/productions.remote.js';
+	import PayerFields from '#lib/components/money/PayerFields.svelte';
+	import {
+		addProductionExpense,
+		removeProductionExpense,
+		searchShowCostPayers
+	} from '#lib/remote/productions.remote.js';
 	import type { getProjectDetail } from '#lib/remote/projects.remote.js';
 
 	type Costs = NonNullable<Awaited<ReturnType<typeof getProjectDetail>>['costs']>;
@@ -60,6 +65,10 @@
 						label={m.staff_events_id_production_settlement_panel_paid_label()}
 						description={m.staff_events_id_production_settlement_panel_who_was_handed_m_body()}
 					/>
+					<PayerFields
+						fields={add.fields}
+						search={(q) => searchShowCostPayers({ productionId: costs.productionId, q })}
+					/>
 					<FormField
 						field={add.fields.deductible}
 						type="checkbox"
@@ -95,7 +104,22 @@
 						{/if}
 					</td>
 					<td class="text-sm text-fg-2">{productionExpenseCategoryLabels[line.category]}</td>
-					<td class="text-sm text-fg-2">{line.paidTo ?? '—'}</td>
+					<td class="text-sm text-fg-2">
+						{line.paidTo ?? '—'}
+						{#if line.paidBy === 'gift'}
+							<Badge variant="info" size="xs">
+								{line.payerName
+									? m.staff_money_gift_from_label({ name: line.payerName })
+									: m.staff_money_gift_label()}
+							</Badge>
+						{:else if line.paidBy === 'owed' && !line.reimbursedAt}
+							<Badge variant="warning" size="xs">
+								{line.payerName
+									? m.staff_money_owed_to_label({ name: line.payerName })
+									: m.staff_money_owed_label()}
+							</Badge>
+						{/if}
+					</td>
 					<td class="cell-num">{formatCents(line.amountCents)}</td>
 					<td class="w-px">
 						{#if editable}

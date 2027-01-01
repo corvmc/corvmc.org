@@ -1,9 +1,11 @@
 import { db } from '#lib/server/db/index.js';
 import { production, productionExpense } from '#lib/server/db/schema/production.js';
+import { user } from '#lib/server/db/schema/authentication.js';
+import { DomainError } from '#lib/server/domain-error.js';
 import { eventListing } from '#lib/server/db/schema/event.js';
 import { recordAuditEntry } from '#lib/server/audit/audit-service.js';
 import { and, asc, eq, sum } from 'drizzle-orm';
-import type { ProductionExpenseCategory } from '#lib/config.js';
+import type { ExpensePayer, ProductionExpenseCategory } from '#lib/config.js';
 import { reverseProductionExpense } from '#lib/server/finance/production-expense-entries.js';
 import { isTerminalProduction } from '#lib/production/status.js';
 import { assertNotTerminal } from './production-scope';
@@ -15,6 +17,10 @@ import { assertNotTerminal } from './production-scope';
  * where the promise was reaching acts before the number existed.
  */
 
+export class ShowCostInvalidError extends DomainError {
+	readonly httpStatus = 400;
+}
+
 export interface AddExpenseInput {
 	productionId: string;
 	label: string;
@@ -23,12 +29,25 @@ export interface AddExpenseInput {
 	deductible?: boolean;
 	paidTo?: string | null;
 	paidAt?: Date | null;
+	paidBy?: ExpensePayer;
+	/** Who paid, for `owed` and `gift`. Ignored for `cmc`. */
+	paidByUserId?: string | null;
 	notes?: string | null;
 	recordedByUserId?: string | null;
 }
 
 export async function addExpense(input: AddExpenseInput): Promise<string> {
 	await assertNotTerminal({ productionId: input.productionId });
+	const paidBy = input.paidBy ?? 'cmc';
+	const paidByUserId = paidBy === 'cmc' ? null : (input.paidByUserId ?? null);
+	if (paidBy !== 'cmc') {
+		const [payer] = await db
+			.select({ id: user.id })
+			.from(user)
+			.where(eq(user.id, paidByUserId ?? ''))
+			.limit(1);
+		if (!payer) throw new ShowCostInvalidError('Choose who paid.');
+	}
 	const [row] = await db
 		.insert(productionExpense)
 		.values({
@@ -39,6 +58,8 @@ export async function addExpense(input: AddExpenseInput): Promise<string> {
 			deductible: input.deductible ?? true,
 			paidTo: input.paidTo ?? null,
 			paidAt: input.paidAt ?? null,
+			paidBy,
+			paidByUserId,
 			notes: input.notes ?? null,
 			recordedByUserId: input.recordedByUserId ?? null
 		})
@@ -83,6 +104,40 @@ export async function removeExpense(expenseId: string): Promise<void> {
 	});
 }
 
+/**
+ * The transfer happens outside the app; this records that it did. Allowed on a
+ * closed show, because people are often paid back after the books are done.
+ */
+export async function markShowCostReimbursed(expenseId: string, now = new Date()): Promise<void> {
+	const [line] = await db
+		.select({
+			line: productionExpense,
+			eventId: eventListing.id,
+			eventTitle: eventListing.title
+		})
+		.from(productionExpense)
+		.leftJoin(production, eq(production.id, productionExpense.productionId))
+		.leftJoin(eventListing, eq(eventListing.projectId, production.projectId))
+		.where(eq(productionExpense.id, expenseId))
+		.limit(1);
+	if (line?.line.paidBy !== 'owed') throw new ShowCostInvalidError('Nobody is owed for that cost.');
+	if (line.line.reimbursedAt) return;
+	await db
+		.update(productionExpense)
+		.set({ reimbursedAt: now })
+		.where(eq(productionExpense.id, expenseId));
+	await recordAuditEntry({
+		action: 'production.expense_reimbursed',
+		subject: { type: 'production', id: line.line.productionId, label: line.eventTitle },
+		details: {
+			eventId: line.eventId,
+			label: line.line.label,
+			category: line.line.category,
+			amountCents: line.line.amountCents
+		}
+	});
+}
+
 /** Every line for a show, in the order they were added. */
 export async function listExpenses(productionId: string) {
 	return db
@@ -106,6 +161,10 @@ export interface ProductionExpenseLine {
 	amountCents: number;
 	deductible: boolean;
 	paidTo: string | null;
+	paidBy: ExpensePayer;
+	paidByUserId: string | null;
+	payerName: string | null;
+	reimbursedAt: Date | null;
 }
 
 export async function expenseLines(productionId: string): Promise<ProductionExpenseLine[]> {
@@ -116,9 +175,14 @@ export async function expenseLines(productionId: string): Promise<ProductionExpe
 			category: productionExpense.category,
 			amountCents: productionExpense.amountCents,
 			deductible: productionExpense.deductible,
-			paidTo: productionExpense.paidTo
+			paidTo: productionExpense.paidTo,
+			paidBy: productionExpense.paidBy,
+			paidByUserId: productionExpense.paidByUserId,
+			payerName: user.name,
+			reimbursedAt: productionExpense.reimbursedAt
 		})
 		.from(productionExpense)
+		.leftJoin(user, eq(user.id, productionExpense.paidByUserId))
 		.where(eq(productionExpense.productionId, productionId))
 		.orderBy(asc(productionExpense.createdAt), asc(productionExpense.id));
 }

@@ -391,6 +391,8 @@ insurance, software (#3560). `paidBy` says who paid. `cmc` and `owed` post one `
 `reimbursedAt` marks an `owed` payer repaid and posts nothing, because the cost is already booked.
 `gift` posts an `earned`/`donation` entry and the `spent` one in the same batch, sharing a
 `settlementGroup`. Editing or removing one reverses its entries on their own dates.
+A show cost carries the same `paidBy`, posted when the show is settled, and a purchase carries
+`paidByUserId` with `paidAsGift`.
 `bill` is a cost that comes back every month and posts nothing itself: each month is an `expense`
 naming the bill and the `YYYY-MM` it settles, and a month with none is unrecorded. A unique index
 allows one live expense per bill and month. `listSpending` (`finance/spending.ts`) is the expense

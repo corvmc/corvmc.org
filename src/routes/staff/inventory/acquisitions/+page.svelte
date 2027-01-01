@@ -169,6 +169,10 @@
 										paidByName: row.paidByName ?? ''
 									})}
 								</Badge>
+							{:else if row.paidAsGift}
+								<Badge variant="info" size="sm">
+									{m.staff_money_gift_from_label({ name: row.paidByName ?? '' })}
+								</Badge>
 							{:else if row.reimbursedAt}
 								<span class="text-subtle">
 									{m.staff_inventory_acquisitions_repaid_text({

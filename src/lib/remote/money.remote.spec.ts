@@ -252,6 +252,7 @@ describe('access', () => {
 		['updateExpense', { id: 'x', ...expense() }],
 		['removeExpense', { id: 'x' }],
 		['reimburseExpense', { id: 'x' }],
+		['reimburseShowCost', { id: 'x' }],
 		['recordBillMonth', { billId: 'x', month: '2026-11', ...expense() }],
 		['addBill', {}],
 		['updateBill', { id: 'x' }],
